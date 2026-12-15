@@ -13,6 +13,7 @@
 #define	TRIPMINE_PRIMARY_VOLUME		450
 
 extern int Endo_distance3d(Vector first, Vector second);
+extern cvar_t svcrazy;
 
 enum tripmine_e {
 	TRIPMINE_IDLE = 0,
@@ -419,7 +420,8 @@ void CTripmine::PrimaryAttack( void )
 			if (!strncmp(m_pPlayer->m_szTeamName,"Torri",5))
                pEnt->pev->team = 2;
 
-			m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType]--;
+			if (!svcrazy.value)
+				m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType]--;
 
 			m_pPlayer->SetAnimation( PLAYER_ATTACK1 );
             SendWeaponAnim( TRIPMINE_SHOOT );

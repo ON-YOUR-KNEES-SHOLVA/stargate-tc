@@ -140,7 +140,7 @@ class CFlash : public CItem
 		if (!pPlayer->IsAlive() || !pPlayer->IsPlayer() || !pPlayer->IsNetClient())
 			return TRUE;
 
-		if (pPlayer->pev->team == pev->team)
+		if (pPlayer->pev->team == pev->team || pPlayer == pMaster )
 			return TRUE;
 
 		TraceResult tr;
@@ -151,18 +151,22 @@ class CFlash : public CItem
 		ShootAnglezx.y += 180;
 		UTIL_MakeVectors( ShootAnglezx );  //make angle relivant
 		vecAiming = gpGlobals->v_forward;
-		UTIL_TraceLine ( pev->origin, pev->origin + vecAiming * 8192, dont_ignore_monsters, ENT(pev), &tr );
+		
+		edict_t *targo = ENT(pMaster->pev);
+		if (!targo || !pMaster)
+			targo = ENT(pev);
+		UTIL_TraceLine( pev->origin, pev->origin + vecAiming * 8192, dont_ignore_monsters, targo, &tr );
 		CBaseEntity *pYetti = CBaseEntity::Instance(tr.pHit);
 
 		if (pYetti != NULL)
 		{
 		CBasePlayer *pOther = (CBasePlayer *)pYetti;
-		if (pOther == pPlayer)
-		{
-			UTIL_ScreenFade( pPlayer, Vector(255,255,255), 10.0, 3.0, 255, 0x0000 );
-            pPlayer->stamina -= 60;
-		    pPlayer->UpdateStamina();
-		}
+			if (pOther == pPlayer)
+			{
+				UTIL_ScreenFade( pPlayer, Vector(255,255,255), 10.0, 3.0, 255, 0x0000 );
+				pPlayer->stamina -= 60;
+				pPlayer->UpdateStamina();
+			}
 		}
 
 		pev->nextthink = gpGlobals->time + 0.03;

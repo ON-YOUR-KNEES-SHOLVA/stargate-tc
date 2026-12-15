@@ -1,0 +1,3 @@
+all current source files are ready to be built in linux as scripted in the makefile.
+
+

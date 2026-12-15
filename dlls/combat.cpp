@@ -194,21 +194,27 @@ void CGib :: SpawnRandomGibs( entvars_t *pevVictim, int cGibs, int human )
 		if ( g_Language == LANGUAGE_GERMAN )
 		{
 			pGib->Spawn( "models/germangibs.mdl" );
-			pGib->pev->body = RANDOM_LONG(0,GERMAN_GIB_COUNT-1);
+			pGib->pev->body = RANDOM_LONG(2,6);
 		}
 		else
 		{
-			if ( human )
+			if ( human == 1 )
 			{
 				// human pieces
 				pGib->Spawn( "models/hgibs.mdl" );
-				pGib->pev->body = RANDOM_LONG(1,HUMAN_GIB_COUNT-1);// start at one to avoid throwing random amounts of skulls (0th gib)
+				pGib->pev->body = RANDOM_LONG(2,6);// start at one to avoid throwing random amounts of skulls (0th gib)
+			}
+			else if ( human == 2 )
+			{
+				// robo pieces
+				pGib->Spawn( "models/computergibs.mdl" );
+				pGib->pev->body = RANDOM_LONG(3,6);// start at one to avoid throwing random amounts of skulls (0th gib)
 			}
 			else
 			{
 				// aliens
 				pGib->Spawn( "models/agibs.mdl" );
-				pGib->pev->body = RANDOM_LONG(0,ALIEN_GIB_COUNT-1);
+				pGib->pev->body = RANDOM_LONG(2,6);
 			}
 		}
 
@@ -1125,8 +1131,9 @@ void RadiusDamage( Vector vecSrc, entvars_t *pevInflictor, entvars_t *pevAttacke
 			flAdjustedDamage = flDamage - flAdjustedDamage;
 			if (flAdjustedDamage < 0)
 				flAdjustedDamage = 0;
-			if ( flAdjustedDamage > 70  && ((CCorpseController *)pEntityxbb))
-				((CCorpseController *)pEntityxbb)->Gore = true;
+			if (pEntityxbb)
+				if ( flAdjustedDamage > 70  && ((CCorpseController *)pEntityxbb))
+					((CCorpseController *)pEntityxbb)->Gore = true;
 		}
 }
 
@@ -1413,9 +1420,49 @@ void CBaseEntity::FireBullets(ULONG cShots, Vector vecSrc, Vector vecDirShooting
 	ClearMultiDamage();
 	gMultiDamage.type = DMG_BULLET | DMG_NEVERGIB;
 
-		Vector vecDir = vecDirShooting;
+	Vector vecDir = vecDirShooting;
+
+	int Maxdistancer =0;
+
+	for (int loopx=0;loopx < 8000; loopx+=50)
+	{
+		vecEnd = vecSrc + vecDir * (50 + loopx);
+		UTIL_TraceLine(vecSrc, vecEnd, dont_ignore_monsters, ENT(pev), &tr);
+		
+		CBaseEntity *pEntity = NULL;
+
+		while ((pEntity = UTIL_FindEntityInSphere( pEntity, tr.vecEndPos, 250 )) != NULL)
+		{
+			bool vertix;
+			if (FClassnameIs(pEntity->pev, "monster_shieldemit"))
+			{
+				if (tr.vecEndPos.z > pEntity->pev->origin.z)
+				{
+					if (pEntity->pev->origin.z - tr.vecEndPos.z > 200)
+						vertix = true;
+				}
+				else
+				{
+					if (tr.vecEndPos.z - pEntity->pev->origin.z > 100)
+						vertix = true;
+				}
+
+				CBaseEntity *pSSS = CBaseEntity :: Instance(pevAttacker);
+				if (!vertix && !(pSSS->InAShield > gpGlobals->time))
+				{
+					pEntity->SpecialSettings[11] = 1;
+					if (!Maxdistancer)
+						Maxdistancer = 50 + loopx;
+				}
+			}
+		}
+	}
+
+	if (Maxdistancer)
+		flDistance = Maxdistancer;
 
 		vecEnd = vecSrc + vecDir * flDistance;
+
 		UTIL_TraceLine(vecSrc, vecEnd, dont_ignore_monsters, ENT(pev), &tr);
 
 		if (tr.flFraction != 1.0)
@@ -1584,7 +1631,47 @@ Vector CBaseEntity::FireBulletsPlayer ( ULONG cShots, Vector vecSrc, Vector vecD
 
 		Vector vecEnd;
 
+	int Maxdistancer =0;
+
+	for (int loopx=0;loopx < 8000; loopx+=50)
+	{
+		vecEnd = vecSrc + vecDir * (50 + loopx);
+		UTIL_TraceLine(vecSrc, vecEnd, dont_ignore_monsters, ENT(pev), &tr);
+		
+		CBaseEntity *pEntity = NULL;
+
+		while ((pEntity = UTIL_FindEntityInSphere( pEntity, tr.vecEndPos, 250 )) != NULL)
+		{
+			bool vertix;
+			if (FClassnameIs(pEntity->pev, "monster_shieldemit"))
+			{
+				if (tr.vecEndPos.z > pEntity->pev->origin.z)
+				{
+					if (pEntity->pev->origin.z - tr.vecEndPos.z > 200)
+						vertix = true;
+				}
+				else
+				{
+					if (tr.vecEndPos.z - pEntity->pev->origin.z > 100)
+						vertix = true;
+				}
+
+				CBaseEntity *pSSS = CBaseEntity :: Instance(pevAttacker);
+				if (!vertix && !(pSSS->InAShield > gpGlobals->time))
+				{
+					pEntity->SpecialSettings[11] = 1;
+					if (!Maxdistancer)
+						Maxdistancer = 50 + loopx;
+				}
+			}
+		}
+	}
+
+	if (Maxdistancer)
+		flDistance = Maxdistancer;
+
 		vecEnd = vecSrc + vecDir * flDistance;
+
 		UTIL_TraceLine(vecSrc, vecEnd, dont_ignore_monsters, ENT(pev), &tr);
 
 		if (tr.flFraction != 1.0)
@@ -1687,34 +1774,37 @@ Vector CBaseEntity::FireBulletsPlayer ( ULONG cShots, Vector vecSrc, Vector vecD
 			}
 		}
 		// make bullet trails
-		UTIL_BubbleTrail( vecSrc, tr.vecEndPos, (flDistance * tr.flFraction) / 64.0 );
-		
-		if (iBulletType == BULLET_PLAYER_ZATARC)
+		if (tr.vecEndPos != Vector(0,0,0))
 		{
-			CSprite *pSpr = CSprite::SpriteCreate( "sprites/Muz1.spr", tr.vecEndPos, TRUE );
-            pSpr->AnimateAndDie( 20 );
-            pSpr->SetTransparency(kRenderGlow, 200, 200, 255, 220, kRenderFxNoDissipation);
+			UTIL_BubbleTrail( vecSrc, tr.vecEndPos, (flDistance * tr.flFraction) / 64.0 );
 			
-			MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );  //beam effect on fire
-			WRITE_BYTE( TE_BEAMPOINTS );
-			WRITE_COORD(vecSrc.x);
-			WRITE_COORD(vecSrc.y);
-			WRITE_COORD(vecSrc.z);
-			WRITE_COORD(tr.vecEndPos.x);
-			WRITE_COORD(tr.vecEndPos.y);
-			WRITE_COORD(tr.vecEndPos.z);
-			WRITE_SHORT( m_beamy );
-			WRITE_BYTE( 0 ); // framerate
-			WRITE_BYTE( 0 ); // framerate
-			WRITE_BYTE( 2 ); // life
-			WRITE_BYTE( 6 );  // width
-			WRITE_BYTE( 0 );   // noise
-			WRITE_BYTE( 255 );   // r, g, b
-			WRITE_BYTE( 0 );   // r, g, b
-			WRITE_BYTE( 0 );   // r, g, b
-			WRITE_BYTE( 200);	// brightness
-			WRITE_BYTE( 0 );		// speed
-			MESSAGE_END();
+			if (iBulletType == BULLET_PLAYER_ZATARC)
+			{
+				CSprite *pSpr = CSprite::SpriteCreate( "sprites/Muz1.spr", tr.vecEndPos, TRUE );
+				pSpr->AnimateAndDie( 20 );
+				pSpr->SetTransparency(kRenderGlow, 200, 200, 255, 220, kRenderFxNoDissipation);
+				
+				MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );  //beam effect on fire
+				WRITE_BYTE( TE_BEAMPOINTS );
+				WRITE_COORD(vecSrc.x);
+				WRITE_COORD(vecSrc.y);
+				WRITE_COORD(vecSrc.z);
+				WRITE_COORD(tr.vecEndPos.x);
+				WRITE_COORD(tr.vecEndPos.y);
+				WRITE_COORD(tr.vecEndPos.z);
+				WRITE_SHORT( m_beamy );
+				WRITE_BYTE( 0 ); // framerate
+				WRITE_BYTE( 0 ); // framerate
+				WRITE_BYTE( 2 ); // life
+				WRITE_BYTE( 6 );  // width
+				WRITE_BYTE( 0 );   // noise
+				WRITE_BYTE( 255 );   // r, g, b
+				WRITE_BYTE( 0 );   // r, g, b
+				WRITE_BYTE( 0 );   // r, g, b
+				WRITE_BYTE( 200);	// brightness
+				WRITE_BYTE( 0 );		// speed
+				MESSAGE_END();
+			}
 		}
 	}
 

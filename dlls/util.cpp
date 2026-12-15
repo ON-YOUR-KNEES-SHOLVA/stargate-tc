@@ -2699,9 +2699,9 @@ int Endo_intconstrain(int min, int max, int number)
 	return newnumber;
 }
 
-int Endo_sin(int x) { return sin(x); }
-int Endo_cos(int x) { return cos(x); }
-int Endo_tan(int x) { return tan(x); }
+int Endo_sin(int x) { return sin((long double)x); }
+int Endo_cos(int x) { return cos((long double)x); }
+int Endo_tan(int x) { return tan((long double)x); }
 
 Vector Endo_HorizonSwing(Vector C, Vector P, int angle)
 { 

@@ -41,6 +41,8 @@ extern CBaseEntity				*g_pLastSpawn;
 DLL_GLOBAL edict_t				*g_pBodyQueueHead;
 CGlobalState					gGlobalState;
 extern DLL_GLOBAL	int			gDisplayTitle;
+extern cvar_t corpse_effects;
+extern cvar_t maxcorpse;
 
 extern void W_Precache(void);
 
@@ -214,8 +216,8 @@ static void InitBodyQue(void)
 	g_pBodyQueueHead = CREATE_NAMED_ENTITY( istrClassname );
 	entvars_t *pev = VARS(g_pBodyQueueHead);
 	
-	// Reserve 3 more slots for dead bodies
-	for ( int i = 0; i < 3; i++ )
+	// Reserve 5 more slots for dead bodies was 3
+	for ( int i = 0; i < (int)maxcorpse.value; i++ )
 	{
 		pev->owner = CREATE_NAMED_ENTITY( istrClassname );
 		pev = VARS(pev->owner);
@@ -235,15 +237,21 @@ void CopyToBodyQue(entvars_t *pev)
 	if (pev->effects & EF_NODRAW)
 		return;
 
+	CCorpseController *pCont;
+
 	entvars_t *pevHead	= VARS(g_pBodyQueueHead);
-	CCorpseController *pCont = (CCorpseController *)CBaseEntity::Create( "corpse_control", pev->origin, pev->origin, NULL );
+	if ((int)corpse_effects.value)
+		pCont = (CCorpseController *)CBaseEntity::Create( "corpse_control", pev->origin, pev->origin, NULL );
 	
 	pevHead->classname  = MAKE_STRING( "corpse" );
 	//pevHead->takedamage = true;
 	//pevHead->health     = 1;*/
 	pevHead->angles		= pev->angles;
-	pCont->model_x = pevHead->model	= pev->model;
-	pCont->modelindex_x = pevHead->modelindex = pev->modelindex;
+	if ((int)corpse_effects.value)
+	{
+		pCont->model_x = pevHead->model	= pev->model;
+		pCont->modelindex_x = pevHead->modelindex = pev->modelindex;
+	}
 	pevHead->frame		= pev->frame;
 	pevHead->colormap	= pev->colormap;
 	pevHead->movetype	= MOVETYPE_TOSS;
@@ -263,7 +271,8 @@ void CopyToBodyQue(entvars_t *pev)
 
 	UTIL_SetOrigin(pevHead, pev->origin);
 	UTIL_SetSize(pevHead, pev->mins, pev->maxs);
-	pCont->pCorpse = pevHead;
+	if ((int)corpse_effects.value)
+		pCont->pCorpse = pevHead;
 	g_pBodyQueueHead = pevHead->owner;
 }
 
@@ -555,11 +564,13 @@ void CWorld :: Precache( void )
 	if ( g_Language == LANGUAGE_GERMAN )
 	{
 		PRECACHE_MODEL( "models/germangibs.mdl" );
+		PRECACHE_MODEL( "models/computergibs.mdl" );
 	}
 	else
 	{
 		PRECACHE_MODEL( "models/hgibs.mdl" );
 		PRECACHE_MODEL( "models/agibs.mdl" );
+		PRECACHE_MODEL( "models/computergibs.mdl" );
 	}
 
 	PRECACHE_SOUND ("weapons/ric1.wav");

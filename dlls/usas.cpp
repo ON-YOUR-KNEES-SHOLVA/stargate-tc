@@ -95,10 +95,10 @@ int CUsas::GetItemInfo(ItemInfo *p)
 
 BOOL CUsas::Deploy( )
 {
-		#ifndef CLIENT_DLL
+	#ifndef CLIENT_DLL
 	m_pPlayer->WeapDispSet(2);
 	#endif
-	m_flLastRealShot = UTIL_WeaponTimeBase();
+	m_flLastFirstShot = UTIL_WeaponTimeBase();
 	return DefaultDeploy( "models/v_usas.mdl", "models/p_usas.mdl", USAS_DRAW, "mp5" );
 }
 
@@ -107,7 +107,7 @@ void CUsas::PrimaryAttack()
 	if (m_pPlayer->gatetime > gpGlobals->time)
 		return;
 
-	if ( m_flLastFirstShot > UTIL_WeaponTimeBase() && !m_pPlayer->special)
+	if ( m_flLastFirstShot > UTIL_WeaponTimeBase())
 	{
 		m_flLastFirstShot = UTIL_WeaponTimeBase() + 0.05;
 		return;
@@ -143,15 +143,15 @@ void CUsas::PrimaryAttack()
 	#ifndef CLIENT_DLL
     if (!m_pPlayer->special)
 	{
-    m_pPlayer->SnagInvis();
-	m_pPlayer->stamina -= 12;
-    m_pPlayer->UpdateStamina();
-	if (m_pPlayer->stamina < 20)
-        m_pPlayer->stamina = 0;
+		m_pPlayer->SnagInvis();
+		m_pPlayer->stamina -= 12;
+		m_pPlayer->UpdateStamina();
+		if (m_pPlayer->stamina < 20)
+			m_pPlayer->stamina = 0;
 	}
     #endif
 
-	m_pPlayer->pev->effects = (int)(m_pPlayer->pev->effects) | EF_MUZZLEFLASH;
+	m_pPlayer->pev->effects |= EF_MUZZLEFLASH; 
 	m_pPlayer->SetAnimation( PLAYER_ATTACK1 );
 
 	UTIL_MakeVectors( m_pPlayer->pev->v_angle );
@@ -160,12 +160,10 @@ void CUsas::PrimaryAttack()
 
 	Vector vecDir;
 
+    SendWeaponAnim( USAS_FIRE );
 	vecDir = m_pPlayer->FireBulletsPlayer( 8, vecSrc, vecAiming, VECTOR_CONE_10DEGREES, 1024, BULLET_PLAYER_BUCKSHOT, 0, 0, m_pPlayer->pev, m_pPlayer->random_seed);
 
 	PLAYBACK_EVENT_FULL( flags, m_pPlayer->edict(), m_usSingleFire, 0.0, (float *)&g_vecZero, (float *)&g_vecZero, vecDir.x, vecDir.y, 0, 0, 0, 0 );
-
-	if (!m_pPlayer->special)
-		m_flLastFirstShot = UTIL_WeaponTimeBase() + 0.10;
 
 	if (!m_pPlayer->special)
 		m_iClip--;
@@ -173,13 +171,13 @@ void CUsas::PrimaryAttack()
 	if (m_iClip != 0)
 		m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 6.0;
 	else
-	{
 		m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 0.9;
-		if (m_pPlayer->special)
-			m_flNextPrimaryAttack = UTIL_WeaponTimeBase()+ 0.1;
-		if (!m_pPlayer->special)
-			m_flLastRealShot = UTIL_WeaponTimeBase();
-	}
+
+	m_flNextPrimaryAttack = UTIL_WeaponTimeBase()+ 0.10;// + 0.5;
+
+    m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 0.10;
+
+	m_flLastFirstShot = UTIL_WeaponTimeBase() + 0.10;
 }
 
 void CUsas::Reload( void )
@@ -195,7 +193,7 @@ void CUsas::Reload( void )
 
 	if (resulted)
 	{
-       m_flLastRealShot = UTIL_WeaponTimeBase();
+       m_flLastFirstShot = UTIL_WeaponTimeBase();
 	   m_pPlayer->SetAnimation( PLAYER_RELOAD );
 	}
 }
@@ -205,25 +203,18 @@ void CUsas::WeaponIdle( void )
 {
 	ResetEmptySound( );
 
-	int flags;
-#if defined( CLIENT_WEAPONS )
-	flags = FEV_NOTHOST;
-#else
-	flags = 0;
-#endif
+	if ( m_flTimeWeaponIdle > UTIL_WeaponTimeBase() )
+		return;
 
-	m_pPlayer->GetAutoaimVector( AUTOAIM_5DEGREES );
-
-	m_flLastFirstShot=m_flNextPrimaryAttack=UTIL_WeaponTimeBase();
-
-	if (m_flTimeWeaponIdle <  UTIL_WeaponTimeBase() )
+	m_flLastFirstShot = m_flNextPrimaryAttack=UTIL_WeaponTimeBase();
+	// only idle if the slid isn't back
+	if ( m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] && m_flNextPrimaryAttack < UTIL_WeaponTimeBase())
 	{
 		int iAnim;
-		float flRand = UTIL_SharedRandomFloat( m_pPlayer->random_seed, 0, 1 );
-			
 		iAnim = USAS_IDLE;
-		m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + (60.0/12.0);// * RANDOM_LONG(2, 5);
-		SendWeaponAnim( iAnim );
+		m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + UTIL_SharedRandomFloat( m_pPlayer->random_seed, 10, 15 );// how long till we do this again.
+
+		SendWeaponAnim( iAnim/*, 0, submodelset*/);
 	}
 }
 

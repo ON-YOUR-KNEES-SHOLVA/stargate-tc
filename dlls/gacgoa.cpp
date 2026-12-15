@@ -102,6 +102,12 @@ void CGrenadeChoc::Holster( int skiplocal /* = 0 */ )
 
 void CGrenadeChoc::PrimaryAttack()
 {
+	if (m_pPlayer->pev->team == 1 && m_pPlayer->classe == 3)
+	{
+		if (m_pPlayer->talentcount)
+			return;
+	}
+
 	if (m_pPlayer->gatetime > gpGlobals->time)
 		return;
 
@@ -149,6 +155,12 @@ void CGrenadeChoc::PrimaryAttack()
 
 void CGrenadeChoc::SecondaryAttack( void )
 {
+	if (m_pPlayer->pev->team == 1 && m_pPlayer->classe == 3)
+	{
+		if (m_pPlayer->talentcount)
+			return;
+	}
+
 	if (m_pPlayer->gatetime > gpGlobals->time)
 		return;
 
@@ -229,7 +241,8 @@ void CGrenadeChoc::WeaponIdle( void )
 
 			Vector vecThrow = gpGlobals->v_forward * 274 + m_pPlayer->pev->velocity;
 			CBaseEntity *pGrenade = (CBaseEntity *)CGrenade::ShootFlash( m_pPlayer->pev, vecSrc, vecThrow, time, m_iId );
-//#ifndef CLIENT_DLL
+			pGrenade->pMaster = m_pPlayer;
+			//#ifndef CLIENT_DLL
 			//CBaseEntity *pSatchel = Create( "monster_satchel", vecSrc, Vector( 0, 0, 0), m_pPlayer->edict() );
 			pGrenade->pev->movetype = MOVETYPE_FLY;
 			pGrenade->pev->team = m_pPlayer->pev->team;

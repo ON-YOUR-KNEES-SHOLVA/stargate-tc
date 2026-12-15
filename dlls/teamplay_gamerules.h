@@ -212,6 +212,7 @@ private:
 	int                 wingoal;
 	int                 BalanceState;
 	int                 lastsuperguns;
+	float				nextbeepboop;
 };
 
 class CStargateUnas : public CHalfLifeMultiplay

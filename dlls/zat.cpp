@@ -62,6 +62,9 @@ CZatProj  *CZatProj::CreateZatProj ( Vector vecOrigin, Vector vecAngles, CBaseEn
 	if (pOwner->IsPlayer() )
 		pZatProj->m_pOwner = (CBasePlayer *)pOwner;
 
+	if (pOwner->InAShield > gpGlobals->time)
+		pZatProj->ShieldBorn = true;
+
 	return pZatProj;
 }
 
@@ -116,10 +119,85 @@ void CZatProj :: Think( void )
 
 	TraceResult tr;
 	UTIL_TraceLine ( vecSrc, vecSrc + vecAiming * (80 + (NullPoint * 8000)), dont_ignore_monsters, ENT(pev), &tr );
+	Vector Oldpos = pev->origin;
 	pev->origin = tr.vecEndPos;
+
+		CBaseEntity *pEntity = NULL;
+		while ((pEntity = UTIL_FindEntityInSphere( pEntity, pev->origin, 250 )) != NULL)
+		{
+			bool vertix;
+			if (FClassnameIs(pEntity->pev, "monster_shieldemit"))
+			{
+				if (pev->origin.z > pEntity->pev->origin.z)
+				{
+					if (pEntity->pev->origin.z - pev->origin.z > 200)
+						vertix = true;
+				}
+				else
+				{
+					if (pev->origin.z - pEntity->pev->origin.z > 100)
+						vertix = true;
+				}
+
+				if (!vertix && !ShieldBorn)
+				{
+					pev->origin = Oldpos;
+					#ifndef CLIENT_DLL
+					CSprite *pSpr = CSprite::SpriteCreate( "sprites/zatimpact.spr", pev->origin, TRUE );
+					pSpr->AnimateAndDie( 15 );
+					pSpr->SetTransparency(kRenderGlow, ZAT_COLOR_R, ZAT_COLOR_G, ZAT_COLOR_B, 255, kRenderFxNoDissipation);
+					
+					EMIT_SOUND_DYN( ENT(pSpr->pev), CHAN_BODY, "weapons/zatimpact.wav", 0.7, ATTN_NORM, 0, 100 + RANDOM_LONG(-5,5) );
+
+					MESSAGE_BEGIN( MSG_PVS, SVC_TEMPENTITY, pev->origin);  //light effect on fire
+					WRITE_BYTE(TE_DLIGHT);
+					WRITE_COORD(pev->origin.x);	// X
+					WRITE_COORD(pev->origin.y);	// Y
+					WRITE_COORD(pev->origin.z);	// Z
+					WRITE_BYTE( 10 );		// radius * 0.1
+					WRITE_BYTE( ZAT_COLOR_R );   // r, g, b
+					WRITE_BYTE( ZAT_COLOR_G );   // r, g, b
+					WRITE_BYTE( ZAT_COLOR_B );   // r, g, b
+					WRITE_BYTE( 12 );		// time * 10
+					WRITE_BYTE( 0 );		// decay * 0.1
+					MESSAGE_END( );
+
+					pEntity->SpecialSettings[11] = 1;
+					#endif
+					UTIL_Remove(this);
+				}
+			}
+		}
 	}
 
 	pev->nextthink = gpGlobals->time + 0.008;
+
+	if (InAShield > gpGlobals->time && !ShieldBorn)
+	{
+		#ifndef CLIENT_DLL
+		CSprite *pSpr = CSprite::SpriteCreate( "sprites/zatimpact.spr", pev->origin, TRUE );
+        pSpr->AnimateAndDie( 15 );
+        pSpr->SetTransparency(kRenderGlow, ZAT_COLOR_R, ZAT_COLOR_G, ZAT_COLOR_B, 255, kRenderFxNoDissipation);
+		
+		EMIT_SOUND_DYN( ENT(pSpr->pev), CHAN_BODY, "weapons/zatimpact.wav", 0.7, ATTN_NORM, 0, 100 + RANDOM_LONG(-5,5) );
+
+		MESSAGE_BEGIN( MSG_PVS, SVC_TEMPENTITY, pev->origin);  //light effect on fire
+		WRITE_BYTE(TE_DLIGHT);
+		WRITE_COORD(pev->origin.x);	// X
+		WRITE_COORD(pev->origin.y);	// Y
+		WRITE_COORD(pev->origin.z);	// Z
+		WRITE_BYTE( 10 );		// radius * 0.1
+		WRITE_BYTE( ZAT_COLOR_R );   // r, g, b
+		WRITE_BYTE( ZAT_COLOR_G );   // r, g, b
+		WRITE_BYTE( ZAT_COLOR_B );   // r, g, b
+		WRITE_BYTE( 12 );		// time * 10
+		WRITE_BYTE( 0 );		// decay * 0.1
+	    MESSAGE_END( );
+
+		pShieldImIn->SpecialSettings[11] = 1;
+		#endif
+		UTIL_Remove(this);
+	}
 }
 
 void CZatProj :: ProjTouch( CBaseEntity *pOther )
@@ -157,8 +235,9 @@ void CZatProj :: ProjTouch( CBaseEntity *pOther )
         CBaseEntity *pEntityxbb = NULL;
 		while ((pEntityxbb = UTIL_FindEntityByClassname( pEntityxbb, "corpse_control" )) != NULL)
 		{
-			if (Endo_distance3d(pEntityxbb->pev->origin, pev->origin) < 40 && ((CCorpseController *)pEntityxbb))
-				((CCorpseController *)pEntityxbb)->Zatted = true;
+			if (Endo_distance3d(pEntityxbb->pev->origin, pev->origin) < 40 && pEntityxbb)
+				if (((CCorpseController *)pEntityxbb))
+					((CCorpseController *)pEntityxbb)->Zatted = true;
 		}
 		pEntityxbb = NULL;
 		while ((pEntityxbb = UTIL_FindEntityByClassname( pEntityxbb, "monster_tac" )) != NULL)
@@ -446,6 +525,9 @@ void CZat::PrimaryAttack( void )
 		if (!oldzat.value)
 		{*/
 		CZatProj *pZatProj = CZatProj::CreateZatProj( vecSrc+vecAiming*20, tr.vecEndPos, m_pPlayer, this );
+		if (m_pPlayer->InField > gpGlobals->time)
+			((CBaseEntity *)pZatProj)->ShieldBorn = true;
+		
 		pZatProj->pev->v_angle = m_pPlayer->pev->v_angle;
 		if (oldzat.value)
 			pZatProj->NullPoint = true;

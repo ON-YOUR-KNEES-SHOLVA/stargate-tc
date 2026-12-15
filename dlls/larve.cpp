@@ -410,56 +410,59 @@ void CLarveMonster::SuperBounceTouch( CBaseEntity *pOther )
 				#ifndef CLIENT_DLL
 				if (pev->owner && SpecialSettings[0])
 				{
-					CBasePlayer *pOwnage = (CBasePlayer *)CBaseEntity::Instance(pev->owner);
-					CBasePlayer *pOtherx = (CBasePlayer *)pOther;
-					if (pOwnage && pOwnage->IsAlive() && !pOwnage->IsObserver() && pOtherx->pev->health < 30)
+					if (pOther && pOther->IsPlayer())
 					{
-						pOwnage->SetAnimation( PLAYER_FAKEDIE ); 
-						pOwnage->SpecialSettings[1] = 1;
-						//pOwnage->pev->solid = SOLID_NOT;
-						pOwnage->GibMonster();	// This clears pev->model
-
-						pOwnage->pev->origin = pOtherx->pev->origin;
-						//pOwnage->pev->angles = pOtherx->pev->angles;
-						pOwnage->pev->v_angle = pOtherx->pev->v_angle;
-
-						pOwnage->TakeHealth( 100, DMG_DROWNRECOVER );
-
-						if (FBitSet(pOtherx->pev->flags, FL_DUCKING))
-							pOwnage->pev->origin.z += 20;
-					
-						pOwnage->pev->armorvalue = pOtherx->pev->armorvalue;
-						pOwnage->maxarmor = pOtherx->maxarmor;
-
-						switch (pOtherx->classe)
+						CBasePlayer *pOwnage = (CBasePlayer *)CBaseEntity::Instance(pev->owner);
+						CBasePlayer *pOtherx = (CBasePlayer *)pOther;
+						if (pOwnage && pOwnage->IsAlive() && !pOwnage->IsObserver() && pOtherx->pev->health < 30)
 						{
-						case 1:
-							g_engfuncs.pfnSetClientKeyValue( pOwnage->entindex(), g_engfuncs.pfnGetInfoKeyBuffer( pOwnage->edict() ), "model", "oneill"); 
-							break;
-						case 2:
-							g_engfuncs.pfnSetClientKeyValue( pOwnage->entindex(), g_engfuncs.pfnGetInfoKeyBuffer( pOwnage->edict() ), "model", "carter"); 
-							break;
-						case 3:
-							g_engfuncs.pfnSetClientKeyValue( pOwnage->entindex(), g_engfuncs.pfnGetInfoKeyBuffer( pOwnage->edict() ), "model", "jackson"); 
-							break;
-						case 4:
-							g_engfuncs.pfnSetClientKeyValue( pOwnage->entindex(), g_engfuncs.pfnGetInfoKeyBuffer( pOwnage->edict() ), "model", "tealc"); 
-							break;
-						case 5:
-							g_engfuncs.pfnSetClientKeyValue( pOwnage->entindex(), g_engfuncs.pfnGetInfoKeyBuffer( pOwnage->edict() ), "model", "commander"); 
-							break;
+							pOwnage->SetAnimation( PLAYER_FAKEDIE ); 
+							pOwnage->SpecialSettings[1] = 1;
+							//pOwnage->pev->solid = SOLID_NOT;
+							pOwnage->GibMonster();	// This clears pev->model
+
+							pOwnage->pev->origin = pOtherx->pev->origin;
+							//pOwnage->pev->angles = pOtherx->pev->angles;
+							pOwnage->pev->v_angle = pOtherx->pev->v_angle;
+
+							pOwnage->TakeHealth( 100, DMG_DROWNRECOVER );
+
+							if (FBitSet(pOtherx->pev->flags, FL_DUCKING))
+								pOwnage->pev->origin.z += 20;
+						
+							pOwnage->pev->armorvalue = pOtherx->pev->armorvalue;
+							pOwnage->maxarmor = pOtherx->maxarmor;
+
+							switch (pOtherx->classe)
+							{
+							case 1:
+								g_engfuncs.pfnSetClientKeyValue( pOwnage->entindex(), g_engfuncs.pfnGetInfoKeyBuffer( pOwnage->edict() ), "model", "oneill"); 
+								break;
+							case 2:
+								g_engfuncs.pfnSetClientKeyValue( pOwnage->entindex(), g_engfuncs.pfnGetInfoKeyBuffer( pOwnage->edict() ), "model", "carter"); 
+								break;
+							case 3:
+								g_engfuncs.pfnSetClientKeyValue( pOwnage->entindex(), g_engfuncs.pfnGetInfoKeyBuffer( pOwnage->edict() ), "model", "jackson"); 
+								break;
+							case 4:
+								g_engfuncs.pfnSetClientKeyValue( pOwnage->entindex(), g_engfuncs.pfnGetInfoKeyBuffer( pOwnage->edict() ), "model", "tealc"); 
+								break;
+							case 5:
+								g_engfuncs.pfnSetClientKeyValue( pOwnage->entindex(), g_engfuncs.pfnGetInfoKeyBuffer( pOwnage->edict() ), "model", "commander"); 
+								break;
+							}
+							pOwnage->RemoveAllItems( FALSE );
+							pOwnage->GiveNamedItem(STRING(pOtherx->m_pActiveItem->pev->classname));
+							if (!(pOwnage->pev->weapons & (1<<WEAPON_KNIFE)))
+								pOwnage->GiveNamedItem("weapon_couteau");
+							if (!(pOwnage->pev->weapons & (1<<WEAPON_ZAT)))
+								pOwnage->GiveNamedItem("weapon_zat");
+							pOwnage->talentcount = 0;
+							pOwnage->talenttime = gpGlobals->time + 10;
+							pOtherx->pev->effects = EF_NODRAW;
+							pOtherx->Killed(pOwnage->pev, GIB_NEVER);
+							EMIT_SOUND_DYN(ENT(pOwnage->pev), CHAN_VOICE, "player/gloweyes.wav", 1, ATTN_NORM, 0, (int)RANDOM_FLOAT( 0 , 1 ));
 						}
-						pOwnage->RemoveAllItems( FALSE );
-						pOwnage->GiveNamedItem(STRING(pOtherx->m_pActiveItem->pev->classname));
-						if (!(pOwnage->pev->weapons & (1<<WEAPON_KNIFE)))
-							pOwnage->GiveNamedItem("weapon_couteau");
-						if (!(pOwnage->pev->weapons & (1<<WEAPON_ZAT)))
-							pOwnage->GiveNamedItem("weapon_zat");
-						pOwnage->talentcount = 0;
-						pOwnage->talenttime = gpGlobals->time + 10;
-						pOtherx->pev->effects = EF_NODRAW;
-						pOtherx->Killed(pOwnage->pev, GIB_NEVER);
-						EMIT_SOUND_DYN(ENT(pOwnage->pev), CHAN_VOICE, "player/gloweyes.wav", 1, ATTN_NORM, 0, (int)RANDOM_FLOAT( 0 , 1 ));
 					}
 				}
 

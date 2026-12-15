@@ -24,6 +24,7 @@
 #include "gamerules.h"
 
 extern int Endo_distance3d(Vector first, Vector second);
+extern cvar_t svcrazy;
 
 enum satchel_e {
 	SATCHEL_IDLE = 0,
@@ -372,6 +373,7 @@ BOOL CSatchel::Deploy( )
 		#ifndef CLIENT_DLL
 	m_pPlayer->WeapDispSet(2);
 	#endif
+
 	m_pPlayer->m_flNextAttack = UTIL_WeaponTimeBase() + 1.0;
 	m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + UTIL_SharedRandomFloat( m_pPlayer->random_seed, 10, 15 );
 	
@@ -477,7 +479,8 @@ void CSatchel::PrimaryAttack()
 			if (!strncmp(m_pPlayer->m_szTeamName,"Torri",5))
                pEnt->pev->team = 2;
 
-			m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType]--;
+			if (!svcrazy.value)
+				m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType]--;
 
 			// player "shoot" animation
 			m_pPlayer->SetAnimation( PLAYER_ATTACK1 );

@@ -48,6 +48,7 @@ extern cvar_t instagib;
 extern cvar_t fadetoblack;
 extern cvar_t talentson;
 extern int MapType;
+extern cvar_t svcrazy;
 
 BOOL gInitHUD = TRUE;
 
@@ -65,6 +66,8 @@ extern Vector Endo_FloorTrace( Vector Main );
 extern bool Endo_DirectLosCheck(Vector A, Vector B);
 extern int GameModeSet;
 extern int UnasTeam;
+extern cvar_t corpse_effects;
+extern float Endo_takefromlarger(int first, int second);
 
 extern Vector LastKeyPlace;
 extern bool KeyInPlay;
@@ -267,7 +270,7 @@ void LinkUserMessages( void )
 	gmsgArmor = REG_USER_MSG( "Armor", 4 );//4
 	gmsgSpectator = REG_USER_MSG( "Spectator", 2 );//2
 	gmsgAddPortrait = REG_USER_MSG("AddPortrait", -1);
-	gmsgAboutMe = REG_USER_MSG("AboutMe", -1);
+	gmsgAboutMe = REG_USER_MSG("AboutMe", 5);
 	gmsgTogglePortrait = REG_USER_MSG("TogglePor", 0);
 	gmsgReset = REG_USER_MSG("Reset", -1);
 	gmsgNewRnd = REG_USER_MSG("NewRnd", 0);
@@ -335,7 +338,7 @@ void CBasePlayer :: Zat( entvars_t*	pevAttacker )
 					if (!truezat.value)
 						TakeDamage( pev, pevAttacker, 80, DMG_NEVERGIB );
 					else
-						TakeDamage( pev, pevAttacker, pev->health + pev->armorvalue, DMG_NEVERGIB );
+						TakeDamage( pev, pevAttacker, 2000, DMG_NEVERGIB );
 				}
 				else
 					TakeDamage( pev, pevAttacker, 10, DMG_NEVERGIB );
@@ -380,14 +383,34 @@ void CBasePlayer :: Talent( void )
 		return;
 
 	if (Unas)
-		return;
-/*
-	int doclasse=0;
+	{
+		if (talenttime < gpGlobals->time && FBitSet( pev->flags, FL_DUCKING ) )
+		{
+			CBaseEntity *pEntityxbb = NULL;
+			CCorpseController *pMunchy = NULL;
+			while ((pEntityxbb = UTIL_FindEntityByClassname( pEntityxbb, "corpse_control" )) != NULL)
+			{
+				if (Endo_distance3d(pEntityxbb->pev->origin, pev->origin) < 40 && ((CCorpseController *)pEntityxbb))
+					pMunchy = ((CCorpseController *)pEntityxbb);
+			}
 
-	if (!classe)
-		doclasse = actingclasse;
-	else
-		doclasse = classe;*/
+			if (pMunchy && pMunchy->pCorpse && !pMunchy->Gored && !pMunchy->Zatted && !pMunchy->BurnStep)
+			{
+				stamina = 100;
+				UpdateStamina();
+				snakehit = gpGlobals->time;
+				TakeHealth( 70, DMG_DROWNRECOVER );
+				pev->armorvalue += 80;
+				if (pev->armorvalue > maxarmor)
+					pev->armorvalue = maxarmor;
+				UTIL_ScreenFade( this, Vector(0,0,0), 10.0, 10.0, 0, 0x0000 );
+				talenttime = gpGlobals->time + 1.0;
+				pMunchy->Gore = true;
+				EMIT_SOUND(ENT(pev), CHAN_VOICE, "misc/unas_feed.wav", 1, ATTN_NORM);
+			}
+		}
+		return;
+	}
 
 	if (pev->team == 2)
 	{
@@ -419,7 +442,9 @@ void CBasePlayer :: Talent( void )
 				if (time < 0)
 					time = 0;
 
-				CGrenade::ShootTimed( pev, vecSrc, vecThrow, time );
+				CBaseEntity *pGrx = (CBaseEntity *)CGrenade::ShootTimed( pev, vecSrc, vecThrow, time );
+				pGrx->SpecialSettings[8] = 1;
+				pGrx->pev->team = pev->team;
 
 				if (m_rgAmmo[ GetAmmoIndex( "Hand Grenade" )] == 0)
 					pev->weapons &= ~(1<<WEAPON_HANDGRENADE);
@@ -486,6 +511,44 @@ void CBasePlayer :: Talent( void )
 			}
 			break;
 		case 5: //commander
+			if (!talentcount)
+			{
+				UTIL_MakeVectors( pev->v_angle + pev->punchangle );
+				Vector vecSrc	 = GetGunPosition( );
+				Vector vecAiming = gpGlobals->v_forward;
+
+				TraceResult tr;
+				UTIL_TraceLine( vecSrc, vecSrc + vecAiming * 60, dont_ignore_monsters, ENT( pev ), &tr );
+				
+				bool Locked = false;
+
+				if (tr.flFraction < 1.0 && tr.pHit)
+				{
+					CBaseEntity *pAttach = CBaseEntity::Instance(tr.pHit);
+					if (pAttach)
+					{
+						if (FClassnameIs(pAttach->pev, "func_door") || FClassnameIs(pAttach->pev, "func_button"))
+						{
+							if ( pAttach && !(pAttach->pev->flags & FL_CONVEYOR) && !pAttach->BoorBork)
+							{
+								Vector angles = UTIL_VecToAngles( tr.vecPlaneNormal );
+								angles.x += 90;
+								if (angles.x > 360)
+									angles.x -= 360;
+								angles.z += 180;
+								if (angles.z > 360)
+									angles.z -= 360;
+								CBaseEntity *pEnt = CBaseEntity::Create( "monster_lockdown", tr.vecEndPos + tr.vecPlaneNormal / 5, angles, edict() );
+								pEnt->SpecialSettings[5] = (tr.vecEndPos + tr.vecPlaneNormal * 8).x;
+								pEnt->SpecialSettings[6] = (tr.vecEndPos + tr.vecPlaneNormal * 8).y;
+								pEnt->SpecialSettings[7] = (tr.vecEndPos + tr.vecPlaneNormal * 8).z;
+								pEnt->pLocker = pAttach;
+								talentcount++;
+							}
+						}
+					}
+				}
+			}
 			break;
 		}
 	}
@@ -533,14 +596,22 @@ void CBasePlayer :: Talent( void )
 			}
 			break;
 		case 3: //jaffa
-		/*	if (!talentcount)
+			if (talenttime < gpGlobals->time && m_pActiveItem->m_iId == WEAPON_GACGOA)
 			{
 				SnagInvis();
-				CGrenade::ShootTimed( pev, pev->origin+Vector(1,1,1), pev->velocity, 200);
-				pev->health = -10;
-				Killed( pev, GIB_ALWAYS);
-				talentcount = 1;
-			}*/
+				talenttime = gpGlobals->time + 15.0;
+			
+				EMIT_SOUND(ENT(pev), CHAN_VOICE, "weapons/gacgoa.wav", 1.0, ATTN_NORM);
+
+				UTIL_MakeVectors( Vector( 0, pev->v_angle.y, 0 ) );
+				Vector tvec = pev->origin;
+				tvec.z += 50;
+				CBaseEntity *pFlasher = CBaseEntity ::Create("info_flash", tvec, pev->angles);
+				pFlasher->pMaster = this;
+				//pFlasher->pev->team = pev->team;
+				SetAnimation( PLAYER_ATTACK1 );
+				SnagInvis();
+			}
 			break;
 		case 4: //first prime
 			if (talenttime < gpGlobals->time && talentcount < 2)
@@ -558,7 +629,7 @@ void CBasePlayer :: Talent( void )
 					if ( pEntity && !(pEntity->pev->flags & FL_CONVEYOR))
 					{
 						Vector angles = UTIL_VecToAngles( tr.vecPlaneNormal );
-						CBaseEntity *pEnt = CBaseEntity::Create( "monster_trapbox", tr.vecEndPos + tr.vecPlaneNormal * 3, angles, edict() );
+						CBaseEntity *pEnt = CBaseEntity::Create( "monster_trapbox", tr.vecEndPos + tr.vecPlaneNormal * 4.5, angles, edict() );
 						pEnt->SpecialSettings[5] = (tr.vecEndPos + tr.vecPlaneNormal * 8).x;
 						pEnt->SpecialSettings[6] = (tr.vecEndPos + tr.vecPlaneNormal * 8).y;
 						pEnt->SpecialSettings[7] = (tr.vecEndPos + tr.vecPlaneNormal * 8).z;
@@ -568,13 +639,55 @@ void CBasePlayer :: Talent( void )
 					}
 				}
 			}
+			if (talentcount > 1 && special)
+				talentcount = 0;
 			break;
 		case 5: //horus
-			if (IsInvis && m_pActiveItem->m_iId == WEAPON_COUJAF && talenttime < gpGlobals->time && talentcount == 0) //BROKEN!!
+			
+			CBaseEntity *pEntity = NULL;
+			CBaseEntity *pOldone = NULL;
+
+			while ((pEntity = UTIL_FindEntityByClassname( pEntity, "monster_shieldemit" )) != NULL)
+				if (pEntity->pMaster = this)
+					pOldone = pEntity;
+
+			if (talenttime < gpGlobals->time)
 			{
-				((CBaseEntity *)m_pActiveItem)->SpecialSettings[3] = 1;
-				talentcount = 1;
-				talenttime = gpGlobals->time + 5.0;
+				if (!pOldone || pOldone == NULL)
+				{
+					UTIL_MakeVectors( pev->v_angle + pev->punchangle );
+					Vector vecSrc	 = GetGunPosition( );
+					Vector vecAiming = gpGlobals->v_forward;
+
+					TraceResult tr;
+					UTIL_TraceLine( vecSrc, vecSrc + vecAiming * 8000, dont_ignore_monsters, ENT( pev ), &tr );
+					if (Endo_distance3d(tr.vecEndPos, pev->origin) < 150 && !(pev->button & IN_JUMP) && !(pev->button & IN_DUCK))
+					{
+						TraceResult trx;
+						UTIL_TraceLine( vecSrc, vecSrc + vecAiming * 80, dont_ignore_monsters, ENT( pev ), &trx );
+						
+						Vector vecTop = trx.vecEndPos;
+						
+						TraceResult trk;
+						UTIL_TraceLine ( vecTop, vecTop + Vector(0,0,-24) * 400, ignore_monsters, ENT(pev), &trk );
+						
+						CBaseEntity *pEnt = CBaseEntity::Create( "monster_shieldemit", trk.vecEndPos, Vector(0,0,0), edict() );
+						pEnt->pev->team = pev->team;
+						pEnt->pMaster = this;
+
+						talentcount = 1;
+						talenttime = gpGlobals->time + 2.0;
+					}
+				}
+
+				if (pOldone)
+				{
+					if (Endo_distance3d(pOldone->pev->origin, pev->origin) < 80 && Endo_takefromlarger(pev->origin.z, pOldone->pev->origin.z) < 70)
+					{
+						pOldone->SpecialSettings[11] = 2;
+						talenttime = gpGlobals->time + 2.0;
+					}
+				}
 			}
 			break;
 		}
@@ -1330,6 +1443,17 @@ void CBasePlayer :: TraceAttack( entvars_t *pevAttacker, float flDamage, Vector 
 	if (gpGlobals->time < spawnedtime + Endo_intconstrain(0, 30, spawngrace.value))
 		return;
 
+	if (InField > gpGlobals->time) // shield protected
+	{
+		CBaseEntity *pEnem = CBaseEntity::Instance(pevAttacker);
+		if (pEnem->InAShield < gpGlobals->time)
+		{
+			if (pShieldImIn)
+				pShieldImIn->SpecialSettings[11] = 1;
+			return;
+		}
+	}
+
 	if (instagib.value == 1 && (int)flDamage > 0)
 		flDamage = 2000;
 
@@ -1408,6 +1532,11 @@ void CBasePlayer :: TraceAttack( entvars_t *pevAttacker, float flDamage, Vector 
 			pev->velocity = Vector(0,0,pev->velocity.z);
 		}
 
+		if ((bitsDamageType & DMG_BULLET) && !Unas && pevAttacker->team != pev->team && pevAttacker != pev && ptr->iHitgroup == HITGROUP_HEAD)
+		{
+			flDamage = pev->health + pev->armorvalue;
+		}
+ 
         if ((bitsDamageType & DMG_POISON) && pevAttacker->team != pev->team )
 			snakehit = gpGlobals->time + 15.0;       
 
@@ -1451,7 +1580,7 @@ void CBasePlayer :: TraceAttack( entvars_t *pevAttacker, float flDamage, Vector 
 					if (!truezat.value)
 						flDamage=80;
 					else
-						flDamage = pev->health + pev->armorvalue;
+						flDamage = pev->health + pev->armorvalue*1.5;
 				}
 				else
 					flDamage=10;
@@ -2272,10 +2401,14 @@ void CBasePlayer::SendGlobalTextIndex( int index ) //endo: send text event
 
 void CBasePlayer::SgtcThink( void )
 {	
-	if (!(IsNetClient()))
+	// get rid of those fucking ***** players that fuck the game up omfg!!
+	if (!(IsNetClient()) || !STRING(pev->netname) || !pev->netname || STRING(pev->netname) == STRING("??-BAD-GUY-??"))
 	{
         pev->origin = Vector(4096,4096,4096);
+		pev->velocity = Vector(0,0,0);
 		pev->solid = SOLID_NOT;
+		pev->netname = MAKE_STRING("??-BAD-GUY-??");
+		Disabled = true;
 		return;
 	}
 
@@ -2345,6 +2478,15 @@ void CBasePlayer::SgtcThink( void )
 
 	if (outdisp && (!m_pActiveItem || m_pActiveItem == NULL))
 		WeapDispSet(2);
+
+	if (HasSnake && pev->health < 100 && Snakeyheal < gpGlobals->time)
+	{
+       TakeHealth( 1, DMG_DROWNRECOVER );
+	   if (Unas)
+		   TakeHealth( 1, DMG_DROWNRECOVER );
+
+	   Snakeyheal = gpGlobals->time + 1.0;
+	}
 
 	CBaseEntity *pHome=NULL;
 	char *spawnedfrom;
@@ -2427,7 +2569,7 @@ void CBasePlayer::SgtcThink( void )
 
 	if (!ZatMarqueur && !Ralenti)
 	{
-		if (IsInvis && (pev->renderamt > 20))
+		if (IsInvis && (pev->renderamt > 5))
           pev->renderamt-=5;
         if (!IsInvis && ((pev->renderamt < 255) && pev->renderamt != 0) && !(gatetime > gpGlobals->time))
           pev->renderamt+=5;
@@ -2625,13 +2767,6 @@ void CBasePlayer::SgtcThink( void )
 		}
 	}
 
-	if (HasSnake && pev->health < 100 && HealPed)
-	{
-       TakeHealth( 1, DMG_DROWNRECOVER );
-	   if (Unas)
-		   TakeHealth( 1, DMG_DROWNRECOVER );
-	}
-	HealPed =! HealPed;
 	staminatime = gpGlobals->time + 0.5;
 	}
 
@@ -3127,7 +3262,7 @@ void CBasePlayer::PlayerDeathThink(void)
 	{
 	  // if (!snakedshot)
 	       CopyToBodyQue( pev );
-		   if (CorpseToBurn)
+		   if (CorpseToBurn && corpse_effects.value > 1)
 		   {
 			   	CBaseEntity *pEntityxbb = NULL;
 				while ((pEntityxbb = UTIL_FindEntityByClassname( pEntityxbb, "corpse_control" )) != NULL)
@@ -3139,13 +3274,16 @@ void CBasePlayer::PlayerDeathThink(void)
 		   }
 			
 		   CBaseEntity *pEntityxbb = NULL;
+
 			while ((pEntityxbb = UTIL_FindEntityByClassname( pEntityxbb, "corpse_control" )) != NULL)
 			{
 				if (Endo_distance3d(pEntityxbb->pev->origin, pev->origin) < 30 && ((CCorpseController *)pEntityxbb))
 				{
-					if (WasUnas)
+					if (WasUnas && corpse_effects.value)
 						((CCorpseController *)pEntityxbb)->IsUnas = true;
-					((CCorpseController *)pEntityxbb)->pOwnager = this;
+
+					if (((CCorpseController *)pEntityxbb)->pOwnager == NULL)
+						((CCorpseController *)pEntityxbb)->pOwnager = this;
 				}
 			}
 				WasUnas = false;
@@ -4473,7 +4611,7 @@ void CBasePlayer::PostThink()
 
 	SgtcThink();
     //endos shield code with port mover
-	if (m_IsShielded || gatetime > gpGlobals->time || fakedeath)
+	if (m_IsShielded || gatetime > gpGlobals->time || fakedeath || Freezer > gpGlobals->time)
 	{ 
 		pev->friction = 0.0;      //makes player still
 		pev->velocity.x = 0;
@@ -4870,6 +5008,10 @@ ReturnSpot:
 
 void CBasePlayer::Spawn( void )
 {
+	if (svcrazy.value)
+		special = true;
+
+	C4Flat = false;
 	pev->classname		= MAKE_STRING("player");
 	pev->health			= 100;
 	pev->armorvalue		= 0;
@@ -6495,7 +6637,10 @@ void CBasePlayer :: ShieldThinker( void )   //endos shield code
 	if ((ammofreshtime < gpGlobals->time))
 	{
 	if ((ammo_invis > 0) && (m_IsShielded || IsInvis))
-	   ammo_invis--;
+	{
+	   if (!svcrazy.value)
+			ammo_invis--;
+	}
 	else
 	{
 	   IsInvis = false;

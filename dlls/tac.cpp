@@ -15,6 +15,7 @@
 
 extern int Endo_distance3d(Vector first, Vector second);
 extern int Endo_intconstrain(int min, int max, int number);
+extern cvar_t svcrazy;
 
 enum tacgun_e {
 	TAC_IDLE = 0,
@@ -206,6 +207,9 @@ void CTac :: Think( void  )
 		  if (pEntityx->pev->friction == 0)  //dont fire at shielded players
 			  willfire=false;
 
+		  if (pEntityx->InAShield > gpGlobals->time && InAShield < gpGlobals->time)
+			  willfire=false;
+
 		  if (willfire)
 		  {
 		  UTIL_TraceLine ( pev->origin, pev->origin + vecAiming * (Endo_distance3d(pev->origin, PlayerOrigin)+12)/*8192*/, dont_ignore_monsters, ENT(pev), &tr );
@@ -259,6 +263,9 @@ void CTac :: Think( void  )
 		  if (pEntityx->pev->friction == 0)  //dont fire at shielded players
 			  willfire=false;
 
+		  if (pEntityx->InAShield > gpGlobals->time && InAShield < gpGlobals->time)
+			  willfire=false;
+
 		  if (willfire)
 		  {
 		  UTIL_TraceLine ( pev->origin, pev->origin + vecAiming * (Endo_distance3d(pev->origin, PlayerOrigin)+8)/*8192*/, dont_ignore_monsters, ENT(pev), &tr );
@@ -280,6 +287,9 @@ void CTac :: Think( void  )
           willfire=false;
 	}
 	}
+
+	if (pev->health < 1)
+		willfire = false;
 
     if (willfire)  //explode
 	{
@@ -610,13 +620,16 @@ void CTacgun::PrimaryAttack( void )
           
 			int multis=0, boglock=0, alltac=0;
 			CBaseEntity *pEntityx=NULL;
-			while ((pEntityx = UTIL_FindEntityByClassname( pEntityx, "monster_tac" )) != NULL)
-			{
-				alltac++;
-                if (Endo_distance3d(pEntityx->pev->origin, pEnt->pev->origin) < Endo_intconstrain(50, 8000, tacdist.value))
-				   multis++;
-				if (Endo_distance3d(pEntityx->pev->origin, pEnt->pev->origin) < 10)
-				   boglock++;
+			if (!svcrazy.value)
+			{	
+				while ((pEntityx = UTIL_FindEntityByClassname( pEntityx, "monster_tac" )) != NULL)
+				{
+					alltac++;
+					if (Endo_distance3d(pEntityx->pev->origin, pEnt->pev->origin) < Endo_intconstrain(50, 8000, tacdist.value))
+					multis++;
+					if (Endo_distance3d(pEntityx->pev->origin, pEnt->pev->origin) < 10)
+					boglock++;
+				}
 			}
 			TraceResult trk;
 	        UTIL_TraceLine ( pEnt->pev->origin, pEnt->pev->origin + Vector(0,0,-24) * 300, ignore_monsters, ENT(pEnt->pev), &trk );
@@ -642,7 +655,8 @@ void CTacgun::PrimaryAttack( void )
 			if (!strncmp(m_pPlayer->m_szTeamName,"Torri",5))
                pEnt->pev->team = 2;
 
-			m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType]--;
+			if (!svcrazy.value)
+				m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType]--;
 
 			// player "shoot" animation
 			m_pPlayer->SetAnimation( PLAYER_ATTACK1 );

@@ -1174,7 +1174,7 @@ int CSGTCViewport::Draw( float flTime )
 		
 		t_xPos=4;
 		t_yPos=ScreenHeight-(152-128);
-		int healthx=v_maVie;
+		int healthx=abs(v_maVie);
 		if ( healthx < 0 )
 			healthx = 0;
 		float w=(100.0-healthx)/100.0;
@@ -1235,7 +1235,7 @@ int CSGTCViewport::Draw( float flTime )
 		// armor
 		t_xPos=28;
 		t_yPos=ScreenHeight-(152-128);
-		healthx=v_monArmure;
+		healthx=abs(v_monArmure);
 		if ( healthx < 0 )
 			healthx = 0;
 		w=(100.0-healthx)/100.0;

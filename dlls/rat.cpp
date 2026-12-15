@@ -29,6 +29,8 @@ extern int Endo_distance3d(Vector first, Vector second);
 extern float Endo_distance1d(int first, int second);
 extern float Endo_takefromlarger(int first, int second);
 extern bool Endo_DirectLosCheck(Vector A, Vector B);
+extern cvar_t corpse_effects;
+extern cvar_t svcrazy;
 
 class CRat : public CBaseMonster
 {
@@ -418,84 +420,85 @@ void CZatBoom :: Think( void )
 
 	if (arttimeA < gpGlobals->time && arttimeA) //BlastWave
 	{
-	EMIT_SOUND_DYN( ENT(pev), CHAN_BODY, "weapons/zatblow.wav", 1.0, ATTN_NORM, 0, 100 + RANDOM_LONG(-5,5) );
-	RadiusDamage( pev->origin, pev, VARS(pev->owner), 80, CLASS_NONE, DMG_STARGATE );
+		EMIT_SOUND_DYN( ENT(pev), CHAN_BODY, "weapons/zatblow.wav", 1.0, ATTN_NORM, 0, 100 + RANDOM_LONG(-5,5) );
+		RadiusDamage( pev->origin, pev, VARS(pev->owner), 80, CLASS_NONE, DMG_STARGATE );
 
-	MESSAGE_BEGIN( MSG_PAS, SVC_TEMPENTITY, pev->origin );
-	   WRITE_BYTE( TE_BEAMCYLINDER );
-	   WRITE_COORD( pev->origin.x);
-	   WRITE_COORD( pev->origin.y);
-	   WRITE_COORD( pev->origin.z);
-       WRITE_COORD( pev->origin.x);
-	   WRITE_COORD( pev->origin.y);
-	   WRITE_COORD( pev->origin.z + 24 + ( 110 / 2 ) / .3);
-	   WRITE_SHORT( m_iSpriteTexture );
-	   WRITE_BYTE( 0 ); // startframe
-	   WRITE_BYTE( 25 ); // framerate
-	   WRITE_BYTE( 6 ); // life
-	   WRITE_BYTE( 200 ); // width
-	   WRITE_BYTE( 300 ); // noise
-	   WRITE_BYTE( 255 );		// r
-	   WRITE_BYTE( 255 );		// g
-	   WRITE_BYTE( 255 );		// b
-	   WRITE_BYTE( 200 ); //brightness
-	   WRITE_BYTE( 0 ); // speed
-	MESSAGE_END();
-	
-	EMIT_SOUND_DYN( ENT(pev), CHAN_BODY, "weapons/zatblow.wav", 1.0, ATTN_NORM, 0, 100 + RANDOM_LONG(-5,5) );
-	MESSAGE_BEGIN( MSG_PAS, SVC_TEMPENTITY, pev->origin );
-	   WRITE_BYTE( TE_BEAMCYLINDER );
-	   WRITE_COORD( pev->origin.x);
-	   WRITE_COORD( pev->origin.y);
-	   WRITE_COORD( pev->origin.z);
-       WRITE_COORD( pev->origin.x);
-	   WRITE_COORD( pev->origin.y);
-	   WRITE_COORD( pev->origin.z + 25 + ( 110 / 2 ) / .3);
-	   WRITE_SHORT( m_spriteTexturex );
-	   WRITE_BYTE( 0 ); // startframe
-	   WRITE_BYTE( 8 ); // framerate
-	   WRITE_BYTE( 4 ); // life
-	   WRITE_BYTE( 180 ); // width
-	   WRITE_BYTE( 300 ); // noise
-	   WRITE_BYTE( ZAT_COLOR_R );		// r
-	   WRITE_BYTE( ZAT_COLOR_G );		// g
-	   WRITE_BYTE( ZAT_COLOR_B );		// b
-	   WRITE_BYTE( 200 ); //brightness
-	   WRITE_BYTE( 0 ); // speed
-	MESSAGE_END();
-	arttimeA = 0;
+		MESSAGE_BEGIN( MSG_PAS, SVC_TEMPENTITY, pev->origin );
+		   WRITE_BYTE( TE_BEAMCYLINDER );
+		   WRITE_COORD( pev->origin.x);
+		   WRITE_COORD( pev->origin.y);
+		   WRITE_COORD( pev->origin.z);
+		   WRITE_COORD( pev->origin.x);
+		   WRITE_COORD( pev->origin.y);
+		   WRITE_COORD( pev->origin.z + 24 + ( 110 / 2 ) / .3);
+		   WRITE_SHORT( m_iSpriteTexture );
+		   WRITE_BYTE( 0 ); // startframe
+		   WRITE_BYTE( 25 ); // framerate
+		   WRITE_BYTE( 6 ); // life
+		   WRITE_BYTE( 200 ); // width
+		   WRITE_BYTE( 300 ); // noise
+		   WRITE_BYTE( 255 );		// r
+		   WRITE_BYTE( 255 );		// g
+		   WRITE_BYTE( 255 );		// b
+		   WRITE_BYTE( 200 ); //brightness
+		   WRITE_BYTE( 0 ); // speed
+		MESSAGE_END();
+		
+		EMIT_SOUND_DYN( ENT(pev), CHAN_BODY, "weapons/zatblow.wav", 1.0, ATTN_NORM, 0, 100 + RANDOM_LONG(-5,5) );
+		MESSAGE_BEGIN( MSG_PAS, SVC_TEMPENTITY, pev->origin );
+		   WRITE_BYTE( TE_BEAMCYLINDER );
+		   WRITE_COORD( pev->origin.x);
+		   WRITE_COORD( pev->origin.y);
+		   WRITE_COORD( pev->origin.z);
+		   WRITE_COORD( pev->origin.x);
+		   WRITE_COORD( pev->origin.y);
+		   WRITE_COORD( pev->origin.z + 25 + ( 110 / 2 ) / .3);
+		   WRITE_SHORT( m_spriteTexturex );
+		   WRITE_BYTE( 0 ); // startframe
+		   WRITE_BYTE( 8 ); // framerate
+		   WRITE_BYTE( 4 ); // life
+		   WRITE_BYTE( 180 ); // width
+		   WRITE_BYTE( 300 ); // noise
+		   WRITE_BYTE( ZAT_COLOR_R );		// r
+		   WRITE_BYTE( ZAT_COLOR_G );		// g
+		   WRITE_BYTE( ZAT_COLOR_B );		// b
+		   WRITE_BYTE( 200 ); //brightness
+		   WRITE_BYTE( 0 ); // speed
+		MESSAGE_END();
+		arttimeA = 0;
 	}
 
 	if (arttimeB < gpGlobals->time && arttimeB)
 	{
-	MESSAGE_BEGIN( MSG_PAS, SVC_TEMPENTITY, pev->origin );
-	   WRITE_BYTE( TE_BEAMCYLINDER );
-	   WRITE_COORD( pev->origin.x);
-	   WRITE_COORD( pev->origin.y);
-	   WRITE_COORD( pev->origin.z);
-       WRITE_COORD( pev->origin.x);
-	   WRITE_COORD( pev->origin.y);
-	   WRITE_COORD( pev->origin.z + 25 + ( 110 / 2 ) / .3);
-	   WRITE_SHORT( m_spriteTexturex );
-	   WRITE_BYTE( 0 ); // startframe
-	   WRITE_BYTE( 8 ); // framerate
-	   WRITE_BYTE( 4 ); // life
-	   WRITE_BYTE( 300 ); // width
-	   WRITE_BYTE( 200 ); // noise
-	   WRITE_BYTE( ZAT_COLOR_R );		// r
-	   WRITE_BYTE( ZAT_COLOR_G );		// g
-	   WRITE_BYTE( ZAT_COLOR_B );		// b
-	   WRITE_BYTE( 200 ); //brightness
-	   WRITE_BYTE( 0 ); // speed
-	MESSAGE_END();
-	arttimeB = 0;
+		MESSAGE_BEGIN( MSG_PAS, SVC_TEMPENTITY, pev->origin );
+		WRITE_BYTE( TE_BEAMCYLINDER );
+		WRITE_COORD( pev->origin.x);
+		WRITE_COORD( pev->origin.y);
+		WRITE_COORD( pev->origin.z);
+		WRITE_COORD( pev->origin.x);
+		WRITE_COORD( pev->origin.y);
+		WRITE_COORD( pev->origin.z + 25 + ( 110 / 2 ) / .3);
+		WRITE_SHORT( m_spriteTexturex );
+		WRITE_BYTE( 0 ); // startframe
+		WRITE_BYTE( 8 ); // framerate
+		WRITE_BYTE( 4 ); // life
+		WRITE_BYTE( 300 ); // width
+		WRITE_BYTE( 200 ); // noise
+		WRITE_BYTE( ZAT_COLOR_R );		// r
+		WRITE_BYTE( ZAT_COLOR_G );		// g
+		WRITE_BYTE( ZAT_COLOR_B );		// b
+		WRITE_BYTE( 200 ); //brightness
+		WRITE_BYTE( 0 ); // speed
+		MESSAGE_END();
+		arttimeB = 0;
 
-	CBaseEntity *pEntityxbb = NULL;
-	while ((pEntityxbb = UTIL_FindEntityByClassname( pEntityxbb, "corpse_control" )) != NULL)
-	{
-		if (Endo_distance3d(pEntityxbb->pev->origin, pev->origin) < 150 && ((CCorpseController *)pEntityxbb))
-			((CCorpseController *)pEntityxbb)->Zatted = true;
-	}
+		CBaseEntity *pEntityxbb = NULL;
+		while ((pEntityxbb = UTIL_FindEntityByClassname( pEntityxbb, "corpse_control" )) != NULL)
+		{
+			if (Endo_distance3d(pEntityxbb->pev->origin, pev->origin) < 220 && pEntityxbb)
+				if (((CCorpseController *)pEntityxbb))
+					((CCorpseController *)pEntityxbb)->Zatted = true;
+		}
 	}
 
 	if (blowtime < gpGlobals->time) //ZatWave
@@ -524,7 +527,7 @@ void CZatBoom :: Think( void )
 	//RadiusDamage( pev->origin, pev, VARS(pev->owner), 70, CLASS_NONE, DMG_SHOCK );
 	//EMIT_SOUND_DYN( ENT(pev), CHAN_BODY, "weapons/zatblow.wav", 1.0, ATTN_NORM, 0, 100 + RANDOM_LONG(-5,5) );
 	CBaseEntity *pEntityxbb = NULL;
-    while ((pEntityxbb = UTIL_FindEntityInSphere( pEntityxbb, pev->origin, 150 )) != NULL)
+    while ((pEntityxbb = UTIL_FindEntityInSphere( pEntityxbb, pev->origin, 220 )) != NULL)
 		if (pEntityxbb->IsPlayer() && pEntityxbb->IsAlive())
 			((CBasePlayer *)pEntityxbb)->Zat(VARS(pev->owner));
 
@@ -626,6 +629,12 @@ void CTrapBox :: Spawn()
 	m_flFieldOfView		= 0.5;// indicates the width of this monster's forward view cone ( as a dotproduct result )
 	m_MonsterState		= MONSTERSTATE_NONE;
 	
+	pev->renderfx = kRenderFxGlowShell; 
+    pev->renderamt = 2; 
+    pev->rendercolor.x = 255; //r 
+    pev->rendercolor.y = 173; //g 
+    pev->rendercolor.z = 24; //b 
+
 	EMIT_SOUND(ENT(pev), CHAN_VOICE, "weapons/place.wav", 1.0, ATTN_NORM);
 	pev->nextthink = gpGlobals->time + 0.2;
 }
@@ -694,52 +703,7 @@ void CTrapBox :: Think( void )
 		}
 		else if (WarmUp < gpGlobals->time)
 		{
-			if (LastEffect < gpGlobals->time)
-			{
-				MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );  //beam effect on fire
-		        WRITE_BYTE( TE_BEAMPOINTS );
-		        WRITE_COORD(pev->origin.x);
-		        WRITE_COORD(pev->origin.y);
-		        WRITE_COORD(pev->origin.z);
-		        WRITE_COORD(pBuddy->pev->origin.x);
-		        WRITE_COORD(pBuddy->pev->origin.y);
-		        WRITE_COORD(pBuddy->pev->origin.z);
-				WRITE_SHORT(m_spriteTexturex );
-		        WRITE_BYTE( 0 ); // framerate
-		        WRITE_BYTE( 0 ); // framerate
-		        WRITE_BYTE( 4 ); // life
-				WRITE_BYTE( 15 );  // width
-		        WRITE_BYTE( 50 );   // noise
-				WRITE_BYTE( 255 );		// r
-				WRITE_BYTE( 173 );		// g
-				WRITE_BYTE( 24 );		// b
-		        WRITE_BYTE( 255);	// brightness
-		        WRITE_BYTE( 0 );		// speed
-	            MESSAGE_END();
-				
-				MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );  //beam effect on fire
-		        WRITE_BYTE( TE_BEAMPOINTS );
-		        WRITE_COORD(pev->origin.x);
-		        WRITE_COORD(pev->origin.y);
-		        WRITE_COORD(pev->origin.z);
-		        WRITE_COORD(pBuddy->pev->origin.x);
-		        WRITE_COORD(pBuddy->pev->origin.y);
-		        WRITE_COORD(pBuddy->pev->origin.z);
-				WRITE_SHORT(m_spriteTexturex );
-		        WRITE_BYTE( 1 ); // framerate
-		        WRITE_BYTE( 12 ); // framerate
-		        WRITE_BYTE( 4 ); // life
-				WRITE_BYTE( 30 );  // width
-		        WRITE_BYTE( 0 );   // noise
-				WRITE_BYTE( 255 );		// r
-				WRITE_BYTE( 0 );		// g
-				WRITE_BYTE( 0 );		// b
-		        WRITE_BYTE( 255);	// brightness
-		        WRITE_BYTE( 0 );		// speed
-	            MESSAGE_END();
-				EMIT_SOUND(ENT(pev), CHAN_BODY, "weapons/trapbox.wav", 0.8, ATTN_NORM);
-				LastEffect = gpGlobals->time + 0.3;
-			}
+			bool Zappo=false;
 			int Distance = Endo_distance3d(pBuddy->pev->origin, pev->origin);
 
             Vector orig, origB;
@@ -803,8 +767,63 @@ void CTrapBox :: Think( void )
 			TraceResult trm;
 			UTIL_TraceLine ( origB, origB + vecAiming * Endo_distance3d(orig, origB), dont_ignore_monsters, NULL, &trm );
 			CBaseEntity *pOther = CBaseEntity ::Instance( trm.pHit );
-			if (pOther && pOther->IsAlive() && pOther->IsPlayer())
-				pOther->TakeDamage(pOther->pev, VARS(pev->owner), 1000, DMG_BURN);
+			
+				if (pOther && pOther->IsAlive() && pOther->IsPlayer())
+				{
+					pOther->TakeDamage(pOther->pev, VARS(pev->owner), 1000, DMG_BURN);
+					Zappo = true;
+				}
+			}
+
+			if (LastEffect < gpGlobals->time)
+			{
+				if (Zappo)
+				{
+					MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );  //beam effect on fire
+					WRITE_BYTE( TE_BEAMPOINTS );
+					WRITE_COORD(pev->origin.x);
+					WRITE_COORD(pev->origin.y);
+					WRITE_COORD(pev->origin.z);
+					WRITE_COORD(pBuddy->pev->origin.x);
+					WRITE_COORD(pBuddy->pev->origin.y);
+					WRITE_COORD(pBuddy->pev->origin.z);
+					WRITE_SHORT(m_spriteTexturex );
+					WRITE_BYTE( 0 ); // framerate
+					WRITE_BYTE( 0 ); // framerate
+					WRITE_BYTE( 5 ); // life was 4
+					WRITE_BYTE( 15 );  // width
+					WRITE_BYTE( 50 );   // noise
+					WRITE_BYTE( 255 );		// r
+					WRITE_BYTE( 173 );		// g
+					WRITE_BYTE( 24 );		// b
+					WRITE_BYTE( 255);	// brightness
+					WRITE_BYTE( 0 );		// speed
+					MESSAGE_END();
+					
+					MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );  //beam effect on fire
+					WRITE_BYTE( TE_BEAMPOINTS );
+					WRITE_COORD(pev->origin.x);
+					WRITE_COORD(pev->origin.y);
+					WRITE_COORD(pev->origin.z);
+					WRITE_COORD(pBuddy->pev->origin.x);
+					WRITE_COORD(pBuddy->pev->origin.y);
+					WRITE_COORD(pBuddy->pev->origin.z);
+					WRITE_SHORT(m_spriteTexturex );
+					WRITE_BYTE( 1 ); // framerate
+					WRITE_BYTE( 12 ); // framerate
+					WRITE_BYTE( 5 ); // life was 4
+					WRITE_BYTE( 30 );  // width
+					WRITE_BYTE( 0 );   // noise
+					WRITE_BYTE( 255 );		// r
+					WRITE_BYTE( 0 );		// g
+					WRITE_BYTE( 0 );		// b
+					WRITE_BYTE( 255);	// brightness
+					WRITE_BYTE( 0 );		// speed
+					MESSAGE_END();
+				}
+
+				EMIT_SOUND(ENT(pev), CHAN_BODY, "weapons/trapbox.wav", 0.8, ATTN_NORM);
+				LastEffect = gpGlobals->time + 0.3;
 			}
 		}
 	}
@@ -852,105 +871,137 @@ void CCorpseController :: Precache()
 
 void CCorpseController :: Think( void )
 {
-	if (!pCorpse || pCorpse == NULL)
+	if (Gore && corpse_effects.value < 2)
 	{
 		if (pCorpse)
-			STOP_SOUND( ENT(pCorpse), CHAN_STATIC, "ambience/burning3.wav" );
-		if (pSprx)
-			UTIL_Remove(pSprx);
-		UTIL_Remove(this);
-		return;
+		{
+			pCorpse->renderfx = kRenderFxNone;
+			pCorpse->renderamt = 0;
+			pCorpse->effects |= EF_NODRAW;
+			if (pSprx)
+				UTIL_Remove(pSprx);
+			UTIL_Remove(this);
+		}
 	}
 
-	if (ZatStep == 3 || Gored)
+	if (corpse_effects.value < 3)
+		Burn = false;
+	if (corpse_effects.value < 2)
+		Gore = false;
+	if (corpse_effects.value < 1)
+		Zatted = false;
+
+	if (!pCorpse || pCorpse == NULL || Gored)
 	{
-		if (pCorpse)
-			STOP_SOUND( ENT(pCorpse), CHAN_STATIC, "ambience/burning3.wav" );
-		if (pSprx)
-			UTIL_Remove(pSprx);
-		UTIL_Remove(this);
+		if (BurnStep)
+		{
+			if (pCorpse)
+			{
+				pCorpse->renderfx = kRenderFxNone;
+				pCorpse->renderamt = 0;
+				pCorpse->effects |= EF_NODRAW;
+				STOP_SOUND( ENT(pCorpse), CHAN_STATIC, "ambience/burning3.wav" );
+			}
+
+			if (pSprx)
+				UTIL_Remove(pSprx);
+			BurnStep=0;
+		}
+		if (this)
+			UTIL_Remove(this);
+
+		pev->nextthink = gpGlobals->time + 1.0;
 		return;
 	}
 
 	if (Gore && !Zatted)
 	{
-		pCorpse->effects |= EF_NODRAW;
 		if (pCorpse)
-			STOP_SOUND( ENT(pCorpse), CHAN_STATIC, "ambience/burning3.wav" );
+		{
+			pCorpse->renderfx = kRenderFxNone;
+			pCorpse->renderamt = 0;
+			pCorpse->effects |= EF_NODRAW;
+		}
 
-		if (pSprx)
-			UTIL_Remove(pSprx);
+		if (BurnStep)
+		{
+			if (pCorpse)
+				STOP_SOUND( ENT(pCorpse), CHAN_STATIC, "ambience/burning3.wav" );
+			if (pSprx)
+				UTIL_Remove(pSprx);
+			BurnStep=0;
+		}
 
 		if (pOwnager)
 			IsUnas = pOwnager->Unas;
 
-		CGib::SpawnHeadGib( pCorpse );
-		CGib::SpawnRandomGibs( pCorpse, RANDOM_LONG(4,7), !IsUnas );
+		if (pCorpse)
+		{
+			CGib::SpawnHeadGib( pCorpse );
+			CGib::SpawnRandomGibs( pCorpse, RANDOM_LONG(4,7), !IsUnas );
+		}
 
-		EMIT_SOUND(ENT(pev), CHAN_WEAPON, "common/bodysplat.wav", 1, ATTN_NORM);		
+		if (pev)
+			EMIT_SOUND(ENT(pev), CHAN_WEAPON, "common/bodysplat.wav", 1, ATTN_NORM);		
 
 		Gored = true;
+		pev->nextthink = gpGlobals->time + 1.0;
+		return;
 	}
 
-	if (pCorpse->waterlevel)
+	if (pCorpse && pCorpse->waterlevel)
 		Burn = false;
-
-	if (pCorpse->origin != pev->origin)
-		pev->origin = pCorpse->origin;
 	
-	if (Burn)
+	if (Burn && !Gore && !Gored && !Zatted)
 	{
-		if (!BurnStep)
+		if (pCorpse && this && pev)
 		{
-			CSprite *pSpr = CSprite::SpriteCreate( "sprites/flames.spr", pCorpse->origin, TRUE );
-			pSpr->pev->origin.z -= 6;
-			pSpr->pev->framerate = 15;
-			pSpr->TurnOn();
-			pSpr->SetTransparency(kRenderGlow, 255, 255, 255, 255, kRenderFxNoDissipation);
-			pSprx = (CBaseEntity *)pSpr;
-			EMIT_SOUND(ENT(pCorpse), CHAN_STATIC, "ambience/burning3.wav", 0.7, ATTN_NORM);		
-			BurnStep = 1;
-		}
-		if (BurnStep == 1)
-		{
-			if (NextBurn < gpGlobals->time)
+			if (!BurnStep)
 			{
-				Vector Sept = pev->origin; Sept.z -= 6;
-				if (!pSprx)
-					BurnStep = 0;
-				else if (pSprx->pev->origin != Sept)
-					pSprx->pev->origin = Sept;
-
-				MESSAGE_BEGIN( MSG_PVS, SVC_TEMPENTITY, pCorpse->origin);
-				WRITE_BYTE(TE_DLIGHT);
-				WRITE_COORD(pCorpse->origin.x);	// X
-				WRITE_COORD(pCorpse->origin.y);	// Y
-				WRITE_COORD(pCorpse->origin.z);	// Z
-				WRITE_BYTE( 14 );		// radius * 0.1
-				WRITE_BYTE( 255 );   // r, g, b
-				WRITE_BYTE( 140 );   // r, g, b
-				WRITE_BYTE( 20 );   // r, g, b
-				WRITE_BYTE( 5 );		// time * 10
-				WRITE_BYTE( 0 );		// decay * 0.1
-				MESSAGE_END( );
-
-				RadiusDamage( pCorpse->origin, pev, pev, 12, 45, CLASS_NONE, DMG_BURN );
-				NextBurn = gpGlobals->time + 0.2;
+				CSprite *pSpr = CSprite::SpriteCreate( "sprites/flames.spr", pCorpse->origin, TRUE );
+				pSpr->pev->origin.z -= 6;
+				pSpr->pev->framerate = 15;
+				pSpr->TurnOn();
+				pSpr->SetTransparency(kRenderGlow, 255, 255, 255, 255, kRenderFxNoDissipation);
+				pSprx = (CBaseEntity *)pSpr;
+				EMIT_SOUND(ENT(pCorpse), CHAN_STATIC, "ambience/burning3.wav", 0.7, ATTN_NORM);		
+				BurnStep = 1;
 			}
-
-			if (pCorpse && (pCorpse->rendermode != kRenderNormal || Zatted || Gore || Gored )) //changed last 5th Feb 2006
+			if (BurnStep == 1)
 			{
-				STOP_SOUND( ENT(pCorpse), CHAN_STATIC, "ambience/burning3.wav" );
-				BurnStep = 3;
-				if (pSprx)
-					UTIL_Remove(pSprx);
+				if (NextBurn < gpGlobals->time)
+				{
+					Vector Sept = pev->origin; Sept.z -= 6;
+					if (!pSprx)
+						BurnStep = 0;
+					else if (pSprx->pev->origin != Sept)
+						pSprx->pev->origin = Sept;
+
+					if (pCorpse)
+					{
+						MESSAGE_BEGIN( MSG_PVS, SVC_TEMPENTITY, pCorpse->origin);
+						WRITE_BYTE(TE_DLIGHT);
+						WRITE_COORD(pCorpse->origin.x);	// X
+						WRITE_COORD(pCorpse->origin.y);	// Y
+						WRITE_COORD(pCorpse->origin.z);	// Z
+						WRITE_BYTE( 14 );		// radius * 0.1
+						WRITE_BYTE( 255 );   // r, g, b
+						WRITE_BYTE( 140 );   // r, g, b
+						WRITE_BYTE( 20 );   // r, g, b
+						WRITE_BYTE( 5 );		// time * 10
+						WRITE_BYTE( 0 );		// decay * 0.1
+						MESSAGE_END( );
+
+						RadiusDamage( pCorpse->origin, pev, pev, 12, 45, CLASS_NONE, DMG_BURN );
+					}
+
+					NextBurn = gpGlobals->time + 0.2;
+				}
 			}
 		}
 	}
-	else if (pSprx)
-		UTIL_Remove(pSprx);
 
-	if (Zatted)
+	if (Zatted && !Gored && !Gore && pCorpse && this && pev)
 	{
 		if (!ZatStep)
 		{
@@ -960,23 +1011,27 @@ void CCorpseController :: Think( void )
 			pCorpse->rendercolor.y = ZAT_COLOR_G; //g 
 			pCorpse->rendercolor.z = ZAT_COLOR_B; //b
 			pCorpse->rendermode = kRenderTransAlpha;
-			if (pCorpse)
-				STOP_SOUND( ENT(pCorpse), CHAN_STATIC, "ambience/burning3.wav" );
+			if (BurnStep)
+			{
+				if (pCorpse)
+					STOP_SOUND( ENT(pCorpse), CHAN_STATIC, "ambience/burning3.wav" );
+				if (pSprx)
+					UTIL_Remove(pSprx);
+				BurnStep=0;
+			}
 
+			ZatTime = gpGlobals->time + 1.3;
 			ZatStep = 1;
 		}
 
 		if (ZatStep == 1)
 		{
-			if (!ZatTime)
-				ZatTime = gpGlobals->time + 1.3;
-
 			if (pCorpse->renderamt < 15)
 				pCorpse->renderamt += RANDOM_LONG(0,7);
 			if (pCorpse->renderamt > 14)
 				pCorpse->renderamt -= RANDOM_LONG(0,7);
 			
-			if (ZatTime && ZatTime < gpGlobals->time)
+			if (ZatTime < gpGlobals->time)
 			{
 				ZatStep = 2;
 				pCorpse->renderfx = kRenderFxNone;
@@ -985,14 +1040,383 @@ void CCorpseController :: Think( void )
 
 			if (pCorpse->renderamt < 0)
 				pCorpse->renderamt = 0;
+			if (pCorpse->renderamt > 255)
+				pCorpse->renderamt = 255;
 		}
-	//pev->renderfx = kRenderFxNone; 
 	}
-	//postfix
-	pCorpse->controller[0] = 127;
-	pCorpse->controller[1] = 127;
-	pCorpse->controller[2] = 127;
-	pCorpse->controller[3] = 127;
-	//end postfix
+
+	if (pCorpse)
+	{	//postfix
+		if (pCorpse->origin != pev->origin)
+			pev->origin = pCorpse->origin;
+		pCorpse->controller[0] = 127;
+		pCorpse->controller[1] = 127;
+		pCorpse->controller[2] = 127;
+		pCorpse->controller[3] = 127;
+	}	//end postfix
+
 	pev->nextthink = gpGlobals->time + 0.05;
+}
+
+
+//Lockdown
+
+class CLockDown : public CBaseMonster
+{
+public:
+	void Spawn( void );
+	void Precache( void );
+	void Think( void );
+	virtual int TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType );
+	void DieFX( void );
+
+	bool LockState;
+	int hpx, maxhpx;
+	Vector offset;
+	float Beeptimer;
+};
+
+LINK_ENTITY_TO_CLASS( monster_lockdown, CLockDown );
+
+void CLockDown :: Spawn()
+{
+	Precache( );
+
+	SET_MODEL(ENT(pev), "models/lockpatch.mdl");
+	UTIL_SetSize(pev, Vector(-4, -4, -4), Vector(4, 4, 4) );
+
+	pev->solid			= SOLID_BBOX;
+	pev->movetype		= MOVETYPE_FLY;
+	m_bloodColor		= DONT_BLEED;
+	pev->health			= 3000;
+	hpx	= maxhpx		= 8000;
+	pev->takedamage     = DAMAGE_AIM;
+	pev->view_ofs		= Vector ( 0, 0, 6 );// position of the eyes relative to monster's origin.
+	m_flFieldOfView		= 0.5;// indicates the width of this monster's forward view cone ( as a dotproduct result )
+	m_MonsterState		= MONSTERSTATE_NONE;
+	
+	EMIT_SOUND(ENT(pev), CHAN_VOICE, "weapons/place.wav", 0.85, ATTN_NORM);
+	pev->nextthink = gpGlobals->time + 0.2;
+}
+
+//=========================================================
+// Precache - precaches all resources this monster needs
+//=========================================================
+void CLockDown :: Precache()
+{
+	PRECACHE_SOUND("weapons/place.wav");
+}	
+
+//=========================================================
+// AI Schedules Specific to this monster
+//=========================================================
+
+void CLockDown :: Think( void )
+{
+	if (!pLocker)
+		UTIL_Remove(this);
+
+	if (pLocker && !LockState)
+	{
+		pLocker->BoorBork = true;
+		LockState = true;
+
+		offset.x = pev->origin.x - pLocker->pev->origin.x;
+		offset.y = pev->origin.y - pLocker->pev->origin.y;
+		offset.z = pev->origin.z - pLocker->pev->origin.z;
+	}
+
+	if (pLocker && LockState)
+	{
+		if (pLocker->hurtque)
+		{
+			hpx -= pLocker->hurtque;
+			pLocker->hurtque = 0;
+			if (hpx <= 0)
+			{
+				if (pLocker)
+					pLocker->BoorBork = false;
+				
+				DieFX();
+				UTIL_Remove(this);
+			}
+		}
+
+		Vector ShouldBe;
+		ShouldBe.x = pLocker->pev->origin.x + offset.x;
+		ShouldBe.y = pLocker->pev->origin.y + offset.y;
+		ShouldBe.z = pLocker->pev->origin.z + offset.z;
+
+		if (ShouldBe != pev->origin)
+		{
+			pev->velocity = pLocker->pev->velocity;
+			pev->origin = ShouldBe;
+		}
+
+		if ((maxhpx * 0.10) > hpx)
+		{
+			if (Beeptimer < gpGlobals->time)
+			{
+				EMIT_SOUND(ENT(pev), CHAN_VOICE, "misc/lockerbeep.wav", 0.90, ATTN_NORM);
+				
+				MESSAGE_BEGIN( MSG_PVS, SVC_TEMPENTITY, pev->origin);  //light effect on fire
+				WRITE_BYTE(TE_DLIGHT);
+				WRITE_COORD(pev->origin.x);	// X
+				WRITE_COORD(pev->origin.y);	// Y
+				WRITE_COORD(pev->origin.z);	// Z
+				WRITE_BYTE( 5 );		// radius * 0.1
+				WRITE_BYTE( 255 );   // r, g, b
+				WRITE_BYTE( 0 );   // r, g, b
+				WRITE_BYTE( 0 );   // r, g, b
+				WRITE_BYTE( 2 );		// time * 10
+				WRITE_BYTE( 0 );		// decay * 0.1
+				MESSAGE_END( );
+
+				Beeptimer = gpGlobals->time + 0.55;
+			}
+		}
+	}
+
+	pev->nextthink = gpGlobals->time + 0.1;
+}
+
+int CLockDown :: TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType )
+{
+	if (FClassnameIs(pLocker->pev, "func_door"))
+		return 0;
+
+	hpx -= flDamage;
+	if (hpx <= 0)
+	{
+		if (pLocker)
+			pLocker->BoorBork = false;
+
+		DieFX();
+		UTIL_Remove(this);
+	}
+
+	pev->health = 3000;
+	return 0;
+}
+
+void CLockDown :: DieFX( void )
+{
+	MESSAGE_BEGIN( MSG_PVS, SVC_TEMPENTITY, pev->origin );
+		WRITE_BYTE( TE_SMOKE );
+		WRITE_COORD( pev->origin.x );
+		WRITE_COORD( pev->origin.y );
+		WRITE_COORD( pev->origin.z );
+		WRITE_SHORT( g_sModelIndexSmoke );
+		WRITE_BYTE( 35  );
+		WRITE_BYTE( 12  ); // framerate
+	MESSAGE_END();
+
+	CGib::SpawnRandomGibs( pLocker->pev, RANDOM_LONG(4,7), 2 );
+
+	switch ( RANDOM_LONG( 0, 3 ) )
+	{
+		case 0:	EMIT_SOUND(ENT(pev), CHAN_VOICE, "debris/zap1.wav", 1.0, ATTN_NORM);	break;
+		case 1:	EMIT_SOUND(ENT(pev), CHAN_VOICE, "debris/zap2.wav", 1.0, ATTN_NORM);	break;
+		case 2:	EMIT_SOUND(ENT(pev), CHAN_VOICE, "debris/zap3.wav", 1.0, ATTN_NORM);	break;
+		case 3:	EMIT_SOUND(ENT(pev), CHAN_VOICE, "debris/zap4.wav", 1.0, ATTN_NORM);	break;
+	}
+
+	Vector Offsetter;
+	Offsetter.x = RANDOM_LONG(0,40)-20;
+	Offsetter.y = RANDOM_LONG(0,40)-20;
+	Offsetter.z = RANDOM_LONG(0,40)-20;
+
+	int sparkCount = RANDOM_LONG(5,10);
+	for ( int i = 0; i < sparkCount; i++ )
+		Create( "spark_shower", pev->origin + Offsetter, Vector(0,0,0), NULL );
+}
+
+//Shield Emitter
+
+class CSEmit : public CBaseMonster
+{
+public:
+	void Spawn( void );
+	void Precache( void );
+	void Think( void );
+	virtual int TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType );
+	void DieFX( void );
+
+	int hpx, maxhpx;
+	Vector offset;
+	float effecttimer;
+
+	CBaseEntity *pShield;
+};
+
+LINK_ENTITY_TO_CLASS( monster_shieldemit, CSEmit );
+
+void CSEmit :: Spawn()
+{
+	Precache( );
+
+	SET_MODEL(ENT(pev), "models/shgen.mdl");
+	UTIL_SetSize(pev, Vector(-4, -4, -4), Vector(4, 4, 4) );
+
+	pev->solid			= SOLID_BBOX;
+	pev->movetype		= MOVETYPE_FLY;
+	m_bloodColor		= DONT_BLEED;
+	pev->health			= 3000;
+	hpx	= maxhpx		= 1000;
+	pev->takedamage     = DAMAGE_AIM;
+	pev->view_ofs		= Vector ( 0, 0, 6 );// position of the eyes relative to monster's origin.
+	m_flFieldOfView		= 0.5;// indicates the width of this monster's forward view cone ( as a dotproduct result )
+	m_MonsterState		= MONSTERSTATE_NONE;
+	
+	pev->nextthink = gpGlobals->time + 0.2;
+}
+
+//=========================================================
+// Precache - precaches all resources this monster needs
+//=========================================================
+void CSEmit :: Precache()
+{
+
+}	
+
+//=========================================================
+// AI Schedules Specific to this monster
+//=========================================================
+
+void CSEmit :: Think( void )
+{
+	if (!pShield)
+	{
+		pShield = CBaseEntity::Create( "effect_bigshield", pev->origin, Vector(0,0,0), edict() );
+		EMIT_SOUND(ENT(pev), CHAN_VOICE, "forcefield/forcefield_loading.wav", 1.0, ATTN_NORM);
+		SpecialSettings[11] = 0;
+	}
+
+	if (pShield)
+	{
+		CBasePlayer *pPlayer = NULL;
+		CBaseEntity *pEntity = NULL;
+		while ((pEntity = UTIL_FindEntityByClassname( pEntity, "player" )) != NULL)
+		{
+			pPlayer = (CBasePlayer *)pEntity;
+			bool vertix;
+			if (pPlayer->pev->origin.z > pev->origin.z)
+			{
+				if (pPlayer->pev->origin.z - pev->origin.z > 200)
+					vertix = true;
+			}
+			else
+			{
+				if (pev->origin.z - pPlayer->pev->origin.z > 100)
+					vertix = true;
+			}
+			
+			if (Endo_distance3d(pPlayer->pev->origin, pev->origin) < 220 && pPlayer->pev->team == pev->team && !vertix)
+			{
+				pPlayer->InField = gpGlobals->time + 0.1;
+			}
+		}
+
+		pEntity = NULL;
+		while ((pEntity = UTIL_FindEntityInSphere( pEntity, pev->origin, 250 )) != NULL)
+		{
+			bool vertix;
+			if (pEntity->pev->origin.z > pev->origin.z)
+			{
+				if (pEntity->pev->origin.z - pev->origin.z > 200)
+					vertix = true;
+			}
+			else
+			{
+				if (pev->origin.z - pEntity->pev->origin.z > 100)
+					vertix = true;
+			}
+			
+			if (!vertix)
+			{
+				pEntity->InAShield = gpGlobals->time + 0.1;
+				pEntity->pShieldImIn = (CBaseEntity *)this;
+			}
+		}
+	
+		if (SpecialSettings[11] == 1) // Shield wobble
+		{
+			pShield->pev->health = 80;
+			SpecialSettings[11] = 0;
+		}
+
+		if (SpecialSettings[11] == 2) // Shield pickup
+		{
+			EMIT_SOUND(ENT(pev), CHAN_VOICE, "forcefield/forcefield_unloading.wav", 1.0, ATTN_NORM);
+			UTIL_Remove(pShield);
+			UTIL_Remove(this);
+			SpecialSettings[11] = 0;
+		}
+
+		if (effecttimer < gpGlobals->time)
+		{
+			MESSAGE_BEGIN( MSG_PVS, SVC_TEMPENTITY, pev->origin);  //light effect on fire
+				WRITE_BYTE(TE_DLIGHT);
+				WRITE_COORD(pev->origin.x);	// X
+				WRITE_COORD(pev->origin.y);	// Y
+				WRITE_COORD(pev->origin.z);	// Z
+				WRITE_BYTE( 40 );		// radius * 0.1
+				WRITE_BYTE( 255 );		// r
+				WRITE_BYTE( 232 );		// g
+				WRITE_BYTE( 70 );		// b
+				WRITE_BYTE( 5 );		// time * 10
+				WRITE_BYTE( 5 );		// decay * 0.1
+			MESSAGE_END( );
+
+			effecttimer = gpGlobals->time + 0.2;
+		}
+		pShield->Think();
+	}
+
+
+	pev->nextthink = gpGlobals->time + 0.005;
+}
+
+int CSEmit :: TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType )
+{
+	hpx -= flDamage;
+	if (hpx <= 0)
+	{
+		DieFX();
+		if (pShield)
+			UTIL_Remove(pShield);
+		UTIL_Remove(this);
+	}
+
+	pev->health = 3000;
+	return 0;
+}
+
+void CSEmit :: DieFX( void )
+{
+
+	MESSAGE_BEGIN( MSG_PVS, SVC_TEMPENTITY, pev->origin );
+		WRITE_BYTE( TE_SMOKE );
+		WRITE_COORD( pev->origin.x );
+		WRITE_COORD( pev->origin.y );
+		WRITE_COORD( pev->origin.z );
+		WRITE_SHORT( g_sModelIndexSmoke );
+		WRITE_BYTE( 35  );
+		WRITE_BYTE( 12  ); // framerate
+	MESSAGE_END();
+
+	if (pShield)
+	{
+		CGib::SpawnRandomGibs( pShield->pev, RANDOM_LONG(4,7), 2 );
+		EMIT_SOUND(ENT(pShield->pev), CHAN_VOICE, "forcefield/forcefield_unloading.wav", 1.0, ATTN_NORM);
+	}
+
+	Vector Offsetter;
+	Offsetter.x = RANDOM_LONG(0,40)-20;
+	Offsetter.y = RANDOM_LONG(0,40)-20;
+	Offsetter.z = RANDOM_LONG(0,40)-20;
+
+	int sparkCount = RANDOM_LONG(5,10);
+	for ( int i = 0; i < sparkCount; i++ )
+		Create( "spark_shower", pev->origin + Offsetter, Vector(0,0,0), NULL );
 }

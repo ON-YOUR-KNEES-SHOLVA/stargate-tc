@@ -97,6 +97,9 @@ void CEnvGlobal::Spawn( void )
 
 void CEnvGlobal::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
 {
+	if (BoorBork)
+		return;
+
 	GLOBALESTATE oldState = gGlobalState.EntityGetState( m_globalstate );
 	GLOBALESTATE newState;
 
@@ -181,6 +184,9 @@ void CMultiSource::Spawn()
 
 void CMultiSource::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
 { 
+	if (BoorBork)
+		return;
+
 	int i = 0;
 
 	// Find the entity in our list
@@ -219,6 +225,7 @@ void CMultiSource::Reset( void )
 		i++;
 	}
 
+	BoorBork = false;
 }
 
 BOOL CMultiSource::IsTriggered( CBaseEntity * )
@@ -416,6 +423,9 @@ void CBaseButton::KeyValue( KeyValueData *pkvd )
 //
 int CBaseButton::TakeDamage( entvars_t* pevInflictor, entvars_t* pevAttacker, float flDamage, int bitsDamageType )
 {
+	if (BoorBork)
+		return 0;
+
 	BUTTON_CODE code = ButtonResponseToTouch();
 	
 	if ( code == BUTTON_NOTHING )
@@ -554,6 +564,8 @@ void CBaseButton::Reset( void )
 	else
 		SetThink ( NULL );
 	UTIL_SetOrigin( pev, pev->origin);
+
+	BoorBork = false;
 }
 
 // Button sound table. 
@@ -632,6 +644,9 @@ void CBaseButton::ButtonUse ( CBaseEntity *pActivator, CBaseEntity *pCaller, USE
 {
 	// Ignore touches if button is moving, or pushed-in and waiting to auto-come-out.
 	// UNDONE: Should this use ButtonResponseToTouch() too?
+	if (BoorBork)
+		return;
+
 	if (m_toggle_state == TS_GOING_UP || m_toggle_state == TS_GOING_DOWN )
 		return;
 
@@ -673,6 +688,8 @@ void CBaseButton::ButtonUse ( CBaseEntity *pActivator, CBaseEntity *pCaller, USE
 
 CBaseButton::BUTTON_CODE CBaseButton::ButtonResponseToTouch( void )
 {
+	if (BoorBork)
+		return BUTTON_NOTHING;
 	// Ignore touches if button is moving, or pushed-in and waiting to auto-come-out.
 	if (m_toggle_state == TS_GOING_UP ||
 		m_toggle_state == TS_GOING_DOWN ||
@@ -698,6 +715,9 @@ CBaseButton::BUTTON_CODE CBaseButton::ButtonResponseToTouch( void )
 //
 void CBaseButton:: ButtonTouch( CBaseEntity *pOther )
 {
+	if (BoorBork)
+		return;
+
 	// Ignore touches by anything but players
 	if (!FClassnameIs(pOther->pev, "player"))
 		return;
@@ -742,6 +762,9 @@ void CBaseButton:: ButtonTouch( CBaseEntity *pOther )
 //
 void CBaseButton::ButtonActivate( )
 {
+	if (BoorBork)
+		return;
+	
 	EMIT_SOUND(ENT(pev), CHAN_VOICE, (char*)STRING(pev->noise), 1, ATTN_NORM);
 	
 	if (!UTIL_IsMasterTriggered(m_sMaster, m_hActivator))
@@ -962,6 +985,8 @@ void CRotButton::Reset( void )
 		SetTouch( &CBaseButton::ButtonTouch );
 
 	UTIL_SetOrigin( pev, pev->origin);
+
+	BoorBork = false;
 }
 
 // Make this button behave like a door (HACKHACK)
@@ -1081,6 +1106,9 @@ void CMomentaryRotButton::PlaySound( void )
 // current, not future position.
 void CMomentaryRotButton::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
 {
+	if (BoorBork)
+		return;
+
 	pev->ideal_yaw = CBaseToggle::AxisDelta( pev->spawnflags, pev->angles, m_start ) / m_flMoveDistance;
 
 	UpdateAllButtons( pev->ideal_yaw, 1 );
@@ -1345,6 +1373,9 @@ void CButtonTarget::Spawn( void )
 
 void CButtonTarget::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
 {
+	if (BoorBork)
+		return;
+
 	if ( !ShouldToggle( useType, (int)pev->frame ) )
 		return;
 	pev->frame = 1-pev->frame;

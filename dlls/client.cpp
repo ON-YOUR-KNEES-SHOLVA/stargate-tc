@@ -723,6 +723,12 @@ void ClientCommand( edict_t *pEntity )
 		if (pPlayer->special)
 		    pPlayer->GiveNamedItem( "weapon_mine" );
 	}
+	else if ( FStrEq(pcmd, "c4time" ) )
+	{
+		CBasePlayer *pPlayer = GetClassPtr((CBasePlayer *)pev);
+		if (pPlayer->special)
+		    pPlayer->GiveNamedItem( "weapon_c4" );
+	}
 	else if ( FStrEq(pcmd, "m_0" ) )
 	{
 		CBasePlayer *pPlayer = GetClassPtr((CBasePlayer *)pev);
@@ -1185,13 +1191,13 @@ void ClientCommand( edict_t *pEntity )
     // reverse or not (NOTE: bool parameter type)
     pPlayer->Observer_FindNextPlayer( !!atoi( CMD_ARGV(1) ) );
 	}
-    else if ( FStrEq( pcmd, "spec_mode" ) )
+   /* else if ( FStrEq( pcmd, "spec_mode" ) )
 	{
     CBasePlayer * pPlayer = GetClassPtr((CBasePlayer *)pev);
-	//pPlayer->Killed(pPlayer->pev, false);
+	pPlayer->Killed(pPlayer->pev, false);
     pPlayer->pev->team = 0;
     pPlayer->Observer_SetMode( atoi( CMD_ARGV(1) ) );
-	}
+	}*/
 	else if ( FStrEq( pcmd, "VoteMode" ) )
 	{
 		CBasePlayer * pPlayer = GetClassPtr((CBasePlayer *)pev);
@@ -1199,6 +1205,30 @@ void ClientCommand( edict_t *pEntity )
 		{
 			pPlayer->PrefMode = atoi(CMD_ARGV(1))+1;
 			pPlayer->AskingVote = false;
+		}
+	}
+	else if ( FStrEq( pcmd, "c4detonate" ) )
+	{
+		CBaseEntity *pSatchel = NULL;	
+		CBasePlayer *pPlayer = GetClassPtr((CBasePlayer *)pev);
+
+		if (pPlayer && pPlayer->IsAlive() && !pPlayer->IsObserver() && pPlayer->pev->health)
+		{
+			if (pPlayer->m_pActiveItem->m_iId != WEAPON_SATCHEL)
+			{
+				while ((pSatchel = UTIL_FindEntityInSphere( pSatchel, pPlayer->pev->origin, 8000 )) != NULL)
+				{
+					if (FClassnameIs( pSatchel->pev, "monster_satchel"))
+					{
+						if (pSatchel->pev->owner == pPlayer->edict() && !((CSatchelCharge *)pSatchel)->Armed)
+						{
+							pPlayer->C4Flat = true;
+							EMIT_SOUND( ENT(pSatchel->pev), CHAN_BODY, "weapons/c4_beep.wav", 1.0, ATTN_NORM );
+							pSatchel->Use( pPlayer, pPlayer, USE_ON, 0 );
+						}
+					}
+				}
+			}
 		}
 	}
 	else if ( FStrEq( pcmd, "gond4h9wp" ) )
@@ -1430,12 +1460,24 @@ void ClientPrecache( void )
 	PRECACHE_SOUND("forcefield/forcefield_crash.wav");
 	PRECACHE_SOUND("forcefield/forcefield_fail.wav");
 	
+	PRECACHE_MODEL("models/lockpatch.mdl");
+	PRECACHE_SOUND("misc/unas_feed.wav");
 	PRECACHE_SOUND("weapons/invisdec.wav");
 	PRECACHE_SOUND("weapons/zatimpact.wav");
 	PRECACHE_SOUND("ambience/burning3.wav");
+	PRECACHE_SOUND("ambience/attack_countdown.wav");
+
+	PRECACHE_SOUND("misc/lockerbeep.wav");
+
+	PRECACHE_SOUND("debris/zap1.wav");
+	PRECACHE_SOUND("debris/zap2.wav");
+	PRECACHE_SOUND("debris/zap3.wav");
+	PRECACHE_SOUND("debris/zap4.wav");
 
     PRECACHE_MODEL( "sprites/Muz1.spr" );
     PRECACHE_MODEL("models/shield.mdl");
+	PRECACHE_MODEL("models/bigshield.mdl");
+	PRECACHE_MODEL("models/shgen.mdl");
 	PRECACHE_MODEL("sprites/fexplo1.spr");
 
 	PRECACHE_SOUND("player/sprayer.wav");			// spray paint sound for PreAlpha
@@ -1572,12 +1614,17 @@ void ClientPrecache( void )
 	PRECACHE_SOUND("player/geiger3.wav");
 	PRECACHE_SOUND("player/geiger2.wav");
 	PRECACHE_SOUND("player/geiger1.wav");
+	PRECACHE_SOUND("forcefield/forcefield_loading.wav");
+	PRECACHE_SOUND("forcefield/forcefield_unloading.wav");
+	PRECACHE_SOUND("forcefield/forcefield_crash.wav");
 
     UTIL_PrecacheOther("monster_replic");
 	UTIL_PrecacheOther("monster_skull");
 	//UTIL_PrecacheOther("monster_implanted");
 	UTIL_PrecacheOther("monster_zatboom");
 	UTIL_PrecacheOther("monster_trapbox");
+	UTIL_PrecacheOther("monster_lockdown");
+	UTIL_PrecacheOther("monster_shieldemit");
 
 	UTIL_PrecacheOther( "struct_goa" );
 	UTIL_PrecacheOther( "struct_goa_actual" );

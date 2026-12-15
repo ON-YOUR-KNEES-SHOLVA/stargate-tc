@@ -129,7 +129,7 @@ void CP90::PrimaryAttack()
 	if (m_pPlayer->gatetime > gpGlobals->time)
 		return;
 
-	if ( bpb && (m_flLastFirstShot > UTIL_WeaponTimeBase() && countshot >= 3) )
+	if ( bpb && (m_flLastFirstShot > UTIL_WeaponTimeBase() && countshot >= 5) )
 	{
 		m_flLastFirstShot = UTIL_WeaponTimeBase() + 0.05;
 		//m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 2.0;
@@ -186,7 +186,7 @@ void CP90::PrimaryAttack()
 		if (!bpb)
 		  vecDir = m_pPlayer->FireBulletsPlayer( 1, vecSrc, vecAiming, VECTOR_CONE_6DEGREES, 8192, BULLET_PLAYER_P90, 2, 0, m_pPlayer->pev, m_pPlayer->random_seed );
 		else
-		  vecDir = m_pPlayer->FireBulletsPlayer( 1, vecSrc, vecAiming, VECTOR_CONE_2DEGREES, 8192, BULLET_PLAYER_P90, 2, 0, m_pPlayer->pev, m_pPlayer->random_seed );
+		  vecDir = m_pPlayer->FireBulletsPlayer( 1, vecSrc, vecAiming, VECTOR_CONE_1DEGREES, 8192, BULLET_PLAYER_P90, 2, 0, m_pPlayer->pev, m_pPlayer->random_seed );
 
 	int flags;
 

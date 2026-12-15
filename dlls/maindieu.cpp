@@ -7,6 +7,7 @@
 #include "player.h"
 
 extern int Endo_distance3d(Vector first, Vector second);
+extern cvar_t svcrazy;
 
 enum main_e {
 	MAIN_IDLE = 0,

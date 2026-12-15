@@ -12,31 +12,31 @@ int	CShield :: Classify ( void )
 
 void CShield :: Think( void )
 {
-if (pev->health==100)
-    pev->renderamt = 130;
-if (pev->health==80)
-    pev->renderamt = 200;
+	if (pev->health==100)
+		pev->renderamt = 130;
+	if (pev->health==80)
+		pev->renderamt = 200;
 
-if (!pev->owner)
-    UTIL_Remove( this );
+	if (!pev->owner)
+		UTIL_Remove( this );
 
-if (m_nextscan < gpGlobals->time)
-{
-CBaseEntity *pOwner=NULL;
-bool Cleared;
-while ((pOwner = UTIL_FindEntityByClassname( pOwner, "player" )) != NULL)
-{
-    if (pev->owner == pOwner->edict())
-		Cleared = true;
-}
+	if (m_nextscan < gpGlobals->time)
+	{
+		CBaseEntity *pOwner=NULL;
+		bool Cleared;
+		while ((pOwner = UTIL_FindEntityByClassname( pOwner, "player" )) != NULL)
+		{
+			if (pev->owner == pOwner->edict())
+				Cleared = true;
+		}
 
-if (!Cleared)
-    UTIL_Remove( this );
+		if (!Cleared)
+			UTIL_Remove( this );
 
-m_nextscan = gpGlobals->time + 1.0;
-}
+		m_nextscan = gpGlobals->time + 1.0;
+	}
 
-pev->nextthink = gpGlobals->time + 0.1;
+	pev->nextthink = gpGlobals->time + 0.1;
 }
 
 void CShield :: Spawn( void )
@@ -54,6 +54,52 @@ void CShield :: Spawn( void )
 	
 	m_nextscan = gpGlobals->time + 1.0;
 	SetThink(&CShield::Think);
+	m_nextscan = gpGlobals->time + 1.0;
+    Think();
+}
+
+
+
+
+LINK_ENTITY_TO_CLASS( effect_bigshield, CBigShield );
+
+int	CBigShield :: Classify ( void )
+{
+	return CLASS_NONE;
+}
+
+void CBigShield :: Think( void )
+{
+	if (effectthink < gpGlobals->time)
+	{
+		if (pev->health==100)
+			pev->renderamt = 130;
+		if (pev->health==80)
+		{
+			pev->renderamt = 225;
+			pev->health = 100;
+			EMIT_SOUND(ENT(pev), CHAN_VOICE, "forcefield/forcefield_crash.wav", 1.0, ATTN_NORM);
+		}
+		effectthink = gpGlobals->time + 0.25;
+	}
+
+	pev->nextthink = gpGlobals->time + 0.2;
+}
+
+void CBigShield :: Spawn( void )
+{
+	SET_MODEL(ENT(pev), "models/bigshield.mdl");
+	UTIL_SetSize( pev, Vector( 0, 0, 0 ), Vector( 0, 0, 0 ) );
+
+	pev->solid			= SOLID_NOT;
+	pev->movetype		= MOVETYPE_NONE;
+	pev->health			= 100;
+	pev->view_ofs		= Vector ( 0, 0, 0 );
+    pev->renderamt      = 130;
+	pev->rendermode     = kRenderTransAdd;
+	
+	m_nextscan = gpGlobals->time + 1.0;
+	SetThink(&CBigShield::Think);
 	m_nextscan = gpGlobals->time + 1.0;
     Think();
 }

@@ -557,36 +557,3 @@ int UTIL_SharedRandomLong( unsigned int seed, int low, int high );
 float UTIL_SharedRandomFloat( unsigned int seed, float low, float high );
 
 float UTIL_WeaponTimeBase( void );
-
-/*
-//**********************************************************************************************
-//* Start of Endolaylith's Utils
-//**********************************************************************************************
-
-class EndoCalc
-{
-public:
-	int Endo_roundto(int input);
-    int Endo_length(char* line);
-	int Endo_squared(int input);
-	int Endo_cubed(int a);
-	int Endo_squareroot(int a);
-    int Endo_circum(int radius);
-    int Endo_hypot(int b, int c);
-    int Endo_takefromlarger(int first, int second);
-    int Endo_takefromsmaller(int first, int second);
-    int Endo_distance1d(int first, int second);
-    int Endo_distance2d(int x, int y, int xx, int yy);
-    int Endo_distance3d(Vector first, Vector second);
-    Vector Endo_InverseVelocity(Vector Velocity);
-    int Endo_intconstrain(int min, int max, int number);
-    int Endo_sin(int x);
-    int Endo_cos(int x);
-    int Endo_tan(int x);
-    Vector Endo_HorizonSwing(Vector C, Vector P, int Angle);
-};
-
-//**********************************************************************************************
-//* End of Endolaylith's Utils
-//***********************************************************************************************
-*/

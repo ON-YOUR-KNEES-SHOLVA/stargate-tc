@@ -77,7 +77,7 @@ void CShotgun::Precache( void )
 	
 	PRECACHE_SOUND ("weapons/spump.wav");	// cock gun
 
-	m_usSingleFire = PRECACHE_EVENT( 1, "events/spas.sc" );
+	m_usSingleFire = PRECACHE_EVENT( 1, "events/usas.sc" );
 	m_usRapidFire = PRECACHE_EVENT( 1, "events/spas2.sc" );
 }
 
@@ -139,23 +139,15 @@ void CShotgun::PrimaryAttack()
 		// play pumping sound
 		if (!m_EmptyPump)
 	        PLAYBACK_EVENT_FULL( flags, m_pPlayer->edict(), m_usRapidFire, 0.0, (float *)&g_vecZero, (float *)&g_vecZero, 0, 0, 0, 0, 0, 0 );
-		EMIT_SOUND_DYN(ENT(m_pPlayer->pev), CHAN_ITEM, "weapons/spump.wav", 1, ATTN_NORM, 0, 95 + RANDOM_LONG(0,0x1f));
+		EMIT_SOUND(ENT(m_pPlayer->pev), CHAN_WEAPON, "weapons/spump.wav", 1.0, ATTN_NORM);
 		m_flPumpTime = 0;
 		m_EmptyPump = FALSE;
 		return;
 	}
-/*
-	if ( m_flPumpTime )
-		return;*/
+
 
 	if (m_flNextPrimaryAttack > UTIL_WeaponTimeBase())
 		return;
-/*
-	if ( LastShot > UTIL_WeaponTimeBase() )
-	{
-		LastShot = UTIL_WeaponTimeBase() + 0.05;
-		return;
-	}*/
 
 	// don't fire underwater
 	if (m_pPlayer->pev->waterlevel == 3)
@@ -192,7 +184,7 @@ void CShotgun::PrimaryAttack()
 	Vector vecDir;
 
     SendWeaponAnim( SHOTGUN_FIRE );
-	vecDir = m_pPlayer->FireBulletsPlayer( 16, vecSrc, vecAiming, VECTOR_CONE_10DEGREES, 1024, BULLET_PLAYER_BUCKSHOT, 0, 0, m_pPlayer->pev, m_pPlayer->random_seed);
+	vecDir = m_pPlayer->FireBulletsPlayer( 8, vecSrc, vecAiming, VECTOR_CONE_10DEGREES, 1024, BULLET_PLAYER_BUCKSHOT, 0, 0, m_pPlayer->pev, m_pPlayer->random_seed);
 
 	PLAYBACK_EVENT_FULL( flags, m_pPlayer->edict(), m_usSingleFire, 0.0, (float *)&g_vecZero, (float *)&g_vecZero, vecDir.x, vecDir.y, 0, 0, 0, 0 );
 

@@ -93,13 +93,6 @@ void CBaseMonster :: ChangeSchedule ( Schedule_t *pNewSchedule )
 		ALERT ( at_aiconsole, "Sound mask without COND_HEAR_SOUND!\n" );
 	}
 
-#if _DEBUG
-	if ( !ScheduleFromName( pNewSchedule->pName ) )
-	{
-		ALERT( at_console, "Schedule %s not in table!!!\n", pNewSchedule->pName );
-	}
-#endif
-	
 // this is very useful code if you can isolate a test case in a level with a single monster. It will notify
 // you of every schedule selection the monster makes.
 #if 0
@@ -181,17 +174,6 @@ BOOL CBaseMonster :: FScheduleValid ( void )
 
 	if ( HasConditions( m_pSchedule->iInterruptMask | bits_COND_SCHEDULE_DONE | bits_COND_TASK_FAILED ) )
 	{
-#ifdef DEBUG
-		if ( HasConditions ( bits_COND_TASK_FAILED ) && m_failSchedule == SCHED_NONE )
-		{
-			// fail! Send a visual indicator.
-			ALERT ( at_aiconsole, "Schedule: %s Failed\n", m_pSchedule->pName );
-
-			Vector tmp = pev->origin;
-			tmp.z = pev->absmax.z + 16;
-			UTIL_Sparks( tmp );
-		}
-#endif // DEBUG
 
 		// some condition has interrupted the schedule, or the schedule is done
 		return FALSE;

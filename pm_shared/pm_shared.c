@@ -1974,15 +1974,22 @@ void PM_UnDuck( void )
 	vec3_t newOrigin;
 
 	VectorCopy( pmove->origin, newOrigin );
-
+/*
 	if ( pmove->onground != -1 )
 	{
 		for ( i = 0; i < 3; i++ )
 		{
 			newOrigin[i] += ( pmove->player_mins[1][i] - pmove->player_mins[0][i] );
 		}
+	}*/
+	if ( pmove->onground != -1 && pmove->flags & FL_DUCKING && pmove->bInDuck == false)
+	{
+		for ( i = 0; i < 3; i++ )
+		{
+			newOrigin[i] += ( pmove->player_mins[1][i] - pmove->player_mins[0][i] );
+		}
 	}
-	
+
 	trace = pmove->PM_PlayerTrace( newOrigin, newOrigin, PM_NORMAL, -1 );
 
 	if ( !trace.startsolid )

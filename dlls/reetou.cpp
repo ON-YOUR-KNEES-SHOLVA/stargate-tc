@@ -32,6 +32,7 @@ public:
 	
 	CReetou *m_pLauncher;
 	CBasePlayer	*m_pOwner;
+	float fluff;
 };
 
 LINK_ENTITY_TO_CLASS( reetou_proj, CReetouProj );
@@ -49,7 +50,8 @@ CReetouProj  *CReetouProj::CreateReetouProj ( Vector vecOrigin, Vector vecAngles
 	pReetouProj->pev->owner = pOwner->edict();
 	if (pOwner->IsPlayer() )
 		pReetouProj->m_pOwner = (CBasePlayer *)pOwner;
-
+	if (pOwner->InAShield > gpGlobals->time)
+		pReetouProj->ShieldBorn = true;
 	return pReetouProj;
 }
 
@@ -91,17 +93,34 @@ void CReetouProj :: Spawn( void )
 void CReetouProj :: EffectThink( void  )
 {
 #ifndef CLIENT_DLL
-MESSAGE_BEGIN( MSG_PVS, SVC_TEMPENTITY, pev->origin );
-WRITE_BYTE( TE_SPRITE );
-WRITE_COORD( pev->origin.x );
-WRITE_COORD( pev->origin.y );
-WRITE_COORD( pev->origin.z );
-WRITE_SHORT( g_sModelIndexNarco );
-WRITE_BYTE( (pev->dmg - 50) * 0.70 ); // scale * 10
-WRITE_BYTE( 12 ); // framerate
-MESSAGE_END();
+if (fluff < gpGlobals->time)
+{
+	MESSAGE_BEGIN( MSG_PVS, SVC_TEMPENTITY, pev->origin );
+	WRITE_BYTE( TE_SPRITE );
+	WRITE_COORD( pev->origin.x );
+	WRITE_COORD( pev->origin.y );
+	WRITE_COORD( pev->origin.z );
+	WRITE_SHORT( g_sModelIndexNarco );
+	WRITE_BYTE( (pev->dmg - 50) * 0.70 ); // scale * 10
+	WRITE_BYTE( 12 ); // framerate
+	MESSAGE_END();
+	fluff = gpGlobals->time + 0.1;
+}
+
+	if (InAShield > gpGlobals->time && !ShieldBorn)
+	{
+		UTIL_MakeVectors( pev->v_angle );
+		Vector vecSrc = pev->origin;
+		Vector vecAiming = gpGlobals->v_forward;
+
+		TraceResult tr;	
+		UTIL_TraceLine ( vecSrc, vecSrc + vecAiming, dont_ignore_monsters, ENT(pev), &tr );
+		pShieldImIn->SpecialSettings[11] = 1;
+		Explodera( &tr, DMG_NEVERGIB );
+	}
+
 #endif
-pev->nextthink = gpGlobals->time + 0.1;
+pev->nextthink = gpGlobals->time + 0.008;
 }
 
 void CReetouProj :: ProjTouch( CBaseEntity *pOther )
@@ -156,10 +175,13 @@ void CReetouProj::Explodera( TraceResult *pTrace, int bitsDamageType )
 
 	pev->owner = NULL; // can't traceline attack owner if this is set
 
-	if ( (pev->dmg!=60) && (pev->dmg!=50) )
-        RadiusDamage ( pev, pevOwner, pev->dmg, CLASS_NONE, bitsDamageType );
-	else
-        RadiusDamage ( pev, pevOwner, pev->dmg, CLASS_NONE, bitsDamageType );
+	if (!(InAShield > gpGlobals->time && !ShieldBorn))
+	{
+		if ( (pev->dmg!=60) && (pev->dmg!=50) )
+			RadiusDamage ( pev, pevOwner, pev->dmg, CLASS_NONE, bitsDamageType );
+		else
+			RadiusDamage ( pev, pevOwner, pev->dmg, CLASS_NONE, bitsDamageType );
+	}
 
 	flRndSound = RANDOM_FLOAT( 0 , 1 );
 	
@@ -300,7 +322,9 @@ int flags;
 	TraceResult tr;
 	UTIL_TraceLine ( vecSrc, vecSrc + vecAiming * 8192, dont_ignore_monsters, ENT(m_pPlayer->pev), &tr );
 
-	CReetouProj::CreateReetouProj( vecSrc+vecAiming*20, tr.vecEndPos, m_pPlayer, this );
+	CReetouProj *pExy = CReetouProj::CreateReetouProj( vecSrc+vecAiming*20, tr.vecEndPos, m_pPlayer, this );
+	if (m_pPlayer->InField > gpGlobals->time)
+		((CBaseEntity *)pExy)->ShieldBorn = true;
 
 #endif
 

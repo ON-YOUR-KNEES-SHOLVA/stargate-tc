@@ -30,7 +30,7 @@
 #include "wxdebug.h"
 
 #include <tchar.h>
-
+/*
 #ifdef _DEBUG
 
 void WINAPI DbgInitModuleName(void);
@@ -356,7 +356,7 @@ void WINAPI DbgLogInfo(DWORD Type, DWORD Level, const TCHAR *pFormat,...)
 {
     if (!m_bInit)
         return;
-    // Check the current level for this type combination */
+    // Check the current level for this type combination 
     if (((Type & m_dwTypes) == 0) || (m_dwLevel < Level))
         return;
 
@@ -391,5 +391,5 @@ void WINAPI DbgKernelAssert(const TCHAR *pCondition, const TCHAR *pFileName, INT
 }
 
 #endif // _DEBUG
-
+*/
 

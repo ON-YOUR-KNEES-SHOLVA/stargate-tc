@@ -38,7 +38,7 @@ CSGTCMenuEquip::CSGTCMenuEquip( int iTrans, int iRemoveMe, int x, int y, int wid
 	char szc[256];
 	char szi[256];
 
-	int compact;
+	int compact=0;  //must be 0 or it screws it up bigtime
 	if (ScreenWidth < 1024)
 		compact = 1;
 
@@ -264,7 +264,7 @@ void CSGTCMenuEquip::Update( void )
 	for ( int j=0; j<28; j++)
 		eqimage[j]->setVisible(false);
 	
-	int compact;
+	int compact=0; //must be 0 or it screws it up bigtime
 	if (ScreenWidth < 1024)
 		compact = 1;
 
@@ -596,11 +596,11 @@ void CSGTCMenuEquip::Reset( void )
 		wsel[j]->Fletched = false;
 		esel[j]->setVisible( true );	
 		wsel[j]->setVisible( true );
-		//esel_c[j]->setVisible( true );
-		//wsel_c[j]->setVisible( true );
-		//esel_c[j]->setPaintBorderEnabled( true );
+		esel_c[j]->setVisible( true );
+		wsel_c[j]->setVisible( true );
+		esel_c[j]->setPaintBorderEnabled( true );
 	    esel_c[j]->setFgColor( 140, 140, 140, 0 );
-		//wsel_c[j]->setPaintBorderEnabled( true );
+		wsel_c[j]->setPaintBorderEnabled( true );
 	    wsel_c[j]->setFgColor( 140, 140, 140, 0 );
 		}
 		
@@ -646,5 +646,6 @@ void CSGTCMenuEquip::Reset( void )
 	            esel_c[j-14]->setFgColor( 0, 0, 0, 255 );
 			}
 		}
+
 	}
 }

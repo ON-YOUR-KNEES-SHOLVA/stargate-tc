@@ -32,6 +32,7 @@
 //===================grenade
 
 extern int GameModeSet;
+extern int Endo_distance3d(Vector first, Vector second);
 
 LINK_ENTITY_TO_CLASS( grenade, CGrenade );
 
@@ -419,6 +420,15 @@ void CGrenade :: TumbleThink( void )
 		pev->velocity = pev->velocity * 0.5;
 		pev->framerate = 0.2;
 	}
+	if (SpecialSettings[8])
+	{
+		CBaseEntity *pEntityx = NULL;
+		while ((pEntityx = (CBasePlayer *)UTIL_FindEntityByClassname( pEntityx, "player" )) != NULL)
+		{
+			if (Endo_distance3d(pev->origin, pEntityx->pev->origin) < (pev->dmg * 0.8) && pEntityx->pev->team != pev->team)
+				SetThink( &CGrenade::Detonate );
+		}
+	}
 }
 
 void CGrenade :: FlashThink( void )
@@ -459,7 +469,8 @@ void CGrenade :: FlashThink( void )
 
 		UTIL_MakeVectors( Vector( 0, pev->v_angle.y, 0 ) );
 		CBaseEntity *pFlasher = CBaseEntity ::Create("info_flash", pev->origin, pev->angles);
-        //pFlasher->pev->team = pev->team;
+		pFlasher->pMaster = pMaster;
+		//pFlasher->pev->team = pev->team;
 		
 		if (GameModeSet == 0)
 		{

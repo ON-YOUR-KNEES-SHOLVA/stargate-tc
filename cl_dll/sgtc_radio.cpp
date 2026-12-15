@@ -20,7 +20,7 @@ extern int mousedown;*/
 
 CSGTCRadioMenu::CSGTCRadioMenu( int iTrans, int iRemoveMe, int x, int y, int wide, int tall) : CMenuPanel(iTrans, iRemoveMe, x,y,wide,tall)
 {	
-	int compact;
+	int compact=0;
 	if (ScreenWidth < 1024)
 		compact = 1;
 

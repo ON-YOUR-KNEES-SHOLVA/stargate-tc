@@ -124,6 +124,7 @@ public:
 	int                 lastteam, lastclasse, lastteamer;
 	int                 prev[255], SnakeUp, maxarmor, PrefMode;
   //bool                azerty;
+	bool				C4Flat;
 
 	int                 STEAM_ID, talentcount, lastarm_trans, lastsupa_trans;
 	bool                superman, outdisp, InitPort, AskingVote, ZatShotLast;
@@ -136,6 +137,7 @@ public:
 	//ammo info
 	int                 ammomode, maxammo, laststamina;
 
+	float				Freezer, InField;
 	void                Zat( entvars_t*	pevAttacker );
 	void                Talent( void );
 	int				    HasWeapon( int w_id );
@@ -161,7 +163,7 @@ public:
 	bool				Ralenti, WasUnas;
 	float				NormalSpeed, IsCamping, WhenSetFire;
 	bool				ZatMarqueur;
-	float				ZatMarqueurTime;
+	float				ZatMarqueurTime, Snakeyheal;
 	bool				becameAlmostVisible;
 	float				becameAlmostVisibleTime;
 	bool                given;

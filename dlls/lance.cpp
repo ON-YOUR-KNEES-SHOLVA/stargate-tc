@@ -23,6 +23,7 @@ enum lance_e {
 extern int Endo_distance3d(Vector first, Vector second);
 extern bool Endo_DirectLosCheck(Vector A, Vector B);
 extern float Endo_takefromlarger(int first, int second);
+extern void DoSpark(entvars_t *pev, const Vector &location );
 
 CLanceProj  *CLanceProj::CreateLanceProj ( Vector vecOrigin, Vector vecVelocity, Vector vecAngles, CBaseEntity *pOwner, CLanceJaffa *pLauncher )
 {
@@ -42,6 +43,8 @@ CLanceProj  *CLanceProj::CreateLanceProj ( Vector vecOrigin, Vector vecVelocity,
 	pLanceProj->vecCorrection = vecVelocity;
 	pLanceProj->pev->rendermode = kRenderTransAlpha;
 	pLanceProj->pev->renderamt = 0;
+	if (pOwner->InAShield > gpGlobals->time)
+		pLanceProj->ShieldBorn = true;
 	return pLanceProj;
 }
 
@@ -105,8 +108,52 @@ void CLanceProj :: EffectThink( void  )
 	Vector vecAiming = gpGlobals->v_forward;
 
 	TraceResult tr;	
-	UTIL_TraceLine ( vecSrc, vecSrc + vecAiming * 25, dont_ignore_monsters, ENT(pev), &tr );
+	UTIL_TraceLine ( vecSrc, vecSrc + vecAiming * 50, dont_ignore_monsters, ENT(pev), &tr );
+	Vector Oldpos = pev->origin;
 	pev->origin = tr.vecEndPos;
+
+	CBaseEntity *pObject = CBaseEntity::Instance( tr.pHit );
+
+	#ifndef CLIENT_DLL
+	if (pObject && Endo_distance3d(vecSrc, vecSrc + vecAiming * 50) > Endo_distance3d(vecSrc, tr.vecEndPos))
+	{
+		ProjTouch( pObject );
+	}
+	
+	CBaseEntity *pEntity = NULL;
+	while ((pEntity = UTIL_FindEntityInSphere( pEntity, pev->origin, 250 )) != NULL)
+	{
+		bool vertix;
+		if (FClassnameIs(pEntity->pev, "monster_shieldemit"))
+		{
+			if (pev->origin.z > pEntity->pev->origin.z)
+			{
+				if (pEntity->pev->origin.z - pev->origin.z > 200)
+					vertix = true;
+			}
+			else
+			{
+				if (pev->origin.z - pEntity->pev->origin.z > 100)
+					vertix = true;
+			}
+
+			if (!vertix && !ShieldBorn)
+			{
+				Misspain = true;
+				pev->origin = Oldpos;
+				pEntity->SpecialSettings[11] = 1;
+				Exploder( &tr, DMG_NEVERGIB );
+			}
+		}
+	}
+
+	if (InAShield > gpGlobals->time && !ShieldBorn)
+	{
+		if (pShieldImIn)
+			pShieldImIn->SpecialSettings[11] = 1;
+		Exploder( &tr, DMG_NEVERGIB );
+	}
+	#endif
 
 	pev->nextthink = gpGlobals->time + 0.008;
 }
@@ -118,12 +165,12 @@ void CLanceProj::Accelere( void )
 
 	while ( (pev->velocity).Length()> 2000 )
         pev->velocity = pev->velocity * 0.8;
-
+/*
 	if ( ((pev->velocity).Length() > 300) && !(trickle > 0))
 	{
 		trickle++;
 		pev->velocity = pev->velocity - (vecCorrection * 1.5);
-	}
+	}*/
 }
 
 //=========================================================
@@ -159,6 +206,9 @@ void CLanceProj :: ProjTouch ( CBaseEntity *pOther )
 		}
 	}
 
+	#ifndef CLIENT_DLL
+	DoSpark( pev, tr.vecEndPos );
+	#endif
 	Exploder( &tr, DMG_NEVERGIB );
 }
 
@@ -198,13 +248,16 @@ void CLanceProj::Exploder( TraceResult *pTrace, int bitsDamageType )
 		UTIL_DecalTrace( pTrace, DECAL_SCORCH2 );
 	}
 
-	if ( (pev->dmg!=60) && (pev->dmg!=50) )
+	if (!(InAShield > gpGlobals->time && !ShieldBorn) && !Misspain)
 	{
-        RadiusDamage ( pev, pevOwner, pev->dmg, CLASS_NONE, bitsDamageType );
-	}
-	else
-	{
-        RadiusDamage ( pev, pevOwner, pev->dmg, CLASS_NONE, bitsDamageType );
+		if ( (pev->dmg!=60) && (pev->dmg!=50) )
+		{
+			RadiusDamage ( pev, pevOwner, pev->dmg, CLASS_NONE, bitsDamageType );
+		}
+		else
+		{
+			RadiusDamage ( pev, pevOwner, pev->dmg, CLASS_NONE, bitsDamageType );
+		}
 	}
 	flRndSound = RANDOM_FLOAT( 0 , 1 );
 
@@ -333,22 +386,7 @@ int flags;
     #endif
 	m_pPlayer->SetAnimation( PLAYER_ATTACK1 );
 
-/*#ifndef CLIENT_DLL
-	UTIL_MakeVectors( m_pPlayer->pev->v_angle );
-	Vector vecSrc = m_pPlayer->GetGunPosition( ) + gpGlobals->v_forward * 8 + gpGlobals->v_up * -16;//+ gpGlobals->v_right * 8 + gpGlobals->v_up * -8;
-		
-	CLanceProj *pLanceProj = CLanceProj::CreateLanceProj( vecSrc, m_pPlayer->pev->v_angle, m_pPlayer, this );
-	
-	UTIL_TraceLine ( vecSrc, vecSrc + vecAiming * 8192, dont_ignore_monsters, ENT(m_pPlayer->pev), &tr );
-		
-	UTIL_SetOrigin( m_pSpot->pev, tr.vecEndPos );
-
-
-	UTIL_MakeVectors( m_pPlayer->pev->v_angle );
-	//pLanceProj->pev->velocity = ((pLanceProj->pev->velocity ) + gpGlobals->v_forward * DotProduct( m_pPlayer->pev->velocity, gpGlobals->v_forward ))*2 + gpGlobals->v_up * -210 ;
-	//pLanceProj->pev->velocity = (pLanceProj->pev->velocity + gpGlobals->v_up * -112 ) * 6 ;
-#endif*/
-
+	float fastfire=0;
 
 #ifndef CLIENT_DLL
 	UTIL_MakeVectors( m_pPlayer->pev->v_angle );
@@ -359,6 +397,9 @@ int flags;
 	UTIL_TraceLine ( vecSrc, vecSrc + vecAiming * 8192, dont_ignore_monsters, ENT(m_pPlayer->pev), &tr );
 
 	CLanceProj *pExy = CLanceProj::CreateLanceProj( vecSrc+vecAiming*20, m_pPlayer->pev->velocity, tr.vecEndPos, m_pPlayer, this );
+	if (m_pPlayer->InField > gpGlobals->time)
+		((CBaseEntity *)pExy)->ShieldBorn = true;
+	
 	pExy->pev->v_angle = m_pPlayer->pev->v_angle;
 
 			for (int mop = 1; mop < 3; mop++)
@@ -375,17 +416,16 @@ int flags;
 			WRITE_BYTE( 255 );	// brightness
 			MESSAGE_END(); 
 			}
-#endif
 
-	/*m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 1.0;
-	m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + UTIL_SharedRandomFloat( m_pPlayer->random_seed, 10, 15 );
-	m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType]--;
-	m_flRechargeTime = gpGlobals->time + 1.2;*/
-	
-	m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 0.6;
+	if (m_pPlayer->talenttime > gpGlobals->time && m_pPlayer->pev->team == 2 && m_pPlayer->classe == 4)
+		fastfire = 0.5;
+
+	#endif
+
+	m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 0.6 - fastfire;
 	m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + UTIL_SharedRandomFloat( m_pPlayer->random_seed, 7, 10 );
 	m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType]--;
-	m_flRechargeTime = gpGlobals->time + 0.8;
+	m_flRechargeTime = gpGlobals->time + 0.8 - fastfire;
 }
 
 void CLanceJaffa::SecondaryAttack( void )

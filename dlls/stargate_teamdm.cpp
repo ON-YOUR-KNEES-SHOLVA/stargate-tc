@@ -88,6 +88,8 @@ extern cvar_t classlimitmodel;
 int LastStateI[5];
 bool LastState[5];
 
+extern cvar_t freeguns;
+
 char *WPLIST[] =
 {
     "weapon_glstaff",
@@ -393,7 +395,7 @@ void GiveFromMenu( CBasePlayer *pPlayer )
 	pPlayer->invis_func = 0;
     for (int pop=0; pop<28; pop++)
 	{
-        if (pPlayer->WeaponPicked[pop] == 1)
+        if (pPlayer->WeaponPicked[pop] == 1 || freeguns.value > 1)
 		{
 			pPlayer->HasTaken = true;
 			if (pop == 17 || pop == 18)
@@ -707,7 +709,6 @@ void CStargateTeamDM :: EndRound ( void )
 		}
 	}
 
-	//gGlobalState.ClearBodyQue( );
 	NewRound( );
 }
 
@@ -821,6 +822,12 @@ void CStargateTeamDM :: NewRound ( void )
 
 		UTIL_Remove( pEntity );
 	}
+	while ((pEntity = UTIL_FindEntityByClassname( pEntity, "effect_bigshield" )) != NULL)
+		UTIL_Remove( pEntity );
+	while ((pEntity = UTIL_FindEntityByClassname( pEntity, "monster_shieldemit" )) != NULL)
+		UTIL_Remove( pEntity );
+	while ((pEntity = UTIL_FindEntityByClassname( pEntity, "monster_lockdown" )) != NULL)
+		UTIL_Remove( pEntity );
 	while ((pEntity = UTIL_FindEntityByClassname( pEntity, "monster_trapbox" )) != NULL)
 		UTIL_Remove( pEntity );
 	while ((pEntity = UTIL_FindEntityByClassname( pEntity, "monster_zatboom" )) != NULL)
@@ -1398,15 +1405,21 @@ void CStargateTeamDM :: NewRound ( void )
 	if (GameModeSet == 3)
 	{
 		int Countup=0;
+		bool Blockitout=false;
 		UnasTeam = RANDOM_LONG(1,2);
 			CBaseEntity *pUnas = NULL;
     	    while ((pUnas = UTIL_FindEntityByClassname( pUnas, "player" )) != NULL)
+			{
+				if (((CBasePlayer *)pUnas)->Unas && pUnas->IsAlive())
+					Blockitout=true;
 				if (pUnas->pev->team == UnasTeam)
 					Countup++;
+			}
 
 		int Rand = RANDOM_LONG(1,Countup);
 		Countup = 0;
 		pUnas = NULL;
+		if (!Blockitout)
     	while ((pUnas = UTIL_FindEntityByClassname( pUnas, "player" )) != NULL)
 		{
 			((CBasePlayer *)pUnas)->UnasNext = false;
@@ -1450,6 +1463,8 @@ void CStargateTeamDM :: NewRound ( void )
 
 	hasplayed = false;
 	nrcooler = gpGlobals->time + 2.0;
+
+	gGlobalState.ClearBodyQue( );
 
 	if (redo)
 		NewRound();
@@ -2431,7 +2446,7 @@ BOOL CStargateTeamDM :: ClientCommand( CBasePlayer *pPlayer, const char *pcmd )
 	{
 		if (pPlayer->special && CMD_ARGC() >= 1)
 		{
-		int count;
+		int count=0;
         CBaseEntity *pEntity = NULL;
 	    while ((pEntity = UTIL_FindEntityByClassname( pEntity, "info_player_torri" )) != NULL && count < atoi(CMD_ARGV(1)))
 		{

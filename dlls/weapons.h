@@ -221,7 +221,7 @@ private:
 //#define URANIUM_MAX_CARRY		100
 #define	_9MM_MAX_CARRY			48
 #define _357_MAX_CARRY			36
-#define _P90_MAX_CARRY			300
+#define _P90_MAX_CARRY			250
 #define _M16_MAX_CARRY			210
 #define BUCKSHOT_MAX_CARRY		125
 #define BOLT_MAX_CARRY			50

@@ -158,7 +158,7 @@ void CHalfLifeMultiplay::RefreshSkillData( void )
 	gSkillData.plrDmgM203Grenade = 120;
 
 	// Shotgun buckshot
-	gSkillData.plrDmgBuckshot = 12;// per pellet
+	gSkillData.plrDmgBuckshot = 24;// per pellet
 
 	// Crossbow
 	gSkillData.plrDmgCrossbowClient = 24;
@@ -836,14 +836,10 @@ void CHalfLifeMultiplay::DeathNotice( CBasePlayer *pVictim, entvars_t *pKiller, 
         killer_weapon_name = gascan;
 	}
 
-	if (pevInflictor && pVictim) // force suicides to count as world kills
-		if (CBaseEntity::Instance(pevInflictor) == pVictim || !pevInflictor || pevInflictor == NULL)
-			killer_weapon_name = worldy;
-
 	// strip the monster_* or weapon_* from the inflictor's classname
 	if ((!strcmp( killer_weapon_name, "monster_skull")))
         killer_weapon_name = skull;
-	if (pVictim->ZatShotLast)
+	if (pVictim && pVictim->ZatShotLast)
 		killer_weapon_name = zat;
 	else if ((!strcmp( killer_weapon_name, "monster_implanted")))
         killer_weapon_name = implanted;
@@ -857,18 +853,21 @@ void CHalfLifeMultiplay::DeathNotice( CBasePlayer *pVictim, entvars_t *pKiller, 
 		killer_weapon_name += 5;
 	}
 
-    if (pVictim->headshot && (!strcmp( killer_weapon_name, "psg1") || !strcmp( killer_weapon_name, "zatarc")))
+    if (pVictim && pVictim->headshot && (!strcmp( killer_weapon_name, "psg1") || !strcmp( killer_weapon_name, "zatarc")))
          killer_weapon_name = headshot;
 
 	if (!strcmp( killer_weapon_name, "9mmAR") )
 		killer_weapon_name = mp5;
 
+	if (killer_index != ENTINDEX(pVictim->edict()))//crashes if suicide wtf!
+	{
 	MESSAGE_BEGIN( MSG_ALL, gmsgDeathMsg );
 		WRITE_BYTE( killer_index );						// the killer
 		WRITE_BYTE( ENTINDEX(pVictim->edict()) );		// the victim
 		WRITE_STRING( killer_weapon_name );		// what they were killed by (should this be a string?)
 	MESSAGE_END();
-
+	}
+	
 	// replace the code names with the 'real' names
 	if ( !strcmp( killer_weapon_name, "egon" ) )
 		killer_weapon_name = gluon;

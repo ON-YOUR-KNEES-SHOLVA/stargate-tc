@@ -176,7 +176,15 @@ public:
     CBaseEntity         *pKillThis;
 	edict_s             *phOwner;
 	CBasePlayer			*pMaster;
-	int             SpecialSettings[10];
+	CBaseEntity         *pLocker;
+
+	int				hurtque;
+	bool			BoorBork;
+	bool			ShieldBorn;
+	int             SpecialSettings[20];
+	float			InAShield;
+	CBaseEntity		*pShieldImIn;
+	bool			Misspain;
 	// initialization functions
 	virtual void	Spawn( void ) { return; }
 	virtual void	Precache( void ) { return; }
@@ -508,6 +516,17 @@ public:
 	float m_nextscan;
 };
 
+//big shield fx
+class CBigShield : public CBaseEntity  //endocode
+{
+public:
+	void Spawn( void );
+	void Think();
+	int Classify ( void );
+
+	float m_nextscan, effectthink;
+};
+
 //game token/objective fx
 class CToken : public CBaseEntity  //endocode
 {
@@ -720,6 +739,7 @@ public:
 	virtual void KeyValue( KeyValueData *pkvd );
 	virtual void Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value );
 	virtual void Blocked( CBaseEntity *pOther );
+	virtual int TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType );
 
 
 	virtual int	ObjectCaps( void ) 

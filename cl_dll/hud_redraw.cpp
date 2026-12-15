@@ -255,14 +255,15 @@ int CHud :: DrawHudStringReverse( int xpos, int ypos, int iMinX, char *szString,
 int CHud :: DrawHudNumber( int x, int y, int iFlags, int iNumber, int r, int g, int b)
 {
 	int iWidth = GetSpriteRect(m_HUD_number[0]).right - GetSpriteRect(m_HUD_number[0]).left;
-	int k;
-	
+	int k=0;
+
 	if (iNumber > 0)
 	{
 		// SPR_Draw 100's
 		if (iNumber >= 100)
 		{
 			 k = iNumber/100;
+
 			SPR_Set(GetSprite(m_HUD_number[k]), r, g, b );
 			SPR_DrawAdditive( 0, x, y, &GetSpriteRect(m_HUD_number[k]));
 			x += iWidth;

@@ -61,6 +61,9 @@ extern int T_tickets, G_tickets;
 extern bool hasplayed;
 extern bool round_official;
 
+extern cvar_t attackcountdown;
+extern cvar_t freeguns;
+
 float pointruntime;
 
 char *WPLISTB[] =
@@ -304,6 +307,12 @@ void CStargateTeamCP :: NewRound ( void )
 
 		UTIL_Remove( pEntity );
 	}
+	while ((pEntity = UTIL_FindEntityByClassname( pEntity, "effect_bigshield" )) != NULL)
+		UTIL_Remove( pEntity );
+	while ((pEntity = UTIL_FindEntityByClassname( pEntity, "monster_shieldemit" )) != NULL)
+		UTIL_Remove( pEntity );
+	while ((pEntity = UTIL_FindEntityByClassname( pEntity, "monster_lockdown" )) != NULL)
+		UTIL_Remove( pEntity );
 	while ((pEntity = UTIL_FindEntityByClassname( pEntity, "monster_trapbox" )) != NULL)
 		UTIL_Remove( pEntity );
 	while ((pEntity = UTIL_FindEntityByClassname( pEntity, "monster_zatboom" )) != NULL)
@@ -655,6 +664,8 @@ void CStargateTeamCP :: NewRound ( void )
 		m_roundtime = 599;
 	}
 
+	roundstarttime = gpGlobals->time;
+
 	bool redo=false;
 
 	int i;
@@ -752,6 +763,8 @@ void CStargateTeamCP :: NewRound ( void )
 		WRITE_BYTE( T_tickets );
 	MESSAGE_END();
 	}
+
+	gGlobalState.ClearBodyQue( );
 
 	hasplayed = false;
 	nrcooler = gpGlobals->time + 2.0;
@@ -1437,6 +1450,28 @@ void CStargateTeamCP :: Think ( void )
 	   m_roundtimestop = gpGlobals->time + 599;
        m_roundtime = 599;
 
+	   if (roundstarttime > gpGlobals->time - attackcountdown.value)
+	   {
+			if (nextbeepboop < gpGlobals->time)
+			{
+				CBaseEntity *pPlayFrom=NULL;
+				pPlayFrom = UTIL_FindEntityByClassname( pPlayFrom, "info_player_torri" );
+				if (pPlayFrom)
+					EMIT_SOUND(ENT(pPlayFrom->pev), CHAN_STATIC, "ambience/attack_countdown.wav", 1.0, ATTN_NONE);
+
+				float samepled = attackcountdown.value - (gpGlobals->time - roundstarttime);
+
+				nextbeepboop = gpGlobals->time + 2.5;
+
+				if (samepled < (attackcountdown.value / 2))
+					nextbeepboop = gpGlobals->time + 1.0;
+				if (samepled < (attackcountdown.value / 3))
+					nextbeepboop = gpGlobals->time + 0.5;
+			    if (samepled < (attackcountdown.value / 4))
+					nextbeepboop = gpGlobals->time + 0.25;
+			}
+	   }
+
        if (T_players_focused > 0 && G_players_focused > 0)
 	   {
 	   if (!SetTurnState)
@@ -1596,7 +1631,7 @@ BOOL CStargateTeamCP :: ClientCommand( CBasePlayer *pPlayer, const char *pcmd )
 	{
 		if (pPlayer->special && CMD_ARGC() >= 1)
 		{
-		int count;
+		int count=0;
         CBaseEntity *pEntity = NULL;
 	    while ((pEntity = UTIL_FindEntityByClassname( pEntity, "info_player_torri" )) != NULL && count < atoi(CMD_ARGV(1)) )
 		{
@@ -2755,9 +2790,9 @@ void CStargateTeamCP::PlayerSpawn( CBasePlayer *pPlayer )
 
 	if (pPlayer->IsAlive() && !pPlayer->IsObserver())
 	{
-	for (int pop=0; pop<28; pop++)
-	{
-        if (pPlayer->WeaponPicked[pop] == 1)
+		for (int pop=0; pop<28; pop++)
+		{
+			if (pPlayer->WeaponPicked[pop] == 1 || freeguns.value > 1)
 		{
 			hasthing = true;
 			if (pop == 17 || pop == 18)
@@ -2772,7 +2807,7 @@ void CStargateTeamCP::PlayerSpawn( CBasePlayer *pPlayer )
 					pPlayer->invis_func = 3;
 			}
 			else
-            pPlayer->GiveNamedItem( WPLISTB[pop] );
+				pPlayer->GiveNamedItem( WPLISTB[pop] );
 /*
 			if (pop == 14 || pop == 16)
 				pPlayer->GiveNamedItem( WPLISTB[pop] );*/
@@ -2784,11 +2819,11 @@ void CStargateTeamCP::PlayerSpawn( CBasePlayer *pPlayer )
 
 	if (!pPlayer->IsObserver() && pPlayer->pev->solid != SOLID_NOT)
 	{
-	if ((pPlayer->pev->team-1))
-	   pPlayer->GiveNamedItem( "weapon_couteau" );
-	else
-       pPlayer->GiveNamedItem( "weapon_coujaf" );
-	}
+		if ((pPlayer->pev->team-1))
+		   pPlayer->GiveNamedItem( "weapon_couteau" );
+		else
+		   pPlayer->GiveNamedItem( "weapon_coujaf" );
+		}
 	}
 
 	if (type == 4) // no spawn protection time in survival mode
@@ -2865,6 +2900,24 @@ void CStargateTeamCP::PlayerSpawn( CBasePlayer *pPlayer )
 	}
 	if (pPlayer->IsAlive() && !pPlayer->IsObserver())
 	    StartPortrait( pPlayer );
+
+	if (type == 4)
+	{
+		if (!SetTurnState)
+		{
+			if (pPlayer->pev->team == 1)
+				pPlayer->Freezer = roundstarttime + attackcountdown.value;
+			else
+				pPlayer->Freezer = 0;
+		}
+		else
+		{
+			if (pPlayer->pev->team == 2)
+				pPlayer->Freezer = roundstarttime + attackcountdown.value;
+			else
+				pPlayer->Freezer = 0;
+		}
+	}
 }
 
 void CStargateTeamCP::PlayerThink( CBasePlayer *pPlayer )

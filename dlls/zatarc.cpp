@@ -126,13 +126,13 @@ void CZatarc::PrimaryAttack( void )
 	CSprite *pSpr = CSprite::SpriteCreate( "sprites/Muz1.spr", tr.vecEndPos, TRUE );
     pSpr->AnimateAndDie( 20 );
     pSpr->SetTransparency(kRenderGlow, 255, 255, 255, 255, kRenderFxNoDissipation);
-
+/*
 	switch ( RANDOM_LONG( 0, 2 ) )
 	{
 		case 0:	EMIT_SOUND(ENT(pSpr->pev), CHAN_VOICE, "weapons/debris1.wav", 0.9, ATTN_NORM);	break;
 		case 1:	EMIT_SOUND(ENT(pSpr->pev), CHAN_VOICE, "weapons/debris2.wav", 0.9, ATTN_NORM);	break;
 		case 2:	EMIT_SOUND(ENT(pSpr->pev), CHAN_VOICE, "weapons/debris3.wav", 0.9, ATTN_NORM);	break;
-    }
+    }*/
     #endif
 	m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 1.2;
 	m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + UTIL_SharedRandomFloat( m_pPlayer->random_seed, 10, 15 );

@@ -298,8 +298,12 @@ void CBaseDoor::Spawn( )
 	UTIL_SetOrigin(pev, pev->origin);
 	SET_MODEL( ENT(pev), STRING(pev->model) );
 	
+	pev->takedamage     = DAMAGE_YES;
+
 	if (pev->speed == 0)
 		pev->speed = 100;
+
+	pev->health = 3000;
 	
 	m_vecPosition1	= pev->origin;
 	// Subtract 2 from size because the engine expands bboxes by 1 in all directions making the size too big
@@ -330,6 +334,19 @@ void CBaseDoor::Reset ( void )
 	pev->origin = m_vecPosition1;
 	m_toggle_state = TS_AT_BOTTOM;
 	UTIL_SetOrigin( pev, pev->origin );
+
+	BoorBork = false;
+	hurtque = 0;
+}
+
+int CBaseDoor :: TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType )
+{
+	if (BoorBork)
+		hurtque += flDamage;
+
+	pev->health = 3000;
+
+	return 0;
 }
 
 void CBaseDoor :: SetToggleState( int state )
@@ -492,6 +509,9 @@ void CBaseDoor::Precache( void )
 //
 void CBaseDoor::DoorTouch( CBaseEntity *pOther )
 {
+	if (BoorBork)
+		return;
+
 	entvars_t*	pevToucher = pOther->pev;
 	
 	// Ignore touches by anything but players
@@ -526,6 +546,9 @@ void CBaseDoor::DoorTouch( CBaseEntity *pOther )
 //
 void CBaseDoor::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
 {
+	if (BoorBork)
+		return;
+	
 	m_hActivator = pActivator;
 	// if not ready to be used, ignore "use" command.
 	if (m_toggle_state == TS_AT_BOTTOM || FBitSet(pev->spawnflags, SF_DOOR_NO_AUTO_RETURN) && m_toggle_state == TS_AT_TOP)
@@ -537,6 +560,9 @@ void CBaseDoor::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE use
 //
 int CBaseDoor::DoorActivate( )
 {
+	if (BoorBork)
+		return 0;
+
 	if (!UTIL_IsMasterTriggered(m_sMaster, m_hActivator))
 		return 0;
 
@@ -879,6 +905,8 @@ void CRotDoor::Reset( void )
 	m_toggle_state = TS_AT_BOTTOM;
 	SetToggleState( TS_AT_BOTTOM );
 	UTIL_SetOrigin( pev, pev->origin );
+
+	BoorBork = false;
 }
 
 void CRotDoor :: SetToggleState( int state )
@@ -1020,6 +1048,9 @@ void CMomentaryDoor::KeyValue( KeyValueData *pkvd )
 
 void CMomentaryDoor::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE useType, float value )
 {
+	if (BoorBork)
+		return;
+
 	if ( useType != USE_SET )		// Momentary buttons will pass down a float in here
 		return;
 

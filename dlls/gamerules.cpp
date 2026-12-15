@@ -36,6 +36,8 @@ extern int gmsgMOTD;
 int g_teamplay = 0;
 int g_mapmode = 0;
 
+extern cvar_t freeguns;
+
 //=========================================================
 //=========================================================
 BOOL CGameRules::CanHaveAmmo( CBasePlayer *pPlayer, const char *pszAmmoName, int iMaxCarry )
@@ -131,6 +133,9 @@ BOOL CGameRules::CanHavePlayerItem( CBasePlayer *pPlayer, CBasePlayerItem *pWeap
 	}
 
 	if (pPlayer->SpecialSettings[1])
+		return TRUE;
+
+	if (freeguns.value)
 		return TRUE;
 
 	switch (pWeapon->m_iId) //who may pick up what

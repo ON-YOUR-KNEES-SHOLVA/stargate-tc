@@ -20,6 +20,9 @@ enum biglance_e {
 #define	LANCE_WALLHIT_VOLUME 512
 
 extern int Endo_distance3d(Vector first, Vector second);
+extern bool Endo_DirectLosCheck(Vector A, Vector B);
+extern float Endo_takefromlarger(int first, int second);
+extern void DoSpark(entvars_t *pev, const Vector &location );
 
 CBigLanceProj  *CBigLanceProj::CreateBigLanceProj ( Vector vecOrigin, Vector vecVelocity, Vector vecAngles, CBaseEntity *pOwner, CBigLanceJaffa *pLauncher )
 {
@@ -40,6 +43,8 @@ CBigLanceProj  *CBigLanceProj::CreateBigLanceProj ( Vector vecOrigin, Vector vec
 	pLanceProj->pev->rendermode = kRenderTransAlpha;
 	pLanceProj->pev->renderamt = 0;
 	pLanceProj->pev->scale = pLanceProj->pev->scale * 2;
+	if (pOwner->InAShield > gpGlobals->time)
+		pLanceProj->ShieldBorn = true;
 	return pLanceProj;
 }
 
@@ -102,9 +107,48 @@ void CBigLanceProj :: EffectThink( void  )
 	Vector vecAiming = gpGlobals->v_forward;
 
 	TraceResult tr;	
-	UTIL_TraceLine ( vecSrc, vecSrc + vecAiming * 20, dont_ignore_monsters, ENT(pev), &tr );
+	UTIL_TraceLine ( vecSrc, vecSrc + vecAiming * 50, dont_ignore_monsters, ENT(pev), &tr );
+	Vector Oldpos = pev->origin;
 	pev->origin = tr.vecEndPos;
+	CBaseEntity *pObject = CBaseEntity::Instance( tr.pHit );
+	#ifndef CLIENT_DLL
+	if (pObject && Endo_distance3d(vecSrc, vecSrc + vecAiming * 50) > Endo_distance3d(vecSrc, tr.vecEndPos))
+		ProjTouch( pObject );
 
+	CBaseEntity *pEntity = NULL;
+	while ((pEntity = UTIL_FindEntityInSphere( pEntity, pev->origin, 250 )) != NULL)
+	{
+		bool vertix;
+		if (FClassnameIs(pEntity->pev, "monster_shieldemit"))
+		{
+			if (pev->origin.z > pEntity->pev->origin.z)
+			{
+				if (pEntity->pev->origin.z - pev->origin.z > 200)
+					vertix = true;
+			}
+			else
+			{
+				if (pev->origin.z - pEntity->pev->origin.z > 100)
+					vertix = true;
+			}
+
+			if (!vertix && !ShieldBorn)
+			{
+				Misspain = true;
+				pev->origin = Oldpos;
+				pEntity->SpecialSettings[11] = 1;
+				Exploder( &tr, DMG_NEVERGIB );
+			}
+		}
+	}
+
+	if (InAShield > gpGlobals->time && !ShieldBorn)
+	{
+		pShieldImIn->SpecialSettings[11] = 1;
+		Exploder( &tr, DMG_NEVERGIB );
+	}
+
+	#endif
 	pev->nextthink = gpGlobals->time + 0.008;
 }
 
@@ -192,21 +236,24 @@ void CBigLanceProj::Exploder( TraceResult *pTrace, int bitsDamageType )
 
 	pev->owner = NULL; // can't traceline attack owner if this is set
 
-	if ( (pev->dmg!=60) && (pev->dmg!=50) )
+	if (!(InAShield > gpGlobals->time && !ShieldBorn) && !Misspain)
 	{
-		if ( RANDOM_FLOAT( 0 , 1 ) < 0.5 )
+		if ( (pev->dmg!=60) && (pev->dmg!=50) )
 		{
-			UTIL_DecalTrace( pTrace, DECAL_SCORCH1 );
+			if ( RANDOM_FLOAT( 0 , 1 ) < 0.5 )
+			{
+				UTIL_DecalTrace( pTrace, DECAL_SCORCH1 );
+			}
+			else
+			{
+				UTIL_DecalTrace( pTrace, DECAL_SCORCH2 );
+			}
+			RadiusDamage ( pev, pevOwner, pev->dmg, CLASS_NONE, bitsDamageType );
 		}
 		else
 		{
-			UTIL_DecalTrace( pTrace, DECAL_SCORCH2 );
+			RadiusDamage ( pev, pevOwner, pev->dmg, CLASS_NONE, bitsDamageType );
 		}
-        RadiusDamage ( pev, pevOwner, pev->dmg, CLASS_NONE, bitsDamageType );
-	}
-	else
-	{
-        RadiusDamage ( pev, pevOwner, pev->dmg, CLASS_NONE, bitsDamageType );
 	}
 	flRndSound = RANDOM_FLOAT( 0 , 1 );
 
@@ -345,6 +392,9 @@ int flags;
 	UTIL_TraceLine ( vecSrc, vecSrc + vecAiming * 8192, dont_ignore_monsters, ENT(m_pPlayer->pev), &tr );
 
 	CBigLanceProj *pExy = CBigLanceProj::CreateBigLanceProj( vecSrc+vecAiming*20, m_pPlayer->pev->velocity, tr.vecEndPos, m_pPlayer, this );
+	if (m_pPlayer->InField > gpGlobals->time)
+		((CBaseEntity *)pExy)->ShieldBorn = true;
+	
 	pExy->pev->v_angle = m_pPlayer->pev->v_angle;
 
 			for (int mop = 1; mop < 3; mop++)

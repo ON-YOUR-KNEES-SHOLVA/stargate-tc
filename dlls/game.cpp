@@ -25,6 +25,11 @@ cvar_t	timeleft	= {"mp_timeleft","0" , FCVAR_SERVER | FCVAR_UNLOGGED };	  // "  
 
 cvar_t  allow_spectators = { "allow_spectators", "1.0", FCVAR_SERVER };		// 0 prevents players from being spectators
 
+cvar_t  svcrazy = { "sv_crazy", "0.0", FCVAR_SERVER };	
+cvar_t  attackcountdown = { "mp_attackcountdown", "30.0", FCVAR_SERVER };
+
+cvar_t	freeguns = { "mp_freeguns", "0.0", FCVAR_SERVER };
+
 // multiplayer server rules
 cvar_t	wpnC0  = {"wpn_weapon_glstaff","40", FCVAR_SERVER };
 cvar_t	wpnC1  = {"wpn_weapon_usas","40", FCVAR_SERVER };
@@ -67,7 +72,9 @@ cvar_t  max_jaffa        = {"max_jaffa","0", FCVAR_SERVER };
 cvar_t  max_serpent      = {"max_serpent","1", FCVAR_SERVER };
 cvar_t  max_horus        = {"max_horus","3", FCVAR_SERVER };
 
+cvar_t  maxcorpse = {"mp_maxcorpse","7", FCVAR_SERVER };
 cvar_t  classlimitmodel  = {"mp_altclasslimiter","0", FCVAR_SERVER };
+cvar_t  corpse_effects  = {"mp_corpse_effects","0", FCVAR_SERVER };
 
 cvar_t  talentson   = {"mp_allowtalents","1", FCVAR_SERVER };
 cvar_t  oldzat   = {"mp_simplezat","0", FCVAR_SERVER };
@@ -537,6 +544,10 @@ void GameDLLInit( void )
 	g_psv_aim = CVAR_GET_POINTER( "sv_aim" );
 	g_footsteps = CVAR_GET_POINTER( "mp_footsteps" );
 
+	CVAR_REGISTER (&freeguns);
+	CVAR_REGISTER (&svcrazy);
+	CVAR_REGISTER (&attackcountdown);
+
 	CVAR_REGISTER (&wpnC0);
 	CVAR_REGISTER (&wpnC1);
 	CVAR_REGISTER (&wpnC2);
@@ -578,6 +589,8 @@ void GameDLLInit( void )
 	CVAR_REGISTER (&max_serpent);
 	CVAR_REGISTER (&max_horus);
 
+	CVAR_REGISTER (&maxcorpse);
+	CVAR_REGISTER (&corpse_effects);
 	CVAR_REGISTER (&classlimitmodel);
 	CVAR_REGISTER (&talentson);
 	CVAR_REGISTER (&oldzat);

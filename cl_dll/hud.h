@@ -19,8 +19,6 @@
 //
 // CHud handles the message, calculation, and drawing the HUD
 //
-
-
 #define RGB_YELLOWISH 0x00FFA000 //255,160,0
 #define RGB_REDISH 0x00FF1010 //255,160,0
 #define RGB_GREENISH 0x0000A000 //0,160,0
@@ -47,7 +45,7 @@ enum
 	MAX_PLAYERS = 64,
 	MAX_TEAMS = 64,
 	MAX_TEAM_NAME = 16,
-	MAX_CLASS_NAME = 16,
+	MAX_CLASSED_NAME = 16
 };
 
 typedef struct {
@@ -662,7 +660,7 @@ public:
 
 	// sprite indexes
 	//int m_HUD_number_0;
-	int m_HUD_number[9];
+	int m_HUD_number[10];
 
 
 	void AddHudElem(CHudBase *p);

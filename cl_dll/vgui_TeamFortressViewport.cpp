@@ -2653,7 +2653,7 @@ int TeamFortressViewport::MsgFunc_TeamInfo( const char *pszName, int iSize, void
 	{  
 		// set the players team
 		strncpy( g_PlayerExtraInfo[cl].teamname, READ_STRING(), MAX_TEAM_NAME );
-		//g_PlayerExtraInfo[cl].playerclass, READ_STRING(), MAX_CLASS_NAME); 
+		//g_PlayerExtraInfo[cl].playerclass, READ_STRING(), MAX_CLASSED_NAME); 
 	}
 
 	// rebuild the list of teams
