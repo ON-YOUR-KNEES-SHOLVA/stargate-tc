@@ -64,6 +64,7 @@ int g_iUser2;
 int g_iUser3;
 
 extern int Costy[28];
+extern char szMOTDglob[ MAX_MOTD_LENGTH ];
 
 // Scoreboard positions
 #define SBOARD_INDENT_X			XRES(104)
@@ -98,32 +99,32 @@ int iTeamColors[5][3] =
 char *sTFClasses[] =
 {
 	"",
-	"SCOUT",
-	"SNIPER",
-	"SOLDIER",
-	"DEMOMAN",
-	"MEDIC",
-	"HWGUY",
-	"PYRO",
-	"SPY",
-	"ENGINEER",
-	"CIVILIAN",
+	"",
+	"",
+	"",
+	"",
+	"",
+	"",
+	"",
+	"",
+	"",
+	"",
 };
 
 char *sLocalisedClasses[] = 
 {
-	"#Civilian",
-	"#Scout",
-	"#Sniper",
-	"#Soldier",
-	"#Demoman",
-	"#Medic",
-	"#HWGuy",
-	"#Pyro",
-	"#Spy",
-	"#Engineer",
-	"#Random",
-	"#Civilian",
+	"",
+	"",
+	"",
+	"",
+	"",
+	"",
+	"",
+	"",
+	"",
+	"",
+	"",
+	"",
 };
 
 char *sTauClasses[] = 
@@ -133,6 +134,7 @@ char *sTauClasses[] =
 	"#Jackson",
 	"#Tealc",
 	"#Soldat",
+	"#Unas",
 };
 
 char *sGoaClasses[] = 
@@ -142,22 +144,23 @@ char *sGoaClasses[] =
 	"#Jaffa",
 	"#Prima",
 	"#Esclave",
+	"#Unas",
 };
 
 char *sTFClassSelection[] = 
 {
-	"civilian",
-	"scout",
-	"sniper",
-	"soldier",
-	"demoman",
-	"medic",
-	"hwguy",
-	"pyro",
-	"spy",
-	"engineer",
-	"randompc",
-	"civilian",
+	"",
+	"",
+	"",
+	"",
+	"",
+	"",
+	"",
+	"",
+	"",
+	"",
+	"",
+	"",
 };
 
 int iBuildingCosts[] =
@@ -546,6 +549,7 @@ TeamFortressViewport::TeamFortressViewport(int x,int y,int wide,int tall) : Pane
 	m_pSpectatorPanel = NULL;
 	m_pCurrentMenu = NULL;
 	m_pCurrentCommandMenu = NULL;
+	m_pScopePanel = NULL;
 
 	Initialize();
 	addInputSignal( new CViewPortInputHandler );
@@ -609,6 +613,7 @@ TeamFortressViewport::TeamFortressViewport(int x,int y,int wide,int tall) : Pane
 	CreateUnasMenu();
 	CreateSpectatorMenu();
 	CreateScoreBoard();
+	CreateScope();
 	// Init command menus
 	m_iNumMenus = 0;
 	m_iCurrentTeamNumber = m_iUser1 = m_iUser2 = m_iUser3 = 0;
@@ -617,10 +622,9 @@ TeamFortressViewport::TeamFortressViewport(int x,int y,int wide,int tall) : Pane
 	m_SpectatorOptionsMenu = CreateCommandMenu("spectatormenu.txt", 1, YRES(32), true, CMENU_SIZE_X, BUTTON_SIZE_Y / 2, 0 );	// above bottom bar, flat design
 	m_SpectatorCameraMenu = CreateCommandMenu("spectcammenu.txt", 1, YRES(32), true, XRES( 200 ), BUTTON_SIZE_Y / 2, ScreenWidth - ( XRES ( 200 ) + 15 ) );	// above bottom bar, flat design
 	CreateServerBrowser();
-	
+/*
 	m_RadioMenu=new CSGTCRadioMenu( 255, false, 0, 0, XRES(80)*3, YRES(20)*10 );
-	m_RadioMenu->setParent( gViewPort );
-	m_RadioMenu->setVisible( false );
+	m_RadioMenu->setParent( gViewPort );*/
 }
 
 //-----------------------------------------------------------------------------
@@ -662,6 +666,11 @@ void TeamFortressViewport::Initialize( void )
 		m_pScoreBoard->Initialize();
 		HideScoreBoard();
 	}
+	if (m_pScopePanel)
+    {
+        m_pScopePanel->setVisible( false );
+    }
+
 	if (m_pSpectatorPanel)
 	{
 		// Spectator menu doesn't need initializing
@@ -1338,6 +1347,7 @@ void TeamFortressViewport::HideCommandMenu()
 	m_flMenuOpenTime = 0.0f;
 	SetCurrentCommandMenu( NULL );
 	UpdateCursorState();
+	gViewPort->Active = false;
 }
 
 //-----------------------------------------------------------------------------
@@ -1352,6 +1362,7 @@ void TeamFortressViewport::ShowScoreBoard( void )
 		{
 			m_pScoreBoard->Open();
 			UpdateCursorState();
+			gViewPort->Active = true;
 		}
 	}
 }
@@ -1601,6 +1612,7 @@ void TeamFortressViewport::SetCurrentMenu( CMenuPanel *pMenu )
 			return;
 
 		m_pCurrentMenu->Open();
+		gViewPort->Active = true;
 	}
 }
 
@@ -1833,6 +1845,7 @@ void TeamFortressViewport::ShowVGUIMenu( int iMenu )
 			m_pCurrentMenu->SetNextMenu( temp );
 			m_pCurrentMenu->Open();
 			UpdateCursorState();
+			gViewPort->Active = true;
 		}
 		else
 		{
@@ -1844,6 +1857,7 @@ void TeamFortressViewport::ShowVGUIMenu( int iMenu )
 		m_pCurrentMenu = pNewMenu;
 		m_pCurrentMenu->Open();
 		UpdateCursorState();
+		gViewPort->Active=true;
 	}
 }
 
@@ -1863,6 +1877,7 @@ void TeamFortressViewport::HideTopMenu()
 	{
 		// Close the top one
 		m_pCurrentMenu->Close();
+		gViewPort->Active = false;
 
 		// Bring up the next one
 		gViewPort->SetCurrentMenu( m_pCurrentMenu->GetNextMenu() );
@@ -1973,6 +1988,33 @@ void TeamFortressViewport::CreateClassMenu()
 	m_pClassMenu->setVisible( false );
 }
 
+void TeamFortressViewport::ShowScope()
+{
+   if (m_pScopePanel)
+   {
+      //m_pScopePanel->Open();
+      m_pScopePanel->setVisible( true );
+	  m_pScopePanel->Update();
+   }
+}
+
+void TeamFortressViewport::HideScope()
+{
+   if (m_pScopePanel)
+   {
+      m_pScopePanel->setVisible( false );
+   }
+}
+
+void TeamFortressViewport::CreateScope()
+{
+   // Create the panel
+   m_pScopePanel = new CScopePanel(0, 0, ScreenWidth, ScreenHeight);
+   m_pScopePanel->setParent(this);
+   m_pScopePanel->setVisible( false );
+   m_pScopePanel->Update();
+}
+
 //======================================================================================
 // STARGATE MENU
 //======================================================================================
@@ -2071,6 +2113,8 @@ void TeamFortressViewport::UpdateOnPlayerInfo()
 		m_pEquipMenu->Update();
 	if (m_pEquipPackMenu)
 		m_pEquipPackMenu->Update();
+	if (m_pUnasMenu)
+		m_pUnasMenu->Update();
 }
 
 void TeamFortressViewport::UpdateCursorState()
@@ -2103,6 +2147,8 @@ void TeamFortressViewport::UpdateCursorState()
 		m_pEquipMenu->Update();
 	if (m_pEquipPackMenu)
 		m_pEquipPackMenu->Update();
+	if (m_pUnasMenu)
+		m_pUnasMenu->Update();
 
 	g_iVisibleMouse = false;
 	App::getInstance()->setCursorOveride( App::getInstance()->getScheme()->getCursor(Scheme::SchemeCursor::scu_none) );
@@ -2116,6 +2162,8 @@ void TeamFortressViewport::UpdateHighlights()
 		m_pEquipMenu->Update();
 	if (m_pEquipPackMenu)
 		m_pEquipPackMenu->Update();
+	if (m_pUnasMenu)
+		m_pUnasMenu->Update();
 }
 
 void TeamFortressViewport::GetAllPlayersInfo( void )
@@ -2411,6 +2459,8 @@ int TeamFortressViewport::MsgFunc_TeamNames(const char *pszName, int iSize, void
 		m_pEquipMenu->Update();
 	if (m_pEquipPackMenu)
 		m_pEquipPackMenu->Update();
+	if (m_pUnasMenu)
+		m_pUnasMenu->Update();
 
 	return 1;
 }
@@ -2482,6 +2532,7 @@ int TeamFortressViewport::MsgFunc_MOTD( const char *pszName, int iSize, void *pb
 
 	strncat( m_szMOTD, READ_STRING(), roomInArray >= 0 ? roomInArray : 0 );
 	m_szMOTD[ sizeof(m_szMOTD)-1 ] = '\0';
+	szMOTDglob[ sizeof(m_szMOTD)-1 ] = '\0';
 
 	// don't show MOTD for HLTV spectators
 	if ( m_iGotAllMOTD && !gEngfuncs.IsSpectateOnly() )
@@ -2646,6 +2697,8 @@ int TeamFortressViewport::MsgFunc_AllowSpec( const char *pszName, int iSize, voi
 		m_pEquipMenu->Update();
 	if (m_pEquipPackMenu)
 		m_pEquipPackMenu->Update();
+	if (m_pUnasMenu)
+		m_pUnasMenu->Update();
 
 	return 1;
 }

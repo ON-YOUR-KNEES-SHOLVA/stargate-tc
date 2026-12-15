@@ -31,7 +31,7 @@ public:
 	void HandleAnimEvent( MonsterEvent_t *pEvent );
 	int ISoundMask ( void );
 };
-LINK_ENTITY_TO_CLASS( monster_player, CPlayerMonster );
+//LINK_ENTITY_TO_CLASS( monster_player, CPlayerMonster );
 
 //=========================================================
 // Classify - indicates this monster's place in the 

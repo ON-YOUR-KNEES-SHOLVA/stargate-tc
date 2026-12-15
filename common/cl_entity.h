@@ -92,6 +92,7 @@ struct cl_entity_s
 	// Information based on interplocation, extrapolation, prediction, or just copied from last msg received.
 	//
 	float					lastmove;
+	//float                   lastlight;
 
 	// Actual render position and angles
 	vec3_t					origin;

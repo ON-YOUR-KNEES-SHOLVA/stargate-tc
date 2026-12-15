@@ -68,6 +68,9 @@ int CFlashBang::GetItemInfo(ItemInfo *p)
 
 BOOL CFlashBang::Deploy( )
 {
+	#ifndef CLIENT_DLL
+	m_pPlayer->WeapDispSet(2);
+	#endif
 	m_flReleaseThrow = -1;
 	return DefaultDeploy( "models/v_grenade.mdl", "models/p_grenade.mdl", FLASHBANG_DRAW, "crowbar" );
 }

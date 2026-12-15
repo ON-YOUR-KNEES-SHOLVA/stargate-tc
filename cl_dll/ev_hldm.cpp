@@ -47,8 +47,10 @@ void VectorAngles( const float *forward, float *angles );
 BEAM *pBeam;
 BEAM *pBeam2;
 
+BEAM *position;
+
 extern cvar_t *cl_lw;
-extern float v_SubModel;
+extern int v_SubModel;
 
 extern "C"
 {
@@ -125,6 +127,25 @@ void EV_TrainPitchAdjust( struct event_args_s *args );
 // play a strike sound based on the texture that was hit by the attack traceline.  VecSrc/VecEnd are the
 // original traceline endpoints used by the attacker, iBulletType is the type of bullet that hit the texture.
 // returns volume of strike instrument (crowbar) to play
+
+void GunFlash(vec3_t originx)
+{
+	dlight_t *dl = gEngfuncs.pEfxAPI->CL_AllocDlight(0);
+	VectorCopy(originx, dl->origin);
+	dl->radius = 120;
+	dl->color.g = 200; dl->color.r = 255; dl->color.b = 0;
+	dl->die = gEngfuncs.GetClientTime() + 0.015;
+}
+
+void GunFlare(vec3_t origin, vec3_t angle,int type )
+{
+     int m_iSmoke=0;
+	 switch (type)
+	 {
+	 case 1: m_iSmoke = gEngfuncs.pEventAPI->EV_FindModelIndex( "sprites/muzzleflash1.spr" ); break;
+     }
+	 gEngfuncs.pEfxAPI->R_MuzzleFlash( origin, m_iSmoke );
+}
 
 void EV_PlayRadioSound( int idx, vec3_t origin, char *pSound )
 {
@@ -554,6 +575,7 @@ void EV_FireGlock1( event_args_t *args )
 
 		V_PunchAxis( 0, -2.0 );
 	}
+	GunFlash(origin);
 
 	EV_GetDefaultShellInfo( args, origin, velocity, ShellVelocity, ShellOrigin, forward, right, up, 20, -12, 4 );
 
@@ -599,6 +621,7 @@ void EV_FireGlock2( event_args_t *args )
 
 		V_PunchAxis( 0, -2.0 );
 	}
+	GunFlash(origin);
 
 	EV_GetDefaultShellInfo( args, origin, velocity, ShellVelocity, ShellOrigin, forward, right, up, 20, -12, 4 );
 
@@ -685,6 +708,7 @@ void EV_FireShotGunSingle( event_args_t *args )
 
 		V_PunchAxis( 0, -10.0 );
 	}
+	GunFlash(origin);
 
 	EV_GetDefaultShellInfo( args, origin, velocity, ShellVelocity, ShellOrigin, forward, right, up, 32, -12, 6 );
 
@@ -747,6 +771,7 @@ void EV_FireShotUsas( event_args_t *args )
 
 		V_PunchAxis( 0, -10.0 );
 	}
+	GunFlash(origin);
 
 	EV_GetDefaultShellInfo( args, origin, velocity, ShellVelocity, ShellOrigin, forward, right, up, 32, -12, 6 );
 
@@ -796,7 +821,7 @@ void EV_FireMP5( event_args_t *args )
 
 	AngleVectors( angles, forward, right, up );
 
-	shell = gEngfuncs.pEventAPI->EV_FindModelIndex ("models/rshell.mdl");// brass shell
+	shell = gEngfuncs.pEventAPI->EV_FindModelIndex("models/rshell.mdl");// brass shell
 	
 	if ( EV_IsLocal( idx ) )
 	{
@@ -806,23 +831,13 @@ void EV_FireMP5( event_args_t *args )
 
 		V_PunchAxis( 0, gEngfuncs.pfnRandomFloat( -2, 2 ) );
 	}
+	GunFlash(origin);
 
 	EV_GetDefaultShellInfo( args, origin, velocity, ShellVelocity, ShellOrigin, forward, right, up, 20, -12, 4 );
 
 	EV_EjectBrass ( ShellOrigin, ShellVelocity, angles[ YAW ], shell, TE_BOUNCE_SHELL ); 
 
-	switch( gEngfuncs.pfnRandomLong( 0, 2 ) )
-	{
-	case 0:
-		gEngfuncs.pEventAPI->EV_PlaySound( idx, origin, CHAN_WEAPON, "weapons/hks1.wav", 1, ATTN_NORM, 0, 94 + gEngfuncs.pfnRandomLong( 0, 0xf ) );
-		break;
-	case 1:
-		gEngfuncs.pEventAPI->EV_PlaySound( idx, origin, CHAN_WEAPON, "weapons/hks2.wav", 1, ATTN_NORM, 0, 94 + gEngfuncs.pfnRandomLong( 0, 0xf ) );
-		break;
-	case 2:
-		gEngfuncs.pEventAPI->EV_PlaySound( idx, origin, CHAN_WEAPON, "weapons/hks2.wav", 1, ATTN_NORM, 0, 94 + gEngfuncs.pfnRandomLong( 0, 0xf ) );
-		break;
-	}
+	gEngfuncs.pEventAPI->EV_PlaySound( idx, origin, CHAN_WEAPON, "weapons/mp5-1.wav", 1, ATTN_NORM, 0, 94 + gEngfuncs.pfnRandomLong( 0, 0xf ) );
 
 	EV_GetGunPosition( args, vecSrc, origin );
 	VectorCopy( forward, vecAiming );
@@ -852,6 +867,7 @@ void EV_FireMP52( event_args_t *args )
 		gEngfuncs.pEventAPI->EV_WeaponAnimation( MP5_LAUNCH, 2 );
 		V_PunchAxis( 0, -10 );
 	}
+	GunFlash(origin);
 	
 	switch( gEngfuncs.pfnRandomLong( 0, 1 ) )
 	{
@@ -1095,9 +1111,10 @@ void EV_FireZata( event_args_t *args )
 		EV_MuzzleFlash();
 	}
 
-	int m_iBeam = gEngfuncs.pEventAPI->EV_FindModelIndex( "sprites/zattir.spr" );
+	int m_iBeam = gEngfuncs.pEventAPI->EV_FindModelIndex( "sprites/zatwave.spr" );
 
-	gEngfuncs.pEfxAPI->R_BeamEntPoint( idx | 0x1000, tr.endpos, m_iBeam, 0.3, 2.0, 0.3, 128.0, 0, 0, 20, 0, 98, 196);	
+	if (args->iparam2)
+		gEngfuncs.pEfxAPI->R_BeamEntPoint( idx | 0x1000, tr.endpos, m_iBeam, 0.3, 7.0, 0.0, 128.0, 0, 0, 75, 0, 1, 1);	
 }
 
 void EV_FireZatb( event_args_t *args )
@@ -1142,10 +1159,10 @@ void EV_FireZatb( event_args_t *args )
 		EV_MuzzleFlash();
 	}
 
-	int m_iBeam = gEngfuncs.pEventAPI->EV_FindModelIndex( "sprites/zattir.spr" );
+	int m_iBeam = gEngfuncs.pEventAPI->EV_FindModelIndex( "sprites/zatwave.spr" );
 
-	gEngfuncs.pEfxAPI->R_BeamEntPoint( idx | 0x1000, tr.endpos, m_iBeam, 0.3, 2.0, 0.3, 128.0, 0, 0, 20, 0, 98, 196);	
-	
+	if (args->iparam1)
+		gEngfuncs.pEfxAPI->R_BeamEntPoint( idx | 0x1000, tr.endpos, m_iBeam, 0.3, 7.0, 0.0, 128.0, 0, 0, 75, 0, 1, 1);	
 }
 
 //======================
@@ -1209,6 +1226,7 @@ void EV_FireEagle( event_args_t *args )
 
 		V_PunchAxis( 0, -1.2 );
 	}
+	GunFlash(origin);
 
 	EV_GetDefaultShellInfo( args, origin, velocity, ShellVelocity, ShellOrigin, forward, right, up, 20, -12, 4 );
 
@@ -1381,12 +1399,12 @@ void EV_Couteau( event_args_t *args )
 	VectorCopy( args->origin, origin );
 	
 	//Play Swing sound
-/*	switch ((int)gEngfuncs.pfnRandomFloat(0, 2))
+	switch ((int)gEngfuncs.pfnRandomFloat(0, 2))
 	{
 	case 0: gEngfuncs.pEventAPI->EV_PlaySound( idx, origin, CHAN_WEAPON, "weapons/swing1.wav", 0.7, ATTN_NORM, 0, PITCH_NORM); break;
 	case 1: gEngfuncs.pEventAPI->EV_PlaySound( idx, origin, CHAN_WEAPON, "weapons/swing2.wav", 0.7, ATTN_NORM, 0, PITCH_NORM); break;
 	case 2: gEngfuncs.pEventAPI->EV_PlaySound( idx, origin, CHAN_WEAPON, "weapons/swing3.wav", 0.7, ATTN_NORM, 0, PITCH_NORM); break;
-	}*/
+	}
 
 	if ( EV_IsLocal( idx ) )
 	{
@@ -1496,7 +1514,7 @@ void EV_FireP90( event_args_t *args )
 	VectorCopy( args->origin, origin );
 	VectorCopy( args->angles, angles );
 	VectorCopy( args->velocity, velocity );
-	//int m_firemode = args->iparam1;
+	int m_fireroll = args->iparam1;
 
 	AngleVectors( angles, forward, right, up );
 
@@ -1507,22 +1525,35 @@ void EV_FireP90( event_args_t *args )
 		// Add muzzle flash to current weapon model
 		EV_MuzzleFlash();
 		if (!m_firemode)
-		    gEngfuncs.pEventAPI->EV_WeaponAnimation( P90_FIRE, 2 );
+		   gEngfuncs.pEventAPI->EV_WeaponAnimation( P90_FIRE, 2 );
 		else
 		   gEngfuncs.pEventAPI->EV_WeaponAnimation( P90_BEAM_FIRE, 2 );
 
         m_firemode = 0;
 		V_PunchAxis( 0, gEngfuncs.pfnRandomFloat( -2, 2 ) );
 	}
+	GunFlash(origin);
+	/*
+	int iBeamModelIndex = gEngfuncs.pEventAPI->EV_FindModelIndex( "sprites/lazer.spr" );
+	BEAM *yo = gEngfuncs.pEfxAPI->R_BeamEntPoint( idx | 0x1000, angles, iBeamModelIndex,0.1,1.0,0.0,0.0,0,0,0,0,0,0);
+	GunFlare(yo->deltja, angles, 1);*/
+/*
+	Vector vecEnd;
+	cl_entity_t	 *enty = gEngfuncs.GetEntityByIndex( idx );
+	if (enty)
+	{
+		if ( !EV_IsLocal( idx ) )
+			GunFlare(enty->attachment[0], angles, 1 );
+	}*/
 
 	EV_GetDefaultShellInfo( args, origin, velocity, ShellVelocity, ShellOrigin, forward, right, up, 20, -12, 4 );
-
-	EV_EjectBrass ( ShellOrigin, ShellVelocity, angles[ YAW ], shell, TE_BOUNCE_SHELL ); 
+	EV_EjectBrass( ShellOrigin, ShellVelocity, angles[ YAW ], shell, TE_BOUNCE_SHELL ); 
 
 	gEngfuncs.pEventAPI->EV_PlaySound( idx, origin, CHAN_WEAPON, "weapons/P90-1.wav", 1, ATTN_NORM, 0, 94 + gEngfuncs.pfnRandomLong( 0, 0xf ) );
 
 	EV_GetGunPosition( args, vecSrc, origin );
 	VectorCopy( forward, vecAiming );
+
 
 	if ( gEngfuncs.GetMaxClients() > 1 )
 	{
@@ -1570,6 +1601,7 @@ void EV_FireM16( event_args_t *args )
 		gEngfuncs.pEventAPI->EV_WeaponAnimation( M16_SHOOT, 2 );
 		V_PunchAxis( 0, gEngfuncs.pfnRandomFloat( -2, 2 ) );
 	}
+	GunFlash(origin);
 
 	EV_GetDefaultShellInfo( args, origin, velocity, ShellVelocity, ShellOrigin, forward * 0.95, right, up, 20, -12, 6 );
     
@@ -1616,6 +1648,8 @@ enum larve_e {
 
 #define VEC_HULL_MIN		Vector(-16, -16, -36)
 #define VEC_DUCK_HULL_MIN	Vector(-16, -16, -18 )
+//#define VEC_UNAS_HULL_MIN		Vector(-16, -16, -51)
+//#define VEC_UNAS_DUCK_HULL_MIN	Vector(-16, -16, -25 )
 
 void EV_LarveFire( event_args_t *args )
 {
@@ -1775,9 +1809,9 @@ void EV_FireZatarc( event_args_t *args )
 
 		EV_MuzzleFlash();
 
-	int m_iBeam = gEngfuncs.pEventAPI->EV_FindModelIndex( "sprites/lazer.spr" );
+	int m_iBeam = gEngfuncs.pEventAPI->EV_FindModelIndex( "sprites/laserbeam.spr" );
 
-		gEngfuncs.pEfxAPI->R_BeamEntPoint( idx | 0x1000, tr.endpos, m_iBeam, 0.1, 1.0, 0.0, 128.0, 0, 0, 0, 255, 0, 0);
+		gEngfuncs.pEfxAPI->R_BeamEntPoint( idx | 0x1000, tr.endpos, m_iBeam, 0.1, 0.5, 0.0, 128.0, 0, 0, 0, 255, 0, 0);
 	
 
 }
@@ -2777,7 +2811,8 @@ void EV_Psg1Fire( struct event_args_s *args )
 
         // l'angle de vue est décalé du à la force du tir (pour le réalisme ;)) 
         V_PunchAxis( 0, -2.0 ); 
-    } 
+    }
+	GunFlash(origin);
 
     // on récupère les infos sur la douille (origine, vitesse, ...) 
     EV_GetDefaultShellInfo( args, origin, velocity, ShellVelocity, ShellOrigin, forward, 
@@ -2796,8 +2831,7 @@ void EV_Psg1Fire( struct event_args_s *args )
     VectorCopy( forward, vecAiming ); 
 
     // on dessine un decal d'impact contre le mur 
-    EV_HLDM_FireBullets( idx, forward, right, up, 1, vecSrc, vecAiming, 8192, 
-                        BULLET_PLAYER_PSG1, 0, 0, args->fparam1, args->fparam2 ); 
+    EV_HLDM_FireBullets( idx, forward, right, up, 1, vecSrc, vecAiming, 8192, BULLET_PLAYER_PSG1, 0, 0, args->fparam1, args->fparam2 );
 }
 //======================
 //	   PSG1 END

@@ -81,7 +81,7 @@ public:
 	virtual void RedrawPortrait( CBasePlayer *pPlayer ) {}
 	virtual void EndRound( void ) {}
 
-	virtual const char *GetGameDescription( void ) { return "Half-Life"; }  // this is the game name that gets seen in the server browser
+	virtual const char *GetGameDescription( void ) { return "StargateTC"; }  // this is the game name that gets seen in the server browser
 	
 // Client connection/disconnection
 	virtual BOOL ClientConnected( edict_t *pEntity, const char *pszName, const char *pszAddress, char szRejectReason[ 128 ] ) = 0;// a client just connected to the server (player hasn't spawned yet)
@@ -158,8 +158,9 @@ public:
 	virtual const char *SetDefaultPlayerTeam( CBasePlayer *pPlayer ) { return ""; }
 
 // Sounds
-	virtual BOOL PlayTextureSounds( void ) { return TRUE; }
-	virtual BOOL PlayFootstepSounds( CBasePlayer *pl, float fvol ) { return TRUE; }
+	virtual BOOL PlayTextureSounds( void ) {	return TRUE;}
+	virtual BOOL PlayFootstepSounds( CBasePlayer *pl, float fvol );
+	/*{ return FALSE; }*/
 
 // Monsters
 	virtual BOOL FAllowMonsters( void ) = 0;//are monsters allowed

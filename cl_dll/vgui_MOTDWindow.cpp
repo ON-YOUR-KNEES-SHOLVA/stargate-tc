@@ -50,6 +50,7 @@ public:
 
 private:
 	CTransparentPanel *m_pBackgroundPanel;
+	TextPanel           *Back;
 
 };
 
@@ -78,7 +79,12 @@ CMessageWindowPanel::CMessageWindowPanel( const char *szMOTD, const char *szTitl
 	int r=0, g=0, b=130, a;
 
 	// Create the window
-	m_pBackgroundPanel = new CTransparentPanel( iShadeFullscreen ? 255 : 100, MOTD_WINDOW_X, MOTD_WINDOW_Y, MOTD_WINDOW_SIZE_X, MOTD_WINDOW_SIZE_Y );
+	Back = new TextPanel( "", 21, 21, ScreenWidth - (21*2), ScreenHeight - 60);
+    Back->setParent( this );
+	Back->setBorder( new LineBorder( Color( 0,0,255, 0) ) );
+	Back->setBgColor( 0, 0, 0, 0);
+
+	m_pBackgroundPanel = new CTransparentPanel( iShadeFullscreen ? 255 : 100,  21, 21, ScreenWidth - (21*2), ScreenHeight - 60/*MOTD_WINDOW_X, MOTD_WINDOW_Y, MOTD_WINDOW_SIZE_X, MOTD_WINDOW_SIZE_Y*/ );
 	m_pBackgroundPanel->setParent( this );
 	m_pBackgroundPanel->setBorder( new LineBorder( Color(0,0,255,0)) );
 	m_pBackgroundPanel->setVisible( true );
@@ -91,33 +97,34 @@ CMessageWindowPanel::CMessageWindowPanel( const char *szMOTD, const char *szTitl
 	Label *pLabel = new Label( "", iXPos + MOTD_TITLE_X, iYPos + MOTD_TITLE_Y );
 	pLabel->setParent( this );
 	pLabel->setFont( pSchemes->getFont(hTitleScheme) );
-	pLabel->setFont( Scheme::sf_primary1 );
+	pLabel->setFgColor( 85, 115, 185, 0 );
+	pLabel->setBgColor( 0, 0, 0, 255);
 
 	pSchemes->getFgColor( hTitleScheme, r,g,b,a);
-	pLabel->setFgColor( r, g, b, a );
-	pLabel->setFgColor( Scheme::sc_primary1 );
+	pLabel->setFgColor( 85, 115, 185, 0 );
 	pSchemes->getBgColor( hTitleScheme, r,g,b,a );
 	pLabel->setBgColor( r,g,b,a );
 	pLabel->setContentAlignment( vgui::Label::a_west );
 	pLabel->setText(szTitle);
 
 	// Create the Scroll panel
-	ScrollPanel *pScrollPanel = new CTFScrollPanel( iXPos + XRES(16), iYPos + MOTD_TITLE_Y*2 + YRES(16), iXSize - XRES(32), iYSize - (YRES(48) + BUTTON_SIZE_Y*2) );
+	ScrollPanel *pScrollPanel = new CTFScrollPanel( iXPos + XRES(16), iYPos + MOTD_TITLE_Y*2 + YRES(16), ScreenWidth - ((21+XRES(16))*2), ScreenHeight - ((21+YRES(16))*2) - BUTTON_SIZE_Y - YRES(48));
 	pScrollPanel->setParent(this);
+	pScrollPanel->setBorder( new LineBorder( Color(0,0,255,0)) );
 	
 	//force the scrollbars on so clientClip will take them in account after the validate
-	pScrollPanel->setScrollBarAutoVisible(false, false);
+	pScrollPanel->setScrollBarAutoVisible(true, true);
 	pScrollPanel->setScrollBarVisible(true, true);
 	pScrollPanel->validate();
 
 	// Create the text panel
-	TextPanel *pText = new TextPanel( "", 0,0, 64,64);
+	TextPanel *pText = new TextPanel( "", 0,0, ScreenWidth - ((21+XRES(16))*2), ScreenHeight - ((21+YRES(16))*2) - BUTTON_SIZE_Y - YRES(48));
 	pText->setParent( pScrollPanel->getClient() );
 
 	// get the font and colors from the scheme
 	pText->setFont( pSchemes->getFont(hMOTDText) );
 	pSchemes->getFgColor( hMOTDText, r,g,b,a );
-	pText->setFgColor( r,g,b,a );
+	pText->setFgColor( 85, 115, 185, 0 );
 	pSchemes->getBgColor( hMOTDText, r,g,b,a );
 	pText->setBgColor( r,g,b,a );
 	pText->setText(szMOTD);
@@ -131,17 +138,17 @@ CMessageWindowPanel::CMessageWindowPanel( const char *szMOTD, const char *szTitl
 	//  specified width.
 	pText->getTextImage()->setSize(pScrollPanel->getClientClip()->getWide(), pScrollPanel->getClientClip()->getTall());
 	pText->getTextImage()->getTextSizeWrapped( iScrollSizeX, iScrollSizeY );
-	
+
 	// Now resize the textpanel to fit the scrolled size
 	pText->setSize( iScrollSizeX , iScrollSizeY );
 
 	//turn the scrollbars back into automode
 	pScrollPanel->setScrollBarAutoVisible(true, true);
-	pScrollPanel->setScrollBarVisible(false, false);
+	pScrollPanel->setScrollBarVisible(true, true);
 
 	pScrollPanel->validate();
 
-	CommandButton *pButton = new CommandButton( CHudTextMessage::BufferedLocaliseTextString( "#Menu_OK" ), iXPos + XRES(16), iYPos + iYSize - YRES(16) - BUTTON_SIZE_Y, CMENU_SIZE_X, BUTTON_SIZE_Y);
+	CommandButton *pButton = new CommandButton( CHudTextMessage::BufferedLocaliseTextString( "#Menu_OK" ), (ScreenWidth/2) - (XRES(100)/2), iYPos + iYSize - YRES(16) - BUTTON_SIZE_Y, XRES(100), BUTTON_SIZE_Y);
 	pButton->addActionSignal(new CMenuHandler_TextWindow(HIDE_TEXTWINDOW));
 	pButton->setParent(this);
 

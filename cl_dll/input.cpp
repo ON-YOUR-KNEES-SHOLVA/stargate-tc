@@ -39,9 +39,13 @@ extern "C"
 }
 
 extern int g_iAlive;
+extern float VoteCast;
+extern int VoteSet;
+extern int CL_IsDead( void );
 
 extern int g_weaponselect;
 extern cl_enginefunc_t gEngfuncs;
+extern int SolidVoteSet;
 
 // Defined in pm_math.c
 extern "C" float anglemod( float a );
@@ -52,6 +56,9 @@ void IN_Shutdown( void );
 void V_Init( void );
 void VectorAngles( const float *forward, float *angles );
 int CL_ButtonBits( int );
+
+extern bool blockcontrols;
+extern int v_Stamina;
 
 // xxx need client dll function to get and clear impuse
 extern cvar_t *in_joystick;
@@ -522,6 +529,23 @@ void IN_Impulse (void)
 	in_impulse = atoi( gEngfuncs.Cmd_Argv(1) );
 }
 
+void IN_VCM (void)
+{
+	if (gHUD.m_iHideHUDDisplay == 0 && SolidVoteSet < 5)
+	{
+	if (VoteCast < gEngfuncs.GetClientTime())
+	{
+		VoteSet = 0;
+		VoteCast = gEngfuncs.GetClientTime() + 5.0;
+		return;
+	}
+	VoteCast = gEngfuncs.GetClientTime() + 3.0;
+	VoteSet++;
+	if (VoteSet > 4)
+		VoteSet = 0;
+	}
+}
+
 void IN_ScoreDown(void)
 {
 	KeyDown(&in_score);
@@ -628,6 +652,9 @@ void CL_AdjustAngles ( float frametime, float *viewangles )
 {
 	float	speed;
 	float	up, down;
+
+	if (blockcontrols)
+		return;
 	
 	if (in_speed.state & 1)
 	{
@@ -685,6 +712,9 @@ void DLLEXPORT CL_CreateMove ( float frametime, struct usercmd_s *cmd, int activ
 	float spd;
 	vec3_t viewangles;
 	static vec3_t oldangles;
+
+	if (blockcontrols)
+		return;
 
 	if ( active )
 	{
@@ -819,7 +849,9 @@ int CL_ButtonBits( int bResetState )
 	{
 		bits |= IN_DUCK;
 	}
- 
+
+if (v_Stamina > 15) 
+{
 	if (in_jump.state & 3)
 	{
 		bits |= IN_JUMP;
@@ -834,7 +866,7 @@ int CL_ButtonBits( int bResetState )
 	{
 		bits |= IN_BACK;
 	}
-
+}
 	if (in_use.state & 3)
 	{
 		bits |= IN_USE;
@@ -845,6 +877,8 @@ int CL_ButtonBits( int bResetState )
 		bits |= IN_CANCEL;
 	}
 
+if (v_Stamina > 15 || blockcontrols)
+{
 	if ( in_left.state & 3 )
 	{
 		bits |= IN_LEFT;
@@ -864,6 +898,7 @@ int CL_ButtonBits( int bResetState )
 	{
 		bits |= IN_MOVERIGHT;
 	}
+}
 
 	if (in_attack2.state & 3)
 	{
@@ -880,7 +915,7 @@ int CL_ButtonBits( int bResetState )
 		bits |= IN_ALT1;
 	}*/
 
-	if (in_sprint.state & 3)
+	if ((in_sprint.state & 3) && v_Stamina > 15 && !blockcontrols) // only sprint when you have hte stamina for it
 	{
 		bits |= IN_SPRINT;
 	}
@@ -990,6 +1025,7 @@ void InitInput (void)
 	gEngfuncs.pfnAddCommand ("+jump", IN_JumpDown);
 	gEngfuncs.pfnAddCommand ("-jump", IN_JumpUp);
 	gEngfuncs.pfnAddCommand ("impulse", IN_Impulse);
+	gEngfuncs.pfnAddCommand ("votecastmenu", IN_VCM);
 	gEngfuncs.pfnAddCommand ("+klook", IN_KLookDown);
 	gEngfuncs.pfnAddCommand ("-klook", IN_KLookUp);
 	gEngfuncs.pfnAddCommand ("+mlook", IN_MLookDown);

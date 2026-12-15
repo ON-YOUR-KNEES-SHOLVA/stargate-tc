@@ -59,6 +59,20 @@ BOOL CGameRules::CanHaveAmmo( CBasePlayer *pPlayer, const char *pszAmmoName, int
 	return FALSE;
 }
 
+BOOL CGameRules:: PlayFootstepSounds( CBasePlayer *pl, float fvol )
+{
+	if ( g_footsteps && g_footsteps->value == 0 )
+		return FALSE;
+
+	if ( pl->talenttime > gpGlobals->time && pl->talentcount == 1 && pl->classe == 5 && pl->pev->team == 1)
+		return FALSE;
+
+	if ( pl->IsOnLadder() || pl->pev->velocity.Length2D() > 220 )
+		return TRUE;  // only make step sounds in multiplayer if the player is moving fast enough
+
+	return FALSE;
+}
+
 //=========================================================
 //=========================================================
 edict_t *CGameRules :: GetPlayerSpawnSpot( CBasePlayer *pPlayer )
@@ -71,6 +85,8 @@ edict_t *CGameRules :: GetPlayerSpawnSpot( CBasePlayer *pPlayer )
 	pPlayer->pev->angles = VARS(pentSpawnSpot)->angles;
 	pPlayer->pev->punchangle = g_vecZero;
 	pPlayer->pev->fixangle = TRUE;
+	if (pPlayer->Unas)
+		pPlayer->pev->origin.z += 16;
 	
 	return pentSpawnSpot;
 }
@@ -81,6 +97,9 @@ BOOL CGameRules::CanHavePlayerItem( CBasePlayer *pPlayer, CBasePlayerItem *pWeap
 {
 	// only living players can have items
 	if ( pPlayer->pev->deadflag != DEAD_NO )
+		return FALSE;
+
+	if ( pPlayer->IsObserver() )
 		return FALSE;
 
 	if ( pWeapon->pszAmmo1() )
@@ -111,10 +130,13 @@ BOOL CGameRules::CanHavePlayerItem( CBasePlayer *pPlayer, CBasePlayerItem *pWeap
 		}
 	}
 
+	if (pPlayer->SpecialSettings[1])
+		return TRUE;
+
 	switch (pWeapon->m_iId) //who may pick up what
 	{
 	case WEAPON_KNIFE:
-		if (pPlayer->pev->team != 2)
+		if (pPlayer->pev->team != 2 && !pPlayer->Unas)
 		return FALSE;
 		break;
 	case WEAPON_USP:
@@ -181,7 +203,7 @@ BOOL CGameRules::CanHavePlayerItem( CBasePlayer *pPlayer, CBasePlayerItem *pWeap
 		break;
 
 	case WEAPON_COUJAF:
-		if (pPlayer->pev->team != 1)
+		if (pPlayer->pev->team != 1 && !pPlayer->Unas)
 		return FALSE;
 		break;
 	case WEAPON_INVIS:
@@ -189,7 +211,7 @@ BOOL CGameRules::CanHavePlayerItem( CBasePlayer *pPlayer, CBasePlayerItem *pWeap
 		return FALSE;
 		break;
 	case WEAPON_BATSUP:
-		if (pPlayer->pev->team != 1)
+		if (pPlayer->pev->team != 1 && !pPlayer->Unas)
 		return FALSE;
 		break;
 	case WEAPON_LARVE:
@@ -202,19 +224,28 @@ BOOL CGameRules::CanHavePlayerItem( CBasePlayer *pPlayer, CBasePlayerItem *pWeap
 		break;
 
 	case WEAPON_MEDICGOA:
-		if (pPlayer->pev->team != 1 && pPlayer->classe != 2)
-		return FALSE;
+		if (pPlayer->pev->team == 2 && pPlayer->classe == 2) // Carter
+			return TRUE;
+		if (pPlayer->pev->team == 1) //Goa
+			return TRUE;
+		return FALSE; // Else no pickup
 		break;
 	case WEAPON_GACGOA:
-		if (pPlayer->pev->team != 1 && pPlayer->classe != 4)
-		return FALSE;
+		if (pPlayer->pev->team == 2 && pPlayer->classe == 4) //Teal
+			return TRUE;
+		if (pPlayer->pev->team == 1) //Goa
+			return TRUE;
+		return FALSE; //Else no pickup
 		break;
 	case WEAPON_MAIN:
-		if (pPlayer->pev->team != 1 && pPlayer->classe != 2)
-		return FALSE;
+		if (pPlayer->pev->team == 2 && pPlayer->classe == 2) //Carter
+			return TRUE;
+		if (pPlayer->pev->team == 1 && pPlayer->classe == 1) //Syslord
+			return TRUE;
+		return FALSE; // Else no pickup
 		break;
 	case WEAPON_BIGLANCE:
-		if ((pPlayer->captain || superguns.value) && pPlayer->pev->team == 1)
+		if ((pPlayer->captain || superguns.value) && (pPlayer->pev->team == 1 || pPlayer->classe == 4))
 		   return TRUE; 
 		else 
 		   return FALSE;

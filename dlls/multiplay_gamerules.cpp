@@ -27,6 +27,7 @@
 #include	"items.h"
 #include	"voice_gamemgr.h"
 #include	"hltv.h"
+#include	"voice_gamemgr.h"
 
 //#include	<linux/ctype.h>
 extern int stc_isspace(char c);
@@ -35,7 +36,6 @@ extern int stc_isdigit(char c);
 extern int stc_isalnum(char c);
 extern char stc_toupper(char c);
 extern int stc_isprint(char c);
-
 
 
 extern DLL_GLOBAL CGameRules	*g_pGameRules;
@@ -57,18 +57,14 @@ float g_flIntermissionStartTime = 0;
 
 CVoiceGameMgr	g_VoiceGameMgr;
 
-class CMultiplayGameMgrHelper : public IVoiceGameMgrHelper
+class CMultiplayGameMgrHelper : public IVoiceGameMgrHelper //set voice laws
 {
 public:
 	virtual bool		CanPlayerHearPlayer(CBasePlayer *pListener, CBasePlayer *pTalker)
 	{
-		if ( g_teamplay )
-		{
-			if ( g_pGameRules->PlayerRelationship( pListener, pTalker ) != GR_TEAMMATE )
-			{
+		if (pListener->pev->team > 0 || fadetoblack.value)
+			if ( pListener->pev->team != pTalker->pev->team)
 				return false;
-			}
-		}
 
 		return true;
 	}
@@ -156,13 +152,13 @@ void CHalfLifeMultiplay::RefreshSkillData( void )
 	gSkillData.plrDmg357 = 48;
 
 	// MP5 Round
-	gSkillData.plrDmgMP5 = 20;
+	gSkillData.plrDmgMP5 = 16;//20
 
 	// M203 grenade
 	gSkillData.plrDmgM203Grenade = 120;
 
 	// Shotgun buckshot
-	gSkillData.plrDmgBuckshot = 12;// per pell
+	gSkillData.plrDmgBuckshot = 12;// per pellet
 
 	// Crossbow
 	gSkillData.plrDmgCrossbowClient = 24;
@@ -199,22 +195,22 @@ void CHalfLifeMultiplay::RefreshSkillData( void )
 	gSkillData.plrDmgGrenadeChoc = 60;
 
 	// lance jaffa
-	gSkillData.plrDmgLanceJaffa = 80;
+	gSkillData.plrDmgLanceJaffa = 60;
 
 	// zatarc
-	gSkillData.plrDmgZatarc = 96; // 30
+	gSkillData.plrDmgZatarc = 96; 
 
 	// reetou
-	gSkillData.plrDmgReetou = 72; // 50
+	gSkillData.plrDmgReetou = 80; // 80
 
 	// desert eagle
 	gSkillData.plrDmgEagle = 40;
 	
 	// p90
-	gSkillData.plrDmgP90 = 28 * 0.93;
+	gSkillData.plrDmgP90 = 14;
 
 	// m16
-	gSkillData.plrDmgM16 = 24;
+	gSkillData.plrDmgM16 = 17;//24
 
 	// coujaf
 	gSkillData.plrDmgCoujaf = 54;
@@ -524,7 +520,10 @@ void CHalfLifeMultiplay :: InitHUD( CBasePlayer *pl )
 				WRITE_BYTE( i );	// client number
 				WRITE_SHORT( plr->pev->frags );
 				WRITE_SHORT( plr->m_iDeaths );
-				WRITE_SHORT( plr->classe );
+				if (!plr->Unas)
+					WRITE_SHORT( plr->classe);
+				else
+					WRITE_SHORT( 6 );
 				WRITE_SHORT( GetTeamIndex( plr->m_szTeamName ) + 1 );
 				WRITE_SHORT( plr->pev->deadflag );
 			MESSAGE_END();
@@ -599,7 +598,6 @@ void CHalfLifeMultiplay :: ClientDisconnected( edict_t *pClient )
 			client->Observer_SetMode( iMode );
 		}
 	}
-
 
 		}
 	}
@@ -711,7 +709,6 @@ void CHalfLifeMultiplay :: PlayerKilled( CBasePlayer *pVictim, entvars_t *pKille
 
 	pVictim->m_iDeaths += 1;
 
-
 	FireTargets( "game_playerdie", pVictim, pVictim, USE_TOGGLE, 0 );
 	CBasePlayer *peKiller = NULL;
 	CBaseEntity *ktmp = CBaseEntity::Instance( pKiller );
@@ -754,7 +751,10 @@ void CHalfLifeMultiplay :: PlayerKilled( CBasePlayer *pVictim, entvars_t *pKille
 			WRITE_BYTE( ENTINDEX(PK->edict()) );
 			WRITE_SHORT( PK->pev->frags );
 			WRITE_SHORT( PK->m_iDeaths );
-			WRITE_SHORT( PK->classe );
+				if (!PK->Unas)
+					WRITE_SHORT( PK->classe);
+				else
+					WRITE_SHORT( 6 );
 			WRITE_SHORT( GetTeamIndex( PK->m_szTeamName) + 1 );
 			WRITE_SHORT( PK->pev->deadflag );
 		MESSAGE_END();
@@ -766,7 +766,10 @@ void CHalfLifeMultiplay :: PlayerKilled( CBasePlayer *pVictim, entvars_t *pKille
 		WRITE_BYTE( ENTINDEX(pVictim->edict()) );
 		WRITE_SHORT( pVictim->pev->frags );
 		WRITE_SHORT( pVictim->m_iDeaths );
-		WRITE_SHORT( pVictim->classe );
+				if (!pVictim->Unas)
+					WRITE_SHORT( pVictim->classe);
+				else
+					WRITE_SHORT( 6 );
 		WRITE_SHORT( GetTeamIndex( pVictim->m_szTeamName ) + 1 );
 		WRITE_SHORT( 1 );
 	MESSAGE_END();
@@ -797,7 +800,9 @@ void CHalfLifeMultiplay::DeathNotice( CBasePlayer *pVictim, entvars_t *pKiller, 
 	char *gascan = "mustardgrenade";
 	char *implanted = "implanted";
 	char *mp5 = "mp5";
-	
+	char *zat = "zat";
+	char *worldy = "world";
+
 	if ( pKiller->flags & FL_CLIENT )
 	{
 		killer_index = ENTINDEX(ENT(pKiller));
@@ -831,9 +836,15 @@ void CHalfLifeMultiplay::DeathNotice( CBasePlayer *pVictim, entvars_t *pKiller, 
         killer_weapon_name = gascan;
 	}
 
+	if (pevInflictor && pVictim) // force suicides to count as world kills
+		if (CBaseEntity::Instance(pevInflictor) == pVictim || !pevInflictor || pevInflictor == NULL)
+			killer_weapon_name = worldy;
+
 	// strip the monster_* or weapon_* from the inflictor's classname
 	if ((!strcmp( killer_weapon_name, "monster_skull")))
         killer_weapon_name = skull;
+	if (pVictim->ZatShotLast)
+		killer_weapon_name = zat;
 	else if ((!strcmp( killer_weapon_name, "monster_implanted")))
         killer_weapon_name = implanted;
     else
@@ -1242,6 +1253,9 @@ int CHalfLifeMultiplay::PlayerRelationship( CBaseEntity *pPlayer, CBaseEntity *p
 BOOL CHalfLifeMultiplay :: PlayFootstepSounds( CBasePlayer *pl, float fvol )
 {
 	if ( g_footsteps && g_footsteps->value == 0 )
+		return FALSE;
+
+	if ( pl->talenttime > gpGlobals->time && pl->talentcount == 1 && pl->classe == 5 && pl->pev->team == 1)
 		return FALSE;
 
 	if ( pl->IsOnLadder() || pl->pev->velocity.Length2D() > 220 )
@@ -1770,8 +1784,9 @@ void CHalfLifeMultiplay :: ChangeLevel( void )
 	{
 		ALERT( at_console, "RULES:  %s\n", szRules );
 	}
-	
+
 	CHANGE_LEVEL( szNextMap, NULL );
+
 	if ( strlen( szCommands ) > 0 )
 	{
 		SERVER_COMMAND( szCommands );

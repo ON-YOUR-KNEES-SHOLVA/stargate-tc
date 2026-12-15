@@ -82,12 +82,12 @@ class CSatchelCharge : public CGrenade
 	void EXPORT SatchelThink( void );
 
 	float Counter, Second;
-	bool Armed;
 	int Sec_count;
 	Vector offset, oldangles;
 	bool hasoffset, evermoved;
 
 public:
+	bool Armed;
 	void Deactivate( void );
 	void Unstick( void )
 	{
@@ -120,6 +120,10 @@ class CTac : public CGrenade
 	int m_spriteTexture;
 	int m_iSpriteTexture;
 	entvars_t *pevOwner;
+	float vett;
+	CBaseEntity *pLatch;
+	Vector offset;
+	bool hasoffset, evermoved;
 
 	virtual	BOOL	IsTac( void ) { return TRUE; }
 
@@ -182,6 +186,9 @@ private:
 
 #define MAX_NORMAL_BATTERY	100
 
+#define ZAT_COLOR_R		25
+#define ZAT_COLOR_G		10
+#define ZAT_COLOR_B		255
 
 // weapon weight factors (for auto-switching)   (-1 = noswitch)
 #define COUJAF_WEIGHT		0
@@ -212,27 +219,27 @@ private:
 
 // weapon clip/carry ammo capacities
 //#define URANIUM_MAX_CARRY		100
-#define	_9MM_MAX_CARRY			250
+#define	_9MM_MAX_CARRY			48
 #define _357_MAX_CARRY			36
-#define _P90_MAX_CARRY			250
-#define _M16_MAX_CARRY			250
+#define _P90_MAX_CARRY			300
+#define _M16_MAX_CARRY			210
 #define BUCKSHOT_MAX_CARRY		125
 #define BOLT_MAX_CARRY			50
 #define ROCKET_MAX_CARRY		5
-#define HANDGRENADE_MAX_CARRY	10
-#define SATCHEL_MAX_CARRY		5
-#define TRIPMINE_MAX_CARRY		50
+#define HANDGRENADE_MAX_CARRY	3
+#define SATCHEL_MAX_CARRY		2
+#define TRIPMINE_MAX_CARRY		2
 #define TACGUN_MAX_CARRY		5
 //#define SNARK_MAX_CARRY			15
 //#define HORNET_MAX_CARRY		8
 #define M203_GRENADE_MAX_CARRY	10
 #define MAIN_MAX_CARRY			100
-#define ZAT_MAX_CARRY			70
+#define ZAT_MAX_CARRY			100
 #define MEDIC_MAX_CARRY			20
 #define FLASHBANG_MAX_CARRY		10
-#define GACGOA_MAX_CARRY		10
+#define GACGOA_MAX_CARRY		4
 #define LANCE_MAX_CARRY			22
-#define INVIS_MAX_CARRY			20
+#define INVIS_MAX_CARRY			10
 //#define SNIPER_MAX_CARRY		30
 #define LARVE_MAX_CARRY			2
 #define ZATARC_MAX_CARRY		40
@@ -275,8 +282,9 @@ private:
 #define GLOCK_DEFAULT_GIVE			17
 //#define PYTHON_DEFAULT_GIVE			6
 #define MP5_DEFAULT_GIVE			200
+#define _MP5_MAX_CARRY				200
 #define P90_DEFAULT_GIVE			200
-#define M16_DEFAULT_GIVE			200
+#define M16_DEFAULT_GIVE			210
 #define MP5_M203_DEFAULT_GIVE		0
 #define SHOTGUN_DEFAULT_GIVE		60
 #define USAS_DEFAULT_GIVE		    120
@@ -286,7 +294,7 @@ private:
 #define EGON_DEFAULT_GIVE			20
 #define HANDGRENADE_DEFAULT_GIVE	3
 #define SATCHEL_DEFAULT_GIVE		2
-#define TRIPMINE_DEFAULT_GIVE		1
+#define TRIPMINE_DEFAULT_GIVE		2
 //#define SNARK_DEFAULT_GIVE			5
 //#define HIVEHAND_DEFAULT_GIVE		8
 #define MAIN_DEFAULT_GIVE			MAIN_MAX_CARRY
@@ -295,7 +303,7 @@ private:
 #define FLASHBANG_DEFAULT_GIVE		4
 #define GACGOA_DEFAULT_GIVE			4
 #define LANCE_DEFAULT_GIVE			LANCE_MAX_CARRY
-#define EAGLE_DEFAULT_GIVE			12
+#define EAGLE_DEFAULT_GIVE			24
 #define INVIS_DEFAULT_GIVE			INVIS_MAX_CARRY
 //#define SNIPER_DEFAULT_GIVE			50
 #define LARVE_DEFAULT_GIVE			LARVE_MAX_CARRY
@@ -1003,7 +1011,7 @@ public:
 	float m_flRechargeTime;
 	BOOL IsUseable( void );
 
-	int m_iSwing;
+	int m_iSwing, m_iBeam;
 	TraceResult m_trHit;
 
 	virtual BOOL UseDecrement( void )
@@ -1066,7 +1074,7 @@ public:
 	void EXPORT SwingAgain( void );
 	void EXPORT Smack( void );
 
-	int m_iSwing;
+	int m_iSwing, m_iBeam;
 	TraceResult m_trHit;
 
 	virtual BOOL UseDecrement( void )
@@ -1100,7 +1108,9 @@ public:
 	//float m_flIgniteTime;
 	CLanceJaffa *m_pLauncher;
 	CBasePlayer	*m_pOwner;
-	Vector vecCorrection;
+	CBaseEntity *pTarget;
+	CBaseEntity *pLastTarget;
+	Vector vecCorrection, Started;
 	int trickle;
 	vec3_t		accel0;
 	float		a0;
@@ -1118,13 +1128,15 @@ public:
 	int GetItemInfo(ItemInfo *p);
 
 	void PrimaryAttack( void );
+	//void SecondaryAttack( void );
 	int Swing( int fFirst );
 	BOOL Deploy( void );
 	void Holster( int skiplocal = 0 );
 	int m_iSwing;
+	CBasePlayer *pCarry;
 	TraceResult m_trHit;
 	unsigned short m_usCoujaf;
-
+	int m_iSpriteTexture;
 	virtual BOOL UseDecrement( void )
 	{ 
 #if defined( CLIENT_WEAPONS )
@@ -1222,6 +1234,7 @@ public:
 
 	float m_flNextAnimTime;
 	int m_iShell, countshot;
+	int shotroll;
 	bool bpb;
 
     int m_fInZoom; // don't save this
@@ -1241,7 +1254,6 @@ private:
 	unsigned short m_usBeamFire;
 	unsigned short m_usBeamStop;
 	float m_flLastFirstShot;
-	
 };
 
 class CM16 : public CBasePlayerWeapon
@@ -1296,7 +1308,7 @@ public:
 	int Swing( int fFirst );
 	BOOL Deploy( void );
 	void Holster( int skiplocal = 0 );
-	int m_iSwing;
+	int m_iSwing, blockthrow;
     float m_launchtime, m_recover;
 	TraceResult m_trHit;
 
@@ -1538,7 +1550,7 @@ public:
 	void Reload( void );
 	void WeaponIdle( void );
 	int m_fInReload;
-	float m_flNextReload;
+	float m_flNextReload, LastShot;
 	int m_iShell;
 	BOOL m_EmptyPump;
 
@@ -2130,5 +2142,40 @@ public:
 private: 
     unsigned short m_usPsg1;  // events
 }; 
+
+
+class CLarveMonster : public CGrenade
+{
+public:
+	void Spawn( void );
+	void Precache( void );
+	int  Classify( void );
+	void EXPORT SuperBounceTouch( CBaseEntity *pOther );
+	void EXPORT HuntThink( void );
+	int  BloodColor( void ) { return DONT_BLEED; }
+	void Killed( entvars_t *pevAttacker, int iGib );
+	
+	void GibMonster( void );
+	
+	CBaseEntity *BestVisibleEnemy ( void );
+
+	virtual int		Save( CSave &save ); 
+	virtual int		Restore( CRestore &restore );
+	
+	static	TYPEDESCRIPTION m_SaveData[];
+
+	static float m_flNextBounceSoundTime;
+
+	// CBaseEntity *m_pTarget;
+	float m_flDie;
+	//float controltime;
+	Vector m_vecTarget/*, vec_control*/;
+	float m_flNextHunt;
+	float m_flNextHit;
+	Vector m_posPrev;
+	EHANDLE m_hOwner;
+	int  m_iMyClass;
+	bool recall, Blockrecall;
+};
 
 #endif // WEAPONS_H

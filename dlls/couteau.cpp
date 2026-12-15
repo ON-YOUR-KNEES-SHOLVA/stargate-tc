@@ -69,9 +69,13 @@ int CCouteau::GetItemInfo(ItemInfo *p)
 
 BOOL CCouteau::Deploy( )
 {
+	#ifndef CLIENT_DLL
+	m_pPlayer->WeapDispSet(2);
+	#endif
     m_launchtime = m_recover = NULL;
 	if (m_pPlayer->knifedone == 2)
 		m_pPlayer->knifedone = 0;
+	blockthrow = 0;
 	return DefaultDeploy( "models/v_couteau.mdl", "models/p_couteau.mdl", COUTEAU_DRAW, "crowbar"/*, 0, TeamNumberx()*/);
 }
 
@@ -136,53 +140,75 @@ void CCouteau::PrimaryAttack()
 	if (m_pPlayer->gatetime > gpGlobals->time)
 		return;
 
+	if (m_pPlayer->IsObserver())
+		return;
+
+	WeaponIdle();
+
 	if (m_recover < gpGlobals->time && m_pPlayer->knifedone == 2)
 		m_pPlayer->knifedone = 0;
 
+	if (blockthrow)
+	{
 	if (m_launchtime && m_launchtime < gpGlobals->time && !m_pPlayer->knifedone)
 		Throwit();
-	else
-		if (m_flNextPrimaryAttack < UTIL_WeaponTimeBase())
-	        SendWeaponAnim( COUTEAU_IDLE/*, 0, TeamNumberx()*/);
-	{
-	
+	}
+
+	bool runafter=false;
 	if (m_recover && m_recover < gpGlobals->time && !m_pPlayer->knifedone)
 	{
+        SendWeaponAnim( COUTEAU_DRAW/*, 0, TeamNumberx()*/);
 	    m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 0.5;
 	    pev->nextthink = UTIL_WeaponTimeBase() + 0.4;
         m_recover = NULL;
 		m_pPlayer->knifedone = true;
-	}
+		blockthrow = 0;
+		runafter=true;
 	}
 
-	if (m_recover)
+
+	if (m_recover/* || m_pPlayer->knifedone*/)
 		return;
+	/*
+		else if (m_launchtime < gpGlobals->time)
+		    Throwit();*/
+
+        if (runafter)
+			blockthrow = 0;
 
 		if (!m_launchtime && m_flNextPrimaryAttack < UTIL_WeaponTimeBase())
 		{
         #ifndef CLIENT_DLL
 	    m_pPlayer->SnagInvis();
         #endif
-		m_pPlayer->SetAnimation( PLAYER_IDLE );
+		//m_pPlayer->SetAnimation( PLAYER_IDLE );
 		Swing(1);
-	    m_pPlayer->SetAnimation( PLAYER_ATTACK1 );
-	    SendWeaponAnim( COUTEAU_TIR1);
-	    switch (RANDOM_LONG(1,3))
+	    //m_pPlayer->SetAnimation( PLAYER_ATTACK1 );
+		//SendWeaponAnim( COUTEAU_IDLE);
+	    //SendWeaponAnim( COUTEAU_TIR1);
+	  /*  switch (RANDOM_LONG(1,3))
 		{
 	    case 1: EMIT_SOUND(ENT(m_pPlayer->pev), CHAN_WEAPON, "weapons/swing1.wav", 0.9, ATTN_NORM);  break;
 	    case 2: EMIT_SOUND(ENT(m_pPlayer->pev), CHAN_WEAPON, "weapons/swing2.wav", 0.9, ATTN_NORM);  break;
 	    case 3: EMIT_SOUND(ENT(m_pPlayer->pev), CHAN_WEAPON, "weapons/swing3.wav", 0.9, ATTN_NORM);  break;
-		}
+		}*/
 		pev->nextthink = UTIL_WeaponTimeBase() + 0.3;
 		m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 0.4;
+			if (m_pPlayer->talenttime > gpGlobals->time && m_pPlayer->pev->team == 2 && m_pPlayer->classe == 4)
+			{
+				m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 0.15;		//m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 0.5;
+				pev->nextthink = UTIL_WeaponTimeBase() + 0.15;	
+			}
 		}
-	    else if (m_launchtime < gpGlobals->time)
-		    Throwit();
+
 }
 
 void CCouteau::SecondaryAttack()
 {
 	if (m_pPlayer->gatetime > gpGlobals->time)
+		return;
+
+	if (m_pPlayer->IsObserver())
 		return;
 	
 	if (m_recover < gpGlobals->time && m_pPlayer->knifedone == 2)
@@ -200,6 +226,7 @@ void CCouteau::SecondaryAttack()
 	    pev->nextthink = UTIL_WeaponTimeBase() + 0.4;
         m_recover = NULL;
 		m_pPlayer->knifedone = true;
+		blockthrow = 0;
 	}
 
 	if (m_flNextPrimaryAttack < UTIL_WeaponTimeBase())
@@ -229,6 +256,9 @@ void CCouteau::SecondaryAttack()
 
 void CCouteau::Throwit( )
 {
+if (blockthrow)
+    return;
+blockthrow = 1;
 #ifndef CLIENT_DLL
 m_pPlayer->SnagInvis();
 
@@ -238,18 +268,18 @@ Vector vecAimingx = gpGlobals->v_forward;
 
 TraceResult trx;
 UTIL_TraceLine ( vecSrcx, vecSrcx + vecAimingx * 1100, dont_ignore_monsters, ENT(m_pPlayer->pev), &trx );
-CBaseEntity *pOtherx = CBaseEntity::Instance(trx.pHit);	
+CBaseEntity *pOtherx = CBaseEntity::Instance(trx.pHit);
 
-CBaseEntity *pThrowingKnife = Create( "weapon_couteau", trx.vecEndPos, vecSrcx, pOtherx->edict() );
+CBaseEntity *pThrowingKnife = Create( "weapon_couteau", trx.vecEndPos, vecSrcx, m_pPlayer->edict() );
 pThrowingKnife->pev->angles.y = m_pPlayer->pev->angles.y;
 pThrowingKnife->pev->angles.x = m_pPlayer->pev->angles.x;
 pThrowingKnife->pev->angles.z = m_pPlayer->pev->angles.z;
 //bounce back
 pThrowingKnife->pev->velocity = pThrowingKnife->pev->velocity - gpGlobals->v_forward * (40);
 
-if (!FNullEnt(trx.pHit) && pOtherx->IsAlive() && pOtherx->IsPlayer())
+if (pOtherx && !FNullEnt(trx.pHit) && pOtherx->IsAlive() && pOtherx->IsPlayer())
 {	
-	   RadiusDamage( trx.vecEndPos, pOtherx->pev, m_pPlayer->pev, 30, 20, CLASS_NONE, DMG_CLUB );
+	   RadiusDamage( trx.vecEndPos, pOtherx->pev, m_pPlayer->pev, 30, 30, CLASS_NONE, DMG_CLUB );
 				switch( RANDOM_LONG(0,2) )
 				{
 				case 0:
@@ -279,7 +309,7 @@ m_launchtime = NULL;
 
 void CCouteau::Smack( )
 {
-	DecalGunshot( &m_trHit, BULLET_PLAYER_COUTEAU );
+	//DecalGunshot( &m_trHit, BULLET_PLAYER_COUTEAU );
 }
 
 
@@ -305,6 +335,7 @@ void CCouteau::WeaponIdle( void )
 	    pev->nextthink = UTIL_WeaponTimeBase() + 0.4;
         m_recover = NULL;
 		m_pPlayer->knifedone = true;
+		blockthrow = 0;
 	}
 
 	if (m_flNextPrimaryAttack < UTIL_WeaponTimeBase())
@@ -356,6 +387,13 @@ int CCouteau::Swing( int fFirst )
 			
 			// player "shoot" animation
 			m_pPlayer->SetAnimation( PLAYER_ATTACK1 );
+			switch (RANDOM_LONG(1,3))
+			{
+				case 1: EMIT_SOUND(ENT(m_pPlayer->pev), CHAN_WEAPON, "weapons/swing1.wav", 0.9, ATTN_NORM);  break;
+				case 2: EMIT_SOUND(ENT(m_pPlayer->pev), CHAN_WEAPON, "weapons/swing2.wav", 0.9, ATTN_NORM);  break;
+				case 3: EMIT_SOUND(ENT(m_pPlayer->pev), CHAN_WEAPON, "weapons/swing3.wav", 0.9, ATTN_NORM);  break;
+			}	
+			SendWeaponAnim( COUTEAU_TIR1, 0, TeamNumberx() );
 		}
 	}
 	else
@@ -373,7 +411,12 @@ int CCouteau::Swing( int fFirst )
 		// player "shoot" animation
 		SendWeaponAnim( COUTEAU_TIR1, 0, TeamNumberx() );
 		m_pPlayer->SetAnimation( PLAYER_ATTACK1 );
-		
+		switch (RANDOM_LONG(1,3))
+		{
+	    case 1: EMIT_SOUND(ENT(m_pPlayer->pev), CHAN_WEAPON, "weapons/swing1.wav", 0.9, ATTN_NORM);  break;
+	    case 2: EMIT_SOUND(ENT(m_pPlayer->pev), CHAN_WEAPON, "weapons/swing2.wav", 0.9, ATTN_NORM);  break;
+	    case 3: EMIT_SOUND(ENT(m_pPlayer->pev), CHAN_WEAPON, "weapons/swing3.wav", 0.9, ATTN_NORM);  break;
+		}
 #ifndef CLIENT_DLL
 
 		// hit
@@ -382,24 +425,28 @@ int CCouteau::Swing( int fFirst )
 
 		ClearMultiDamage( );
 
-		if ( (m_flNextPrimaryAttack + 1 < UTIL_WeaponTimeBase() ) || g_pGameRules->IsMultiplayer() )
-		{
-			// first swing does full damage
-			pEntity->TraceAttack(m_pPlayer->pev, gSkillData.plrDmgCoujaf, gpGlobals->v_forward, &tr, DMG_SLASH ); 
-		}
-		else
-		{
-			// subsequent swings do half
-			pEntity->TraceAttack(m_pPlayer->pev, gSkillData.plrDmgCoujaf / 2, gpGlobals->v_forward, &tr, DMG_SLASH ); 
-		}	
-		ApplyMultiDamage( m_pPlayer->pev, m_pPlayer->pev );
-
 		// play thwack, smack, or dong sound
 		float flVol = 1.0;
 		int fHitWorld = TRUE;
 
 		if (pEntity)
 		{
+		int super =0;
+		if (m_pPlayer->talenttime > gpGlobals->time && m_pPlayer->pev->team == 2 && m_pPlayer->classe == 4)
+			super = 70;
+
+		if ( (m_flNextPrimaryAttack + 1 < UTIL_WeaponTimeBase() ) || g_pGameRules->IsMultiplayer() )
+		{
+			// first swing does full damage
+			pEntity->TraceAttack(m_pPlayer->pev, gSkillData.plrDmgCoujaf+super, gpGlobals->v_forward, &tr, DMG_SLASH ); 
+		}
+		else
+		{
+			// subsequent swings do half
+			pEntity->TraceAttack(m_pPlayer->pev, (gSkillData.plrDmgCoujaf / 2)+super, gpGlobals->v_forward, &tr, DMG_SLASH ); 
+		}	
+		ApplyMultiDamage( m_pPlayer->pev, m_pPlayer->pev );
+
 			if ( pEntity->Classify() != CLASS_NONE && pEntity->Classify() != CLASS_MACHINE )
 			{
 			float fvolbar = 1;
@@ -449,13 +496,16 @@ int CCouteau::Swing( int fFirst )
 		}
 
 		m_pPlayer->m_iWeaponVolume = flVol * COUTEAU_WALLHIT_VOLUME;
-#endif
+#endif			
         m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 0.35;		//m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 0.5;
-		
 		Smack();
-		pev->nextthink = UTIL_WeaponTimeBase() + 0.35;
+		pev->nextthink = UTIL_WeaponTimeBase() + 0.35;	
 
-		
+		if (m_pPlayer->talenttime > gpGlobals->time && m_pPlayer->pev->team == 2 && m_pPlayer->classe == 4)
+		{
+			m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 0.15;		//m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 0.5;
+			pev->nextthink = UTIL_WeaponTimeBase() + 0.15;	
+		}
 	}
 	return fDidHit;
 }

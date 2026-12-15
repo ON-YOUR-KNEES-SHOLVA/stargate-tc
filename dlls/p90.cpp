@@ -26,7 +26,9 @@ enum p90_e
 
 LINK_ENTITY_TO_CLASS( weapon_p90, CP90 );
 
-
+#ifdef CLIENT_DLL
+bool hascleansed = false;
+#endif
 //=========================================================
 //=========================================================
 
@@ -38,7 +40,7 @@ void CP90::Spawn( )
 	m_iId = WEAPON_P90;
 	m_iDefaultAmmo = P90_DEFAULT_GIVE;
 	
-	bpb=FALSE;
+	bpb=false;
 	FallInit();// get ready to fall down.
 }
 
@@ -57,11 +59,8 @@ void CP90::Precache( void )
 	PRECACHE_SOUND("items/clipinsert1.wav");
 	PRECACHE_SOUND("items/cliprelease1.wav");
 
-	PRECACHE_SOUND ("weapons/hks1.wav");// H to the K
-	PRECACHE_SOUND ("weapons/hks2.wav");// H to the K
-	PRECACHE_SOUND ("weapons/hks3.wav");// H to the K
-
 	PRECACHE_SOUND ("weapons/P90-1.wav");
+
 	PRECACHE_SOUND ("weapons/P90recharge.wav");
 
 	PRECACHE_SOUND ("weapons/357_cock1.wav");
@@ -80,7 +79,7 @@ int CP90::GetItemInfo(ItemInfo *p)
 	p->iMaxClip = P90_MAX_CLIP;
 	p->iSlot = 2;
 	p->iPosition = 0;
-	p->iFlags = 5;
+	p->iFlags = 0;
 	p->iId = m_iId = WEAPON_P90;
 	p->iWeight = P90_WEIGHT;
 
@@ -101,14 +100,32 @@ int CP90::AddToPlayer( CBasePlayer *pPlayer )
 
 BOOL CP90::Deploy( )
 {
+		#ifndef CLIENT_DLL
+	m_pPlayer->WeapDispSet(2);
+	#endif
 		m_pPlayer->pev->fov = m_pPlayer->m_iFOV = 0;
 		m_fInZoom = 0;
 		bpb = false;
+
+		#ifdef CLIENT_DLL
+		hascleansed = false;
+		#endif
+
 	    return DefaultDeploy( "models/v_p90.mdl", "models/p_p90.mdl", P90_DRAW, "mp5"/*, NULL, 1 */);
 }
 
 void CP90::PrimaryAttack()
 {
+	#ifdef CLIENT_DLL
+	if (!hascleansed)
+	{
+		m_pPlayer->pev->fov = m_pPlayer->m_iFOV = 0;
+		m_fInZoom = 0;
+		bpb = false;
+		hascleansed = true;
+	}
+	#endif
+	
 	if (m_pPlayer->gatetime > gpGlobals->time)
 		return;
 
@@ -136,10 +153,15 @@ void CP90::PrimaryAttack()
 		m_flNextPrimaryAttack = 0.15;
 		return;
 	}
+	shotroll++;
+	if (shotroll > 7)
+		shotroll = 1;
 
     m_pPlayer->pev->effects = (int)(m_pPlayer->pev->effects) | EF_MUZZLEFLASH;
 	m_pPlayer->m_iWeaponVolume = NORMAL_GUN_VOLUME;
 	m_pPlayer->m_iWeaponFlash = NORMAL_GUN_FLASH;
+
+	//m_pPlayer->pev->effects |= EF_MUZZLEFLASH;
 
 	m_iClip--;
 
@@ -175,14 +197,18 @@ void CP90::PrimaryAttack()
 #endif
 
 	if (!bpb)
-	    PLAYBACK_EVENT_FULL( flags, m_pPlayer->edict(), m_usP90, 0.0, (float *)&g_vecZero, (float *)&g_vecZero, vecDir.x, vecDir.y, 0, 0, 0, 0 );
+	    PLAYBACK_EVENT_FULL( flags, m_pPlayer->edict(), m_usP90, 0.0, (float *)&g_vecZero, (float *)&g_vecZero, vecDir.x, vecDir.y, shotroll, vecSrc.y, vecSrc.z, 0 );
     else
-	    PLAYBACK_EVENT_FULL( flags, m_pPlayer->edict(), m_usP90l, 0.0, (float *)&g_vecZero, (float *)&g_vecZero, vecDir.x, vecDir.y, 0, 0, 0, 0 );
+	    PLAYBACK_EVENT_FULL( flags, m_pPlayer->edict(), m_usP90l, 0.0, (float *)&g_vecZero, (float *)&g_vecZero, vecDir.x, vecDir.y, shotroll, vecSrc.y, vecSrc.z, 0 );
 
-	m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 0.1;
+	m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 0.06;
 
 	if (bpb)
         countshot++;
+
+	if (!m_iClip && m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] <= 0)
+		// HEV suit - indicate out of ammo condition
+		m_pPlayer->SetSuitUpdate("!HEV_AMO0", FALSE, 0);
 
 	m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 0.25;
 	m_flLastFirstShot = UTIL_WeaponTimeBase() + 1.0;
@@ -208,19 +234,35 @@ void CP90::SecondaryAttack( void )
 	}
 
 	countshot = 0;
+	shotroll = 0;
 	m_flNextSecondaryAttack = UTIL_WeaponTimeBase() + 1.0;
+	m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 0.06;
 	m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + UTIL_SharedRandomFloat( m_pPlayer->random_seed, 10, 15 );
 }
 
 void CP90::Reload( void )
 {
+	#ifdef CLIENT_DLL
+	if (!hascleansed)
+	{
+		m_pPlayer->pev->fov = m_pPlayer->m_iFOV = 0;
+		m_fInZoom = 0;
+		bpb = false;
+		hascleansed = true;
+	}
+	#endif
+
 	if ( m_pPlayer->ammo_p90 <= 0 )
+		return;
+
+	if ( m_iClip == P90_MAX_CLIP)
 		return;
 
 	if (countshot > 0 && countshot < 3 && bpb)
 		m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 2.0;
 
     countshot = 0;
+	shotroll = 0;
 
 	m_flNextSecondaryAttack = UTIL_WeaponTimeBase() + 2.60;
 	m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 2.60;
@@ -247,13 +289,33 @@ void CP90::Holster( int skiplocal )
 	    SendWeaponAnim( P90_HOLSTER );
 	else
 	    SendWeaponAnim( P90_BEAM_HOLSTER );
+/*
+	if (!m_iClip && m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] <= 0)
+	{
 
-	m_pPlayer->pev->fov = m_pPlayer->m_iFOV = 0;
-	m_fInZoom = 0;
+	}*/
+
+		m_pPlayer->pev->fov = m_pPlayer->m_iFOV = 0;
+		m_fInZoom = 0;
+		bpb = false;
+		#ifdef CLIENT_DLL
+		hascleansed = false;
+		#endif
 }
 
 void CP90::WeaponIdle( void )
 {
+	#ifdef CLIENT_DLL
+	if (!hascleansed)
+	{
+		m_pPlayer->pev->fov = m_pPlayer->m_iFOV = 0;
+		m_fInZoom = 0;
+		bpb = false;
+		hascleansed = true;
+	}
+	#endif
+
+	shotroll=0;
 	ResetEmptySound( );
 
  	if (countshot > 0 && countshot < 3 && bpb)

@@ -23,6 +23,7 @@ char *sTauClassesCode[] =
 	"jackson",
 	"tealc",
 	"soldat",
+	"unas",
 };
 
 char *sGoaClassesCode[] = 
@@ -32,6 +33,7 @@ char *sGoaClassesCode[] =
 	"jaffa",
 	"prima",
 	"esclave",
+	"unas",
 };
 
 CSGTCMenuEquipPack::CSGTCMenuEquipPack( int iTrans, int iRemoveMe, int x, int y, int wide, int tall) : CMenuPanel(iTrans, iRemoveMe, x,y,wide,tall)
@@ -58,7 +60,14 @@ CSGTCMenuEquipPack::CSGTCMenuEquipPack( int iTrans, int iRemoveMe, int x, int y,
     Stat[0]->setParent( this );
 	Stat[0]->setBorder( new LineBorder( Color( 0,0,255, 0) ) );
 	Stat[0]->setBgColor( 0, 0, 50, 100);
-
+/*
+	for (int tyt=0; tyt < 3; tyt++)
+	{
+	m_pFullBorder[tyt] = new CTransparentPanel( 255, 21+tyt, 21+tyt, ScreenWidth - (21*2)-(tyt*2), ScreenHeight - 42-(tyt*2));
+    m_pFullBorder[tyt]->setParent( this );
+	m_pFullBorder[tyt]->setBorder( new LineBorder( Color(148, 214, 206, 0) ) );
+	}
+*/
 	Stat[4] = new TextPanel( "", ((21*2)+260)+21, 21*2, ScreenWidth-((21*2)+260)-(21*3), ScreenHeight - (42*2) - (21*3));
     Stat[4]->setParent( this );
 	Stat[4]->setBorder( new LineBorder( Color( 0,0,255, 0) ) );
@@ -71,10 +80,10 @@ CSGTCMenuEquipPack::CSGTCMenuEquipPack( int iTrans, int iRemoveMe, int x, int y,
 	{
 		switch (i)
 		{
-		case 0:  sprintf(szj, "#PACK 1");         break;
-		case 1:  sprintf(szj, "#PACK 2");         break;
-		case 2:  sprintf(szj, "#PACK 3");         break;
-		case 3:  sprintf(szj, "#PACK 4");         break;
+		case 0:  sprintf(szj, "#PACK1");         break;
+		case 1:  sprintf(szj, "#PACK2");         break;
+		case 2:  sprintf(szj, "#PACK3");         break;
+		case 3:  sprintf(szj, "#PACK4");         break;
 		}
 
 		packbutton[i] = new CommandButton( CHudTextMessage::BufferedLocaliseTextString( szj ), 21*2, 21*2 + ((29+8)*i), 260, 29);
@@ -101,6 +110,9 @@ void CSGTCMenuEquipPack::Initialize( void )
 
 void CSGTCMenuEquipPack::Update( void )
 {
+	if(gHUD.m_iIntermission)
+		return;
+
 	if (!showtext)
         Stat[4]->setText("");
 

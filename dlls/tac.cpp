@@ -63,19 +63,74 @@ void CTac :: Precache( void )
 	PRECACHE_SOUND("weapons/place.wav");
 	PRECACHE_SOUND("weapons/invis.wav");
 	m_usTac = PRECACHE_EVENT( 1, "events/tac.sc" );
-    m_spriteTexture = PRECACHE_MODEL( "sprites/lgtning.spr" );
-	m_iSpriteTexture = PRECACHE_MODEL( "sprites/shockwave.spr" );
+    m_spriteTexture = PRECACHE_MODEL( "sprites/gammawave.spr" );
+	m_iSpriteTexture = PRECACHE_MODEL( "sprites/gammawave.spr" );
 }
 
 void CTac :: Think( void  )
 {
+	pev->nextthink = gpGlobals->time + 0.1;
+
+	if (!pLatch)
+	{
+	TraceResult trk;
+	UTIL_TraceLine ( pev->origin, pev->origin + Vector(0,0,-24) * 300, ignore_monsters, ENT(pev), &trk );
+	if (pev->origin.z - trk.vecEndPos.z != 12)
+        pev->origin.z = trk.vecEndPos.z + 12;
+	CBaseEntity *pObjectj = CBaseEntity::Instance( trk.pHit );
+	if (pObjectj)
+		pLatch = pObjectj;
+	}
+	else
+	{
+		if (!hasoffset)
+		{
+			offset.x = pev->origin.x - pLatch->pev->origin.x;
+			offset.y = pev->origin.y - pLatch->pev->origin.y;
+			offset.z = pev->origin.z - pLatch->pev->origin.z;
+			hasoffset = true;
+		}
+
+		if (pev->movetype == MOVETYPE_FLY)
+		{
+		Vector ShouldBe;
+		ShouldBe.x = pLatch->pev->origin.x + offset.x;
+		ShouldBe.y = pLatch->pev->origin.y + offset.y;
+		ShouldBe.z = pLatch->pev->origin.z + offset.z;
+
+		pev->velocity = pLatch->pev->velocity;
+        pev->origin = ShouldBe;
+		}
+	}
+
 	if (pev->health < 1)
 	{
 		UTIL_Remove(this);
 		return;
 	}
+
+	if (vett > gpGlobals->time)
+		return;
+
     if (!isup)
 	{
+		int alltac=0,boglock=0,multis=0;
+		CBaseEntity *pEntityx=NULL;
+		while ((pEntityx = UTIL_FindEntityByClassname( pEntityx, "monster_tac" )) != NULL)
+		{
+			if (pEntityx != this)
+			{
+			alltac++;
+			if (Endo_distance3d(pEntityx->pev->origin, pev->origin) < Endo_intconstrain(50, 8000, tacdist.value))
+				multis++;
+			if (Endo_distance3d(pEntityx->pev->origin, pev->origin) < 10)
+				boglock++;
+			}
+		}
+
+		if (multis > 2 || boglock > 1)
+			UTIL_Remove(this);
+
 	   switch ((int)pev->health)
 	   {
 	   case 30:
@@ -96,7 +151,7 @@ void CTac :: Think( void  )
 	   //UTIL_SetSize( pev, Vector(-1.1,-1.1,0), Vector(1.1,1.1,1.1));
 	   EMIT_SOUND(ENT(pev), CHAN_VOICE, "weapons/tacact.wav", 1.0, ATTN_NORM);
        isup=true;
-	   pev->nextthink = gpGlobals->time + 1.0;
+	   vett = gpGlobals->time + 1.0;
 	   
 	   if ( pev->owner )
 		pevOwner = VARS( pev->owner );
@@ -107,7 +162,7 @@ void CTac :: Think( void  )
 	   return;
 	}
 	
-    pev->nextthink = gpGlobals->time + 0.3;
+    vett = gpGlobals->time + 0.3;
 
 	 bool willfire, gotgood;
      
@@ -236,6 +291,11 @@ void CTac :: Think( void  )
 	break;
 	case 1:
 	   RadiusDamage( tr.vecEndPos, pev, pevOwner, 1, CLASS_NONE, DMG_PARALYZE );
+	   if ((CBasePlayer *)CBaseEntity::Instance(tr.pHit) && ((CBasePlayer *)CBaseEntity::Instance(tr.pHit))->IsPlayer())
+	   {
+		   ((CBasePlayer *)CBaseEntity::Instance(tr.pHit))->Ralenti = true;
+		   ((CBasePlayer *)CBaseEntity::Instance(tr.pHit))->RalentiTime = gpGlobals->time - 3.0; 
+	   }
 
 	   MESSAGE_BEGIN( MSG_PAS, SVC_TEMPENTITY, tr.vecEndPos );
 	   WRITE_BYTE( TE_BEAMCYLINDER );
@@ -341,9 +401,9 @@ void CTac :: Think( void  )
 #endif
 	
 	if (type!=2)
-       pev->nextthink = gpGlobals->time + 1.0;
+       vett = gpGlobals->time + 1.0;
 	else
-       pev->nextthink = gpGlobals->time + 2.5;
+       vett = gpGlobals->time + 2.5;
 
 	}
 	
@@ -439,7 +499,7 @@ void CTacgun::Spawn( )
 
 	FallInit();// get ready to fall down
 
-	m_iDefaultAmmo = 1;
+	m_iDefaultAmmo = 3;
 
 #ifdef CLIENT_DLL
 	if ( !bIsMultiplayer() )
@@ -463,7 +523,7 @@ int CTacgun::GetItemInfo(ItemInfo *p)
 {
 	p->pszName = STRING(pev->classname);
 	p->pszAmmo1 = "Tacgun";
-	p->iMaxAmmo1 = TACGUN_MAX_CARRY;
+	p->iMaxAmmo1 = 3;
 	p->pszAmmo2 = NULL;
 	p->iMaxAmmo2 = -1;
 	p->iMaxClip = WEAPON_NOCLIP;
@@ -478,6 +538,9 @@ int CTacgun::GetItemInfo(ItemInfo *p)
 
 BOOL CTacgun::Deploy( )
 {
+		#ifndef CLIENT_DLL
+	m_pPlayer->WeapDispSet(2);
+	#endif
 	//pev->body = 0;
 	m_pPlayer->hudmodereset = gpGlobals->time + 0.4;
 	m_pPlayer->hudmoder = 1;
@@ -508,6 +571,9 @@ void CTacgun::Holster( int skiplocal /* = 0 */ )
 void CTacgun::PrimaryAttack( void )
 {
 	if (m_pPlayer->gatetime > gpGlobals->time)
+		return;
+
+	if (m_pPlayer->pev->button & IN_JUMP)
 		return;
 
 	if (m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] <= 0)
@@ -552,8 +618,12 @@ void CTacgun::PrimaryAttack( void )
 				if (Endo_distance3d(pEntityx->pev->origin, pEnt->pev->origin) < 10)
 				   boglock++;
 			}
+			TraceResult trk;
+	        UTIL_TraceLine ( pEnt->pev->origin, pEnt->pev->origin + Vector(0,0,-24) * 300, ignore_monsters, ENT(pEnt->pev), &trk );
+	        int floordistance = pEnt->pev->origin.z - trk.vecEndPos.z;
+			//CBaseEntity *pObjectj = CBaseEntity::Instance( trk.pHit );
 
-			if ((pEnt->pev->origin.z + 2 > m_pPlayer->pev->origin.z) || (multis > 2) || boglock > 1 || alltac > 10 || pEntity->IsAlive())
+			if ((pEnt->pev->origin.z + 2 > m_pPlayer->pev->origin.z) || (multis > 2) || boglock > 1 || alltac > 10 || floordistance != 12 || pEntity->IsAlive() )
 			{
 				UTIL_Remove( pEnt );
 			    if (multis > 2)

@@ -51,6 +51,25 @@ extern cvar_t	wpnC25;
 extern cvar_t	wpnC26;
 extern cvar_t	wpnC27;
 
+extern cvar_t   max_oniell;
+extern cvar_t   max_carter;
+extern cvar_t   max_jackson;
+extern cvar_t   max_tealc;
+extern cvar_t   max_commander;
+
+extern cvar_t   max_syslord;
+extern cvar_t   max_anubis;
+extern cvar_t   max_jaffa;
+extern cvar_t   max_serpent;
+extern cvar_t   max_horus;
+
+extern cvar_t   talentson;
+extern cvar_t   oldzat;
+extern cvar_t   allowmodevote;
+extern cvar_t   camptime;
+extern cvar_t   camperdist;
+extern cvar_t   tourny;
+extern cvar_t   truezat;
 extern cvar_t   fadetoblack;
 extern cvar_t	superguns;
 extern cvar_t	killpoints;

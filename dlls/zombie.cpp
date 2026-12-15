@@ -313,12 +313,12 @@ void CZombie :: Precache()
 {
 	int i;
 
-	PRECACHE_MODEL("models/player/oneill/oneill.mdl" );
-	PRECACHE_MODEL("models/player/carter/carter.mdl" );
-	PRECACHE_MODEL("models/player/jackson/jackson.mdl" );
-	PRECACHE_MODEL("models/player/commander/commander.mdl");
-	PRECACHE_SOUND ("weapons/zar.wav");
-    m_spriteTexture = PRECACHE_MODEL( "sprites/lgtning.spr" );
+	//PRECACHE_MODEL("models/player/oneill/oneill.mdl" );
+	//PRECACHE_MODEL("models/player/carter/carter.mdl" );
+	//PRECACHE_MODEL("models/player/jackson/jackson.mdl" );
+	//PRECACHE_MODEL("models/player/commander/commander.mdl");
+	//PRECACHE_SOUND ("weapons/zar.wav");
+    //m_spriteTexture = PRECACHE_MODEL( "sprites/lgtning.spr" );
 
 	for ( i = 0; i < ARRAYSIZE( pAttackHitSounds ); i++ )
 		PRECACHE_SOUND((char *)pAttackHitSounds[i]);

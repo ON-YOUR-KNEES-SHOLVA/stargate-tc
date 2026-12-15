@@ -13,6 +13,7 @@
 
 #ifndef CLIENT_DLL
 extern int Endo_distance3d(Vector first, Vector second);
+extern float Endo_takefromlarger(int first, int second);
 #endif
 
 #define	HANDGRENADE_PRIMARY_VOLUME		450
@@ -72,6 +73,9 @@ return 1;
 
 BOOL CNerveGrenade::Deploy( )
 {
+		#ifndef CLIENT_DLL
+	m_pPlayer->WeapDispSet(2);
+	#endif
 //m_flReleaseThrow = -1;
 m_flReleaseThrow = 0;
 m_flStartThrow = 0;
@@ -163,7 +167,7 @@ m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType]--;
 
 UTIL_MakeVectors( angThrow );
 
-Vector vecSrc = m_pPlayer->pev->origin + m_pPlayer->pev->view_ofs + gpGlobals->v_forward * 20;
+Vector vecSrc = m_pPlayer->pev->origin + m_pPlayer->pev->view_ofs + gpGlobals->v_forward * 16;
 
 Vector vecThrow = gpGlobals->v_forward * flVel + m_pPlayer->pev->velocity;
 
@@ -298,9 +302,9 @@ if (current < span)
 		CBasePlayer *pOther = NULL;
 		while ((pEntityxbb = UTIL_FindEntityByClassname( pEntityxbb, "player" )) != NULL)
 		{
-			if (Endo_distance3d(pEntityxbb->pev->origin, pev->origin) < current)
+			if (Endo_distance3d(pEntityxbb->pev->origin, pev->origin) < current && (Endo_takefromlarger(pEntityxbb->pev->origin.z, pev->origin.z) < current))
 			{
-				if (pevOwner->team != pEntityxbb->pev->team)
+				if (pevOwner->team != pEntityxbb->pev->team && pEntityxbb->pev->team > 0)
 				{
                 pOther = (CBasePlayer*)pEntityxbb;
 				if ( (pOther->coughtime < gpGlobals->time) && pOther->IsAlive() )

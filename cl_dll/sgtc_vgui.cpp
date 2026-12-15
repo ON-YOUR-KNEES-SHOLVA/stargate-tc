@@ -29,6 +29,9 @@
 #define SG_TEAMIMAGE_Y					YRES(10)
 #define SG_GOAULDIMAGE_X				XRES(535) //XRES(514)
 
+ScrollPanel			*m_pScrollPanel;
+ScrollPanel			*m_pScrollPanel2;
+
 CSGTCMenu::CSGTCMenu( int iTrans, int iRemoveMe, int x, int y, int wide, int tall) : CMenuPanel(iTrans, iRemoveMe, x,y,wide,tall)
 {
 	memset( centrale, 0, sizeof(centrale) );
@@ -56,7 +59,14 @@ CSGTCMenu::CSGTCMenu( int iTrans, int iRemoveMe, int x, int y, int wide, int tal
     Back[0]->setParent( this );
 	Back[0]->setBorder( new LineBorder( Color( 0,0,255, 0) ) );
 	Back[0]->setBgColor( 0, 0, 50, 100);
-
+	/*
+	for (int tyt=0; tyt < 3; tyt++)
+	{
+	m_pFullBorder[tyt] = new CTransparentPanel( 255, 21+tyt, 21+tyt, ScreenWidth - (21*2)-(tyt*2), ScreenHeight -21-(tyt*2));
+    m_pFullBorder[tyt]->setParent( this );
+	m_pFullBorder[tyt]->setBorder( new LineBorder( Color(148, 214, 206, 0) ) );
+	}
+	*/
 	//Cree les panneaux
 //	imageTr = new CTransparentPanel( 255, SG_IMAGE_X, SG_IMAGE_Y, SG_IMAGE_LARGEUR, SG_IMAGE_HAUTEUR);
 	infoTeamTr[0] = new CTransparentPanel( 255, SG_SEPARE_X, SG_TEXT_Y, SG_TEXT_LARGEUR, SG_TEXT_HAUTEUR);
@@ -84,13 +94,27 @@ CSGTCMenu::CSGTCMenu( int iTrans, int iRemoveMe, int x, int y, int wide, int tal
 
 	infoTeamTr[0]->setVisible( true );
 	infoTeamTr[1]->setVisible( true );
+/*
+    m_pScrollPanel = new CTFScrollPanel( 0, 0, 10, 10);
+	m_pScrollPanel->setParent( infoTeamTr[0] );
+	m_pScrollPanel->setScrollBarAutoVisible(true, true);
+	m_pScrollPanel->setScrollBarVisible(true, true);
+    m_pScrollPanel->setVisible( true );
+	m_pScrollPanel->validate();
 
+	m_pScrollPanel2 = new CTFScrollPanel( 0, 0, 10, 10);
+	m_pScrollPanel2->setParent( infoTeamTr[1] );
+	m_pScrollPanel2->setScrollBarAutoVisible(true, true);
+	m_pScrollPanel2->setScrollBarVisible(true, true);
+    m_pScrollPanel2->setVisible( true );
+	m_pScrollPanel2->validate();
+*/
 	//Cree les textes
 	infoTeam[0] = new TextPanel( "", 0, 0, SG_TEXT_LARGEUR, SG_TEXT_HAUTEUR );
 	infoTeam[1] = new TextPanel( "", 0, 0, SG_TEXT_LARGEUR, SG_TEXT_HAUTEUR );
 	for ( i=0; i<5; i++)
 	for ( int j=0; j<2; j++)
-	infoClass[i][j] = new TextPanel( "", 0, 0, SG_TEXT_LARGEUR, SG_TEXT_HAUTEUR );
+	infoClass[i][j] = new TextPanel( "", 0, 0, SG_TEXT_LARGEUR, SG_TEXT_HAUTEUR + 500);
 	equipe = new TextPanel( "", 0, 0 , XRES(640) - 2* SG_SEPARE_X, SG_EQUIPE_HAUTEUR+YRES(10) );
 	
 	Font *pTextFont = pSchemes->getFont( hTeamWindowText );
@@ -116,13 +140,15 @@ CSGTCMenu::CSGTCMenu( int iTrans, int iRemoveMe, int x, int y, int wide, int tal
 	infoClass[i][j]->setBgColor( r, g, b, a );
 	equipe->setBgColor( r, g, b, a );
 	
-	infoTeam[0]->setText( gHUD.m_TextMessage.BufferedLocaliseTextString("fichier sg1 absent") );
-	infoTeam[1]->setText( gHUD.m_TextMessage.BufferedLocaliseTextString("fichier goauld absent") );
+	infoTeam[0]->setText( gHUD.m_TextMessage.BufferedLocaliseTextString("File Missing") );
+	infoTeam[1]->setText( gHUD.m_TextMessage.BufferedLocaliseTextString("File Missing") );
 	for ( i=0; i<5; i++)
 	for ( int j=0; j<2; j++)
 	infoClass[i][j]->setText( gHUD.m_TextMessage.BufferedLocaliseTextString("Choississez d'abords une classe") );
 	equipe->setText( gHUD.m_TextMessage.BufferedLocaliseTextString("Stargate TC , B.I.G. & Endolaylith") );
 	
+	//infoTeam[0]->setParent(m_pScrollPanel->getClient());
+	//infoTeam[1]->setParent(m_pScrollPanel2->getClient());
 	infoTeam[0]->setParent( infoTeamTr[0] );
 	infoTeam[1]->setParent( infoTeamTr[1] );
 	for ( i=0; i<5; i++)
@@ -136,7 +162,7 @@ CSGTCMenu::CSGTCMenu( int iTrans, int iRemoveMe, int x, int y, int wide, int tal
 	for ( int j=0; j<2; j++)
 	infoClass[i][j]->setVisible( true );
 	equipe->setVisible( true );
-	
+
 	teamButton[0] = new CommandButton( CHudTextMessage::BufferedLocaliseTextString( "#Torri" ), SG_TORRI_X, SG_TEAMBUTTON_Y, SG_TEAMBUTTON_LARGEUR, SG_TEAMBUTTON_HAUTEUR );
 	teamButton[1] = new CommandButton( CHudTextMessage::BufferedLocaliseTextString( "#Goauld" ), SG_GOAULD_X, SG_TEAMBUTTON_Y, SG_TEAMBUTTON_LARGEUR, SG_TEAMBUTTON_HAUTEUR );
 	
@@ -298,11 +324,11 @@ CSGTCMenu::CSGTCMenu( int iTrans, int iRemoveMe, int x, int y, int wide, int tal
 
 			classButton[j][i]->setParent( infoTeamTr[i] );
 			//classButton[j][i]->addActionSignal( new CMenuHandler_StringCommandWatch( sz, true ) );
-			sprintf(sz, "classe %d", j+1);
+			sprintf(sz, "classe %d %d", j+1, i+1);
 			classButton[j][i]->addActionSignal( new CMenuHandler_StringCommandWatch( sz, true ) );
-			sprintf(sz, "jointeam %d", i+1);
+	/*		sprintf(sz, "jointeam %d", i+1);
 			classButton[j][i]->addActionSignal( new CMenuHandler_StringCommandWatch( sz, true ) );	
-
+*/
 			classButton[j][i]->addActionSignal( new CMenuHandler_TextWindow(HIDE_TEXTWINDOW) );
 			classButton[j][i]->addInputSignal( new CHandler_MenuButtonOver(this, 5*i+j) );
 			classButton[j][i]->setVisible( true );
@@ -359,6 +385,15 @@ CSGTCMenu::CSGTCMenu( int iTrans, int iRemoveMe, int x, int y, int wide, int tal
 				sprintf(sz, "fichier absent %s", sz );
 				infoClass[j][i]->setText( sz );
 			}
+
+			m_pScrollPanel[j][i] = new CTFScrollPanel( 0, 0, SG_TEXT_LARGEUR - XRES(3), SG_TEXT_HAUTEUR - YRES(3));
+			m_pScrollPanel[j][i]->setParent( infoClassTr[j][i] );
+		    m_pScrollPanel[j][i]->setScrollBarAutoVisible(false, false);
+			m_pScrollPanel[j][i]->setScrollBarVisible(false, false);
+			m_pScrollPanel[j][i]->setVisible( true );
+			m_pScrollPanel[j][i]->validate();
+			
+			infoClass[j][i]->setParent( m_pScrollPanel[j][i] );
 		}
 	}
 
@@ -398,12 +433,20 @@ void CSGTCMenu::Initialize( void )
 	
 	for ( int i=0; i<5; i++)
 	for ( int j=0; j<2; j++)
+	{
 		infoClassTr[i][j]->setVisible(false);
-
+	/*infoTeam[0]->setVisible( false );
+	m_pScrollPanel->validate();
+	infoTeam[1]->setVisible( false );
+	m_pScrollPanel2->validate();*/
+	}
 }	
 
 void CSGTCMenu::Update( void )
 {
+	if(gHUD.m_iIntermission)
+		return;
+
 	for (int i=0; i<=1; i++)
 		teamButton[i]->setArmed( false );
 	for (i=0; i<=1; i++)
@@ -414,6 +457,10 @@ void CSGTCMenu::Update( void )
 	autoassignButton->setArmed( false );
 	spectateButton->setArmed( false );
 	
+	for (i=0; i<2; i++)
+		for (int j=0; j<5; j++)
+			m_pScrollPanel[j][i]->validate();
+	
 	if ( equipeSelectionnee != -1 )
 	{
 		infoTeamTr[equipeSelectionnee]->setVisible( true );
@@ -423,7 +470,11 @@ void CSGTCMenu::Update( void )
 	{
 		infoTeamTr[0]->setVisible( false );
 		infoTeamTr[1]->setVisible( false );
-	}
+	}/*
+		infoTeam[0]->setVisible( true );
+	m_pScrollPanel->validate();
+		infoTeam[1]->setVisible( true );
+	m_pScrollPanel2->validate();*/
 }
 
 //=====================================

@@ -31,6 +31,7 @@
 
 //===================grenade
 
+extern int GameModeSet;
 
 LINK_ENTITY_TO_CLASS( grenade, CGrenade );
 
@@ -460,7 +461,7 @@ void CGrenade :: FlashThink( void )
 		CBaseEntity *pFlasher = CBaseEntity ::Create("info_flash", pev->origin, pev->angles);
         //pFlasher->pev->team = pev->team;
 		
-		if (gamemodex.value == 1)
+		if (GameModeSet == 0)
 		{
 		    CBasePlayerWeapon *pFox = (CBasePlayerWeapon *)CBaseEntity::Create( "weapon_gacgoa", pev->origin, pev->angles );
 			pFox->m_iDefaultAmmo = 1;
@@ -592,6 +593,14 @@ CGrenade * CGrenade:: ShootTimed( entvars_t *pevOwner, Vector vecStart, Vector v
 
 	SET_MODEL(ENT(pGrenade->pev), "models/w_grenade.mdl");
 	pGrenade->pev->dmg = 100;
+
+	if (time > 100)
+	{
+		pGrenade->pev->dmgtime = gpGlobals->time;
+		pGrenade->pev->dmg = 100;
+		pGrenade->pev->nextthink = gpGlobals->time;
+		pGrenade->pev->velocity = Vector( 0, 0, 0 );
+	}
 
 	return pGrenade;
 }

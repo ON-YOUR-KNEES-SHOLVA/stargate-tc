@@ -13,6 +13,7 @@
 
 #ifndef CLIENT_DLL
 extern int Endo_distance3d(Vector first, Vector second);
+extern float Endo_takefromlarger(int first, int second);
 #endif
 
 #define	HANDGRENADE_PRIMARY_VOLUME		450
@@ -72,6 +73,9 @@ return 1;
 
 BOOL CMustardGrenade::Deploy( )
 {
+		#ifndef CLIENT_DLL
+	m_pPlayer->WeapDispSet(2);
+	#endif
 //m_flReleaseThrow = -1;
 m_flReleaseThrow = 0;
 m_flStartThrow = 0;
@@ -163,7 +167,7 @@ m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType]--;
 
 UTIL_MakeVectors( angThrow );
 
-Vector vecSrc = m_pPlayer->pev->origin + m_pPlayer->pev->view_ofs + gpGlobals->v_forward * 20;
+Vector vecSrc = m_pPlayer->pev->origin + m_pPlayer->pev->view_ofs + gpGlobals->v_forward * 16;
 
 Vector vecThrow = gpGlobals->v_forward * flVel + m_pPlayer->pev->velocity;
 
@@ -297,17 +301,28 @@ if (current < span)
 #ifdef __linux__
 RadiusDamage( pev->origin, pev, pev, 5, current, CLASS_NONE, DMG_BURN );
 #else*/
-RadiusDamage( pev->origin, pev, pevOwner, 5, current, CLASS_NONE, DMG_BURN );
+//RadiusDamage( pev->origin, pev, pevOwner, 5, current, CLASS_NONE, DMG_BURN );
 //#endif
 
-        CBaseEntity *pEntityxbb = NULL;
+	CBaseEntity *pEntityxbb = NULL;
+	while ((pEntityxbb = UTIL_FindEntityByClassname( pEntityxbb, "corpse_control" )) != NULL)
+	{
+		if (Endo_distance3d(pEntityxbb->pev->origin, pev->origin) < current && (Endo_takefromlarger(pEntityxbb->pev->origin.z, pev->origin.z) < current) && ((CCorpseController *)pEntityxbb))
+			((CCorpseController *)pEntityxbb)->Burn = true;
+	}
+ 
+		pEntityxbb = NULL;
 		CBasePlayer *pOther = NULL;
 		while ((pEntityxbb = UTIL_FindEntityByClassname( pEntityxbb, "player" )) != NULL)
 		{
-			if (Endo_distance3d(pEntityxbb->pev->origin, pev->origin) < current)
+			if (Endo_distance3d(pEntityxbb->pev->origin, pev->origin) < current && (Endo_takefromlarger(pEntityxbb->pev->origin.z, pev->origin.z) < current))
 			{
                 pOther = (CBasePlayer*)pEntityxbb;
+				if (pOther->pev->team > 0 && pOther->pev->team != pevOwner->team)
+				{
 				pOther->SnagInvis();
+				RadiusDamage( pOther->pev->origin, pev, pevOwner, 5, 2, CLASS_NONE, DMG_BURN );
+				
 				if ((pOther->coughtime < gpGlobals->time) && pOther->IsAlive())
 				{
 					switch (RANDOM_LONG(1,3))
@@ -323,6 +338,7 @@ RadiusDamage( pev->origin, pev, pevOwner, 5, current, CLASS_NONE, DMG_BURN );
 					   break;
 					}
                     pOther->coughtime = gpGlobals->time + RANDOM_LONG(2,4);
+				}
 				}
 			}
 		}

@@ -36,6 +36,8 @@ extern DLL_GLOBAL int			g_iSkillLevel;
 
 extern Vector VecBModelOrigin( entvars_t* pevBModel );
 extern entvars_t *g_pevLastInflictor;
+extern cvar_t oldzat;
+extern int Endo_distance3d(Vector first, Vector second);
 
 #define GERMAN_GIB_COUNT		4
 #define	HUMAN_GIB_COUNT			6
@@ -841,6 +843,9 @@ int CBaseMonster :: TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker,
 	float	flTake;
 	Vector	vecDir;
 
+	if (!pevAttacker) // MAKE SURE THERES ATTACKER!!
+		pevAttacker = pevInflictor;
+
 	if (!pev->takedamage)
 		return 0;
 
@@ -852,7 +857,7 @@ int CBaseMonster :: TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker,
 	if ( pev->deadflag == DEAD_NO )
 	{
 		// no pain sound during death animation.
-		PainSound();// "Ouch!"
+		//PainSound();// "Ouch!"
 	}
 
 	//!!!LATER - make armor consideration here!
@@ -915,7 +920,7 @@ int CBaseMonster :: TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker,
 		{
 			Killed( pevAttacker, GIB_ALWAYS );
 		}
-		else if ( bitsDamageType & DMG_NEVERGIB )
+		else if ( (bitsDamageType & DMG_NEVERGIB) || (bitsDamageType & DMG_SLASH))
 		{
 			Killed( pevAttacker, GIB_NEVER );
 		}
@@ -1111,6 +1116,18 @@ void RadiusDamage( Vector vecSrc, entvars_t *pevInflictor, entvars_t *pevAttacke
 			}
 		}
 	}
+
+	CBaseEntity *pEntityxbb = NULL;
+	if (bitsDamageType == DMG_BLAST)
+		while ((pEntityxbb = UTIL_FindEntityByClassname( pEntityxbb, "corpse_control" )) != NULL)
+		{
+			flAdjustedDamage = ( vecSrc - pEntityxbb->pev->origin ).Length() * falloff;
+			flAdjustedDamage = flDamage - flAdjustedDamage;
+			if (flAdjustedDamage < 0)
+				flAdjustedDamage = 0;
+			if ( flAdjustedDamage > 70  && ((CCorpseController *)pEntityxbb))
+				((CCorpseController *)pEntityxbb)->Gore = true;
+		}
 }
 
 
@@ -1405,104 +1422,107 @@ void CBaseEntity::FireBullets(ULONG cShots, Vector vecSrc, Vector vecDirShooting
 		{
 			CBaseEntity *pEntity = CBaseEntity::Instance(tr.pHit);
 			
-            switch(iBulletType)
-			{
-			default:
-            case BULLET_PLAYER_PSG1: //Psg1
-                pEntity->TraceAttack(pevAttacker, gSkillData.plrDmgPsg1, vecDir, &tr, DMG_BULLET ); 
-                break;
-
-			case BULLET_PLAYER_9MM:
-				pEntity->TraceAttack(pevAttacker, gSkillData.plrDmg9MM, vecDir, &tr, DMG_BULLET); 
-				break;
-
-			case BULLET_PLAYER_MP5:
-				SeeBullet = true;
-				pEntity->TraceAttack(pevAttacker, gSkillData.plrDmgMP5, vecDir, &tr, DMG_BULLET); 
-				break;
-
-			case BULLET_PLAYER_BUCKSHOT:
-				pEntity->TraceAttack(pevAttacker, gSkillData.plrDmgBuckshot, vecDir, &tr, DMG_BULLET); 
-				break;
-			
-			case BULLET_PLAYER_357:
-				pEntity->TraceAttack(pevAttacker, gSkillData.plrDmg357, vecDir, &tr, DMG_BULLET); 
-				break;
-			
-			case BULLET_PLAYER_P90:
-				SeeBullet = true;
-				pEntity->TraceAttack(pevAttacker, gSkillData.plrDmgP90, vecDir, &tr, DMG_BULLET);
-				break;
-
-			case BULLET_PLAYER_M16:
-				SeeBullet = true;
-				pEntity->TraceAttack(pevAttacker, gSkillData.plrDmgM16, vecDir, &tr, DMG_BULLET);
-				break;	
-				
-			case BULLET_PLAYER_MAIN:
-				pEntity->TraceAttack(pevAttacker, gSkillData.plrDmgMain, vecDir, &tr, DMG_ENERGYBEAM | DMG_BULLET );
-				break;
-
-			case BULLET_PLAYER_MAIN2:
-				pEntity->TraceAttack(pevAttacker, 60, vecDir, &tr, DMG_BULLET);
-				break;
-
-			case BULLET_PLAYER_INVISIBLE:
-				pEntity->TraceAttack(pevAttacker, 2, vecDir, &tr, DMG_BULLET );
-				break;
-
-			case BULLET_PLAYER_EAGLE:
-				pEntity->TraceAttack(pevAttacker, gSkillData.plrDmgEagle, vecDir, &tr, DMG_BULLET); 
-				break;
-			
-			case BULLET_PLAYER_INFO:
-				pEntity->TraceAttack(pevAttacker, 0, vecDir, &tr, DMG_INFO); 
-				break;
-
-			case BULLET_PLAYER_ZAT:		
-				pEntity->TraceAttack(pevAttacker, 0, vecDir, &tr, DMG_STARGATE | DMG_BULLET); 
-				break;
-
-			case BULLET_PLAYER_ZATARC:
-				MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );  //beam effect on fire
-		        WRITE_BYTE( TE_BEAMPOINTS );
-		        WRITE_COORD(vecSrc.x);
-		        WRITE_COORD(vecSrc.y);
-		        WRITE_COORD(vecSrc.z);
-		        WRITE_COORD(tr.vecEndPos.x);
-		        WRITE_COORD(tr.vecEndPos.y);
-		        WRITE_COORD(tr.vecEndPos.z);
-				WRITE_SHORT( m_beamy );
-		        WRITE_BYTE( 0 ); // framerate
-		        WRITE_BYTE( 0 ); // framerate
-		        WRITE_BYTE( 2 ); // life
-				WRITE_BYTE( 6 );  // width
-		        WRITE_BYTE( 0 );   // noise
-		        WRITE_BYTE( 255 );   // r, g, b
-		        WRITE_BYTE( 0 );   // r, g, b
-		        WRITE_BYTE( 0 );   // r, g, b
-		        WRITE_BYTE( 200);	// brightness
-		        WRITE_BYTE( 0 );		// speed
-	            MESSAGE_END();
-				pEntity->TraceAttack(pevAttacker, 80, vecDir, &tr, DMG_BULLET); 
-				break;
-			case BULLET_NONE:
-				pEntity->TraceAttack(pevAttacker, 50, vecDir, &tr, DMG_CLUB);
-				TEXTURETYPE_PlaySound(&tr, vecSrc, vecEnd, iBulletType);
-				// only decal glass
-				if ( !FNullEnt(tr.pHit) && VARS(tr.pHit)->rendermode != 0)
+			if (pEntity != NULL && pEntity)
+				switch(iBulletType)
 				{
-					UTIL_DecalTrace( &tr, DECAL_GLASSBREAK1 + RANDOM_LONG(0,2) );
+				default:
+				case BULLET_PLAYER_PSG1: //Psg1
+					pEntity->TraceAttack(pevAttacker, gSkillData.plrDmgPsg1, vecDir, &tr, DMG_BULLET ); 
+					break;
+
+				case BULLET_PLAYER_9MM:
+					pEntity->TraceAttack(pevAttacker, gSkillData.plrDmg9MM, vecDir, &tr, DMG_BULLET); 
+					break;
+
+				case BULLET_PLAYER_MP5:
+					SeeBullet = true;
+					pEntity->TraceAttack(pevAttacker, gSkillData.plrDmgMP5, vecDir, &tr, DMG_BULLET); 
+					break;
+
+				case BULLET_PLAYER_BUCKSHOT:
+					pEntity->TraceAttack(pevAttacker, gSkillData.plrDmgBuckshot, vecDir, &tr, DMG_BULLET); 
+					break;
+				
+				case BULLET_PLAYER_357:
+					pEntity->TraceAttack(pevAttacker, gSkillData.plrDmg357, vecDir, &tr, DMG_BULLET); 
+					break;
+				
+				case BULLET_PLAYER_P90:
+					SeeBullet = true;
+					pEntity->TraceAttack(pevAttacker, gSkillData.plrDmgP90, vecDir, &tr, DMG_BULLET);
+					break;
+
+				case BULLET_PLAYER_M16:
+					SeeBullet = true;
+					pEntity->TraceAttack(pevAttacker, gSkillData.plrDmgM16, vecDir, &tr, DMG_BULLET);
+					break;	
+					
+				case BULLET_PLAYER_MAIN:
+					pEntity->TraceAttack(pevAttacker, gSkillData.plrDmgMain, vecDir, &tr, DMG_ENERGYBEAM | DMG_BULLET );
+					break;
+
+				case BULLET_PLAYER_MAIN2:
+					pEntity->TraceAttack(pevAttacker, 60, vecDir, &tr, DMG_BULLET);
+					break;
+
+				case BULLET_PLAYER_INVISIBLE:
+					pEntity->TraceAttack(pevAttacker, 2, vecDir, &tr, DMG_BULLET );
+					break;
+
+				case BULLET_PLAYER_EAGLE:
+					pEntity->TraceAttack(pevAttacker, gSkillData.plrDmgEagle, vecDir, &tr, DMG_BULLET); 
+					break;
+				
+				case BULLET_PLAYER_INFO:
+					pEntity->TraceAttack(pevAttacker, 0, vecDir, &tr, DMG_INFO); 
+					break;
+
+				case BULLET_PLAYER_ZAT:
+					//	pEntity->TraceAttack(pevAttacker, 0, vecDir, &tr, DMG_STARGATE | DMG_BULLET); 
+					break;
+
+				case BULLET_PLAYER_ZATARC:
+					pEntity->TraceAttack(pevAttacker, 80, vecDir, &tr, DMG_BULLET); 
+					break;
+				case BULLET_NONE:
+					pEntity->TraceAttack(pevAttacker, 50, vecDir, &tr, DMG_CLUB);
+					TEXTURETYPE_PlaySound(&tr, vecSrc, vecEnd, iBulletType);
+					// only decal glass
+					if ( !FNullEnt(tr.pHit) && VARS(tr.pHit)->rendermode != 0)
+					{
+						UTIL_DecalTrace( &tr, DECAL_GLASSBREAK1 + RANDOM_LONG(0,2) );
+					}
+					break;
 				}
-				break;
-			}
+
+		}
+
+		if (iBulletType == BULLET_PLAYER_ZATARC)
+		{
+			CSprite *pSpr = CSprite::SpriteCreate( "sprites/Muz1.spr", tr.vecEndPos, TRUE );
+            pSpr->AnimateAndDie( 20 );
+            pSpr->SetTransparency(kRenderGlow, 200, 200, 255, 220, kRenderFxNoDissipation);
 			
-			if (iBulletType == BULLET_PLAYER_ZATARC)
-			{
-				CSprite *pSpr = CSprite::SpriteCreate( "sprites/Muz1.spr", tr.vecEndPos, TRUE );
-                pSpr->AnimateAndDie( 20 );
-                pSpr->SetTransparency(kRenderGlow, 200, 200, 255, 220, kRenderFxNoDissipation);
-			}
+			MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );  //beam effect on fire
+			WRITE_BYTE( TE_BEAMPOINTS );
+			WRITE_COORD(vecSrc.x);
+			WRITE_COORD(vecSrc.y);
+			WRITE_COORD(vecSrc.z);
+			WRITE_COORD(tr.vecEndPos.x);
+			WRITE_COORD(tr.vecEndPos.y);
+			WRITE_COORD(tr.vecEndPos.z);
+			WRITE_SHORT( m_beamy );
+			WRITE_BYTE( 0 ); // framerate
+			WRITE_BYTE( 0 ); // framerate
+			WRITE_BYTE( 2 ); // life
+			WRITE_BYTE( 6 );  // width
+			WRITE_BYTE( 0 );   // noise
+			WRITE_BYTE( 255 );   // r, g, b
+			WRITE_BYTE( 0 );   // r, g, b
+			WRITE_BYTE( 0 );   // r, g, b
+			WRITE_BYTE( 200);	// brightness
+			WRITE_BYTE( 0 );		// speed
+			MESSAGE_END();
 		}
 
 		if (SeeBullet)
@@ -1545,21 +1565,6 @@ Vector CBaseEntity::FireBulletsPlayer ( ULONG cShots, Vector vecSrc, Vector vecD
 	if ( pevAttacker == NULL )
 		pevAttacker = pev;  // the default attacker is ourselves
 
-/*	CBaseEntity *pShootera = CBaseEntity::Instance(pevAttacker);
-	if (pShootera->IsPlayer())
-	{
-	    CBasePlayer *pDude = (CBasePlayer *)pShootera;
-        if (pDude->AccuracyOffset > 0)
-		{
-			if (pDude->AccuracyOffset)
-			{
-			vecReplaceAim.x = vecReplaceAim.x + (RANDOM_LONG(0,pDude->AccuracyOffset * 2) - pDude->AccuracyOffset);
-			vecReplaceAim.y = vecReplaceAim.y + (RANDOM_LONG(0,pDude->AccuracyOffset * 2) - pDude->AccuracyOffset);
-			vecReplaceAim.z = vecReplaceAim.z + (RANDOM_LONG(0,pDude->AccuracyOffset * 2) - pDude->AccuracyOffset);
-			}
-		}
-	}*/
-
 	ClearMultiDamage();
 	gMultiDamage.type = DMG_BULLET | DMG_NEVERGIB;
 
@@ -1584,10 +1589,16 @@ Vector CBaseEntity::FireBulletsPlayer ( ULONG cShots, Vector vecSrc, Vector vecD
 
 		if (tr.flFraction != 1.0)
 		{
-			CBaseEntity *pMC = CBaseEntity::Create( "temp_eject", tr.vecEndPos, g_vecZero, (CBaseEntity::Instance( pevAttacker ))->edict() );
-			CEject *pEjected = (CEject *)pMC;
-            pEjected->Type = 1; pEjected->i_varA = iBulletType; pEjected->Direction = vecDir; pEjected->i_varB = iDamage; pEjected->pev->owner = (CBaseEntity::Instance( pevAttacker ))->edict();
-            pEjected->i_varC = iTracerFreq; pEjected->Loaded = true;
+			if ((CBaseEntity::Instance( pevAttacker ))->edict())
+			{
+				CBaseEntity *pMC = CBaseEntity::Create( "temp_eject", tr.vecEndPos, g_vecZero, (CBaseEntity::Instance( pevAttacker ))->edict() );
+				CEject *pEjected = (CEject *)pMC;
+				if (pEjected)
+				{
+					pEjected->Type = 1; pEjected->i_varA = iBulletType; pEjected->Direction = vecDir; pEjected->i_varB = iDamage; pEjected->pev->owner = (CBaseEntity::Instance( pevAttacker ))->edict();
+					pEjected->i_varC = iTracerFreq; pEjected->Loaded = true;
+				}
+			}
 
 			CBaseEntity *pEntity = CBaseEntity::Instance(tr.pHit);
 
@@ -1598,7 +1609,8 @@ Vector CBaseEntity::FireBulletsPlayer ( ULONG cShots, Vector vecSrc, Vector vecD
 				TEXTURETYPE_PlaySound(&tr, vecSrc, vecEnd, iBulletType);
 				DecalGunshot( &tr, iBulletType );
 			} 
-			else switch(iBulletType)
+			else if (pEntity)
+				switch(iBulletType)
 			{
 			default:
             case BULLET_PLAYER_PSG1: //Psg1
@@ -1650,8 +1662,8 @@ Vector CBaseEntity::FireBulletsPlayer ( ULONG cShots, Vector vecSrc, Vector vecD
 				pEntity->TraceAttack(pevAttacker, 0, vecDir, &tr, DMG_INFO); 
 				break;
 
-			case BULLET_PLAYER_ZAT:		
-				pEntity->TraceAttack(pevAttacker, 0, vecDir, &tr, DMG_STARGATE | DMG_BULLET); 
+			case BULLET_PLAYER_ZAT:	
+				//	pEntity->TraceAttack(pevAttacker, 0, vecDir, &tr, DMG_STARGATE | DMG_BULLET); 
 				break;
 
 			case BULLET_PLAYER_ZATARC:		
@@ -1676,7 +1688,36 @@ Vector CBaseEntity::FireBulletsPlayer ( ULONG cShots, Vector vecSrc, Vector vecD
 		}
 		// make bullet trails
 		UTIL_BubbleTrail( vecSrc, tr.vecEndPos, (flDistance * tr.flFraction) / 64.0 );
+		
+		if (iBulletType == BULLET_PLAYER_ZATARC)
+		{
+			CSprite *pSpr = CSprite::SpriteCreate( "sprites/Muz1.spr", tr.vecEndPos, TRUE );
+            pSpr->AnimateAndDie( 20 );
+            pSpr->SetTransparency(kRenderGlow, 200, 200, 255, 220, kRenderFxNoDissipation);
+			
+			MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );  //beam effect on fire
+			WRITE_BYTE( TE_BEAMPOINTS );
+			WRITE_COORD(vecSrc.x);
+			WRITE_COORD(vecSrc.y);
+			WRITE_COORD(vecSrc.z);
+			WRITE_COORD(tr.vecEndPos.x);
+			WRITE_COORD(tr.vecEndPos.y);
+			WRITE_COORD(tr.vecEndPos.z);
+			WRITE_SHORT( m_beamy );
+			WRITE_BYTE( 0 ); // framerate
+			WRITE_BYTE( 0 ); // framerate
+			WRITE_BYTE( 2 ); // life
+			WRITE_BYTE( 6 );  // width
+			WRITE_BYTE( 0 );   // noise
+			WRITE_BYTE( 255 );   // r, g, b
+			WRITE_BYTE( 0 );   // r, g, b
+			WRITE_BYTE( 0 );   // r, g, b
+			WRITE_BYTE( 200);	// brightness
+			WRITE_BYTE( 0 );		// speed
+			MESSAGE_END();
+		}
 	}
+
 	ApplyMultiDamage(pev, pevAttacker);
 
 	return Vector( x * vecSpread.x, y * vecSpread.y, 0.0 );

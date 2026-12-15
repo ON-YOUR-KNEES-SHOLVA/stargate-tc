@@ -1,4 +1,4 @@
-	/***
+/***
 *
 *	Copyright (c) 1996-2002, Valve LLC. All rights reserved.
 *	
@@ -46,6 +46,8 @@ extern DLL_GLOBAL int		g_iSkillLevel, gDisplayTitle;
 extern int Endo_roundto(int input);
 extern cvar_t instagib;
 extern cvar_t fadetoblack;
+extern cvar_t talentson;
+extern int MapType;
 
 BOOL gInitHUD = TRUE;
 
@@ -61,12 +63,15 @@ extern Vector Endo_BestAngle( Vector Main );
 extern int Endo_BestAngleDistance( Vector Main );
 extern Vector Endo_FloorTrace( Vector Main );
 extern bool Endo_DirectLosCheck(Vector A, Vector B);
+extern int GameModeSet;
+extern int UnasTeam;
 
 extern Vector LastKeyPlace;
 extern bool KeyInPlay;
 
 // the world node graph
 extern CGraph	WorldGraph;
+extern bool Elmo;
 
 #define TRAIN_ACTIVE	0x80 
 #define TRAIN_NEW		0xc0
@@ -253,14 +258,14 @@ void LinkUserMessages( void )
 	gmsgGtickets = REG_USER_MSG( "Gtickets", 1 );
 	gmsgTtickets = REG_USER_MSG( "Ttickets", 1 );
 	gmsgTicketMode = REG_USER_MSG( "TicketMode", 1 );
-	gmsgHudInfoMode = REG_USER_MSG( "HudInfoMode", 1 );
+	gmsgHudInfoMode = REG_USER_MSG( "HudInfoMode", 1 );//1
 	//gmsgGateMode = REG_USER_MSG( "HideHud", 2 );
-	gmsgConcuss = REG_USER_MSG( "Concuss", 1 );
-	gmsgHasKey = REG_USER_MSG( "HasKey", 2 );
-	gmsgStamina = REG_USER_MSG( "Stamina", 2 );
-    gmsgSubModel = REG_USER_MSG( "SubModel", 2 );
-	gmsgArmor = REG_USER_MSG( "Armor", 3 );
-	gmsgSpectator = REG_USER_MSG( "Spectator", 2 );
+	gmsgConcuss = REG_USER_MSG( "Concuss", 2 );//2
+	gmsgHasKey = REG_USER_MSG( "HasKey", 2 );//2
+	gmsgStamina = REG_USER_MSG( "Stamina", 1 );//1
+    gmsgSubModel = REG_USER_MSG( "SubModel", 1 );//1
+	gmsgArmor = REG_USER_MSG( "Armor", 4 );//4
+	gmsgSpectator = REG_USER_MSG( "Spectator", 2 );//2
 	gmsgAddPortrait = REG_USER_MSG("AddPortrait", -1);
 	gmsgAboutMe = REG_USER_MSG("AboutMe", -1);
 	gmsgTogglePortrait = REG_USER_MSG("TogglePor", 0);
@@ -269,55 +274,335 @@ void LinkUserMessages( void )
 //	gmsgRemovePortrait = REG_USER_MSG("RemPortrait", -1);
 
 	gmsgSelAmmo = REG_USER_MSG("SelAmmo", sizeof(SelAmmo));
-	gmsgCurWeapon = REG_USER_MSG("CurWeapon", 3);
-	gmsgFlashlight = REG_USER_MSG("Flashlight", 2);
-	gmsgFlashBattery = REG_USER_MSG("FlashBat", 1);
-	gmsgHealth = REG_USER_MSG( "Health", 1 );
-	gmsgDamage = REG_USER_MSG( "Damage", 12 );
+	gmsgCurWeapon = REG_USER_MSG("CurWeapon", 3);//3
+	gmsgFlashlight = REG_USER_MSG("Flashlight", 2);//2
+	gmsgFlashBattery = REG_USER_MSG("FlashBat", 1);//1
+	gmsgHealth = REG_USER_MSG( "Health", 1 );//1
+	gmsgDamage = REG_USER_MSG( "Damage", 12 );//12
 	//gmsgBattery = REG_USER_MSG( "Battery", 2);
-	gmsgTrain = REG_USER_MSG( "Train", 1);
+	gmsgTrain = REG_USER_MSG( "Train", 1);//1
 	gmsgHudText = REG_USER_MSG( "HudText", -1 );
 	gmsgSayText = REG_USER_MSG( "SayText", -1 );
 	gmsgTextMsg = REG_USER_MSG( "TextMsg", -1 );
 	gmsgWeaponList = REG_USER_MSG("WeaponList", -1);
 	gmsgResetHUD = REG_USER_MSG("ResetHUD", 1);		// called every respawn
 	gmsgInitHUD = REG_USER_MSG("InitHUD", -1 );		// called every time a new player joins the server
-	gmsgShowGameTitle = REG_USER_MSG("GameTitle", 1);
+	gmsgShowGameTitle = REG_USER_MSG("GameTitle", 1);//1
 	gmsgDeathMsg = REG_USER_MSG( "DeathMsg", -1 );
-	gmsgScoreInfo = REG_USER_MSG( "ScoreInfo", 11 );
+	gmsgScoreInfo = REG_USER_MSG( "ScoreInfo", 11 );//11
 	gmsgTeamInfo = REG_USER_MSG( "TeamInfo", -1 );  // sets the name of a player's team
 	gmsgTeamScore = REG_USER_MSG( "TeamScore", -1 );  // sets the score of a team on the scoreboard
-	gmsgGameMode = REG_USER_MSG( "GameMode", 1 );
+	gmsgGameMode = REG_USER_MSG( "GameMode", 1 );//1
 	gmsgMOTD = REG_USER_MSG( "MOTD", -1 );
 	gmsgServerName = REG_USER_MSG( "ServerName", -1 );
-	gmsgAmmoPickup = REG_USER_MSG( "AmmoPickup", 2 );
-	gmsgWeapPickup = REG_USER_MSG( "WeapPickup", 1 );
+	gmsgAmmoPickup = REG_USER_MSG( "AmmoPickup", 2 );//2
+	gmsgWeapPickup = REG_USER_MSG( "WeapPickup", 1 );//1
 	gmsgItemPickup = REG_USER_MSG( "ItemPickup", -1 );
-	gmsgHideWeapon = REG_USER_MSG( "HideWeapon", 1 );
-	gmsgSetFOV = REG_USER_MSG( "SetFOV", 1 );
+	gmsgHideWeapon = REG_USER_MSG( "HideWeapon", 1 );//1
+	gmsgSetFOV = REG_USER_MSG( "SetFOV", 1 );//1
 	gmsgShowMenu = REG_USER_MSG( "ShowMenu", -1 );
 	gmsgShake = REG_USER_MSG("ScreenShake", sizeof(ScreenShake));
 	gmsgFade = REG_USER_MSG("ScreenFade", sizeof(ScreenFade));
-	gmsgAmmoX = REG_USER_MSG("AmmoX", 2);
+	gmsgAmmoX = REG_USER_MSG("AmmoX", 2);//2
 	gmsgTeamNames = REG_USER_MSG( "TeamNames", -1 );
 
 	gmsgStatusText = REG_USER_MSG("StatusText", -1);
-	gmsgStatusValue = REG_USER_MSG("StatusValue", 3); 
+	gmsgStatusValue = REG_USER_MSG("StatusValue", 3);//3 
 
-	gmsgVGUIMenu = REG_USER_MSG("VGUIMenu", 1);
+	gmsgVGUIMenu = REG_USER_MSG("VGUIMenu", 1);//1
 	gmsgHideVGUI = REG_USER_MSG("HideVGUI", 0);
-	gmsgSetHudRoundTime = REG_USER_MSG("SetRndTim", 3);
+	gmsgSetHudRoundTime = REG_USER_MSG("SetRndTim", 3);//3
 	gmsgZatTouch = REG_USER_MSG("ZatTouch", 0);
-	gmsgEnvParticule = REG_USER_MSG("EnvFull", 47);
-	gmsgEnvRain = REG_USER_MSG("EnvRain", 15);
-	gmsgEnvFountain = REG_USER_MSG("EnvFount", 45);
-	gmsgEnvNewLens = REG_USER_MSG("NewLens", 10);
+	gmsgEnvParticule = REG_USER_MSG("EnvFull", 47);//47
+	gmsgEnvRain = REG_USER_MSG("EnvRain", 15);//15
+	gmsgEnvFountain = REG_USER_MSG("EnvFount", 45);//45
+	gmsgEnvNewLens = REG_USER_MSG("NewLens", 10);//10
 	gmsgEnvAddRing = REG_USER_MSG("AddRing", -1);
-	gmsgChangeParticuleState = REG_USER_MSG("ChgPartSt", 2);
-	gmsgRadio = REG_USER_MSG("Radio", 2);
+	gmsgChangeParticuleState = REG_USER_MSG("ChgPartSt", 2);//2
+	gmsgRadio = REG_USER_MSG("Radio", 2);//2
 }
 
 LINK_ENTITY_TO_CLASS( player, CBasePlayer );
+
+void CBasePlayer :: Zat( entvars_t*	pevAttacker )
+{
+	ZatShotLast = true;
+
+                if ( !Unas && !m_IsShielded && (pevAttacker->team != pev->team))
+				{
+				if ( ZatMarqueur )
+				{
+					if (!truezat.value)
+						TakeDamage( pev, pevAttacker, 80, DMG_NEVERGIB );
+					else
+						TakeDamage( pev, pevAttacker, pev->health + pev->armorvalue, DMG_NEVERGIB );
+				}
+				else
+					TakeDamage( pev, pevAttacker, 10, DMG_NEVERGIB );
+
+				if (!ZatMarqueur)
+				{
+					//EMIT_SOUND_DYN( ENT(pev), CHAN_BODY, "weapons/zatimpact.wav", 0.7, ATTN_NORM, 0, 100 + RANDOM_LONG(-5,5) );
+					MESSAGE_BEGIN(MSG_ONE, gmsgZatTouch, NULL, pev);
+					MESSAGE_END();
+				}
+				
+				    ZatMarqueur=true;
+				    ZatMarqueurTime=gpGlobals->time;
+
+	            pev->renderfx = kRenderFxGlowShell; 
+                pev->renderamt = 2; 
+                pev->rendercolor.x = ZAT_COLOR_R ; //r 
+                pev->rendercolor.y = ZAT_COLOR_G ; //g 
+                pev->rendercolor.z = ZAT_COLOR_B ; //b 
+
+				IsInvis = false;
+				SnagInvis();
+
+				pev->maxspeed=50;
+				stamina -= 60;
+				if (stamina < 0)
+					stamina = 0;
+                UpdateStamina();
+
+		        UTIL_ScreenFade( this, Vector(0,138,179), 0.5, 1.0, 100, 0x0000 );
+				}
+
+	pev->velocity = Vector(0,0,0);
+}
+
+void CBasePlayer :: Talent( void )
+{
+	if (!talentson.value)
+		return;
+
+	if (!IsAlive() || IsObserver())
+		return;
+
+	if (Unas)
+		return;
+/*
+	int doclasse=0;
+
+	if (!classe)
+		doclasse = actingclasse;
+	else
+		doclasse = classe;*/
+
+	if (pev->team == 2)
+	{
+		switch (classe)
+		{
+		case 1: //oneill
+			if (m_pActiveItem->m_iId != WEAPON_HANDGRENADE && (pev->weapons & (1<<WEAPON_HANDGRENADE)) && m_rgAmmo[ GetAmmoIndex( "Hand Grenade" )] > 0 && talenttime < gpGlobals->time)
+			{
+				SnagInvis();
+				m_rgAmmo[ GetAmmoIndex( "Hand Grenade" )]--;
+				talenttime = gpGlobals->time + 1.5;
+
+				Vector angThrow = pev->v_angle + pev->punchangle;
+
+				if ( angThrow.x < 0 )
+					angThrow.x = -10 + angThrow.x * ( ( 90 - 10 ) / 90.0 );
+				else
+					angThrow.x = -10 + angThrow.x * ( ( 90 + 10 ) / 90.0 );
+
+				float flVel = ( 90 - angThrow.x ) * 4;
+				if ( flVel > 500 )
+					flVel = 500;
+
+				UTIL_MakeVectors( angThrow );
+				Vector vecSrc = pev->origin + pev->view_ofs + gpGlobals->v_forward * 16;
+				Vector vecThrow = gpGlobals->v_forward * flVel + pev->velocity;
+				// alway explode 3 seconds after the pin was pulled
+				float time = 3.0;
+				if (time < 0)
+					time = 0;
+
+				CGrenade::ShootTimed( pev, vecSrc, vecThrow, time );
+
+				if (m_rgAmmo[ GetAmmoIndex( "Hand Grenade" )] == 0)
+					pev->weapons &= ~(1<<WEAPON_HANDGRENADE);
+			}
+			break;
+		case 2: //carter
+			if (talenttime < gpGlobals->time && m_pActiveItem->m_iId == WEAPON_ZAT && (pev->weapons & (1<<WEAPON_ZAT)) && talenttime < gpGlobals->time)
+			{
+				SnagInvis();
+				UTIL_MakeVectors( pev->v_angle );
+				Vector vecSrc = pev->origin + pev->view_ofs + gpGlobals->v_forward * 15;
+				Vector vecThrow = (gpGlobals->v_forward * 250) + pev->velocity;
+
+				CBaseEntity *pSqueako = (CBaseEntity *)CBaseEntity::Create( "monster_zatboom", vecSrc, pev->v_angle );
+			    pSqueako->pev->velocity = vecThrow;
+				pSqueako->pev->team = pev->team;
+				pSqueako->pev->owner = edict();
+				talenttime = gpGlobals->time + 2.0;
+				talentcount = 1;
+			}
+			break;
+		case 3: //jackson
+			if (talenttime < gpGlobals->time)
+			{
+				if (!fakedeath && !pev->waterlevel )
+				{
+					SetAnimation( PLAYER_FAKEDIE ); 
+					fakedeath = true;
+					pev->view_ofs = VEC_VIEW_FAKE;
+					MESSAGE_BEGIN( MSG_ONE, gmsgArmor, NULL, pev);
+						WRITE_BYTE( 0 );
+						WRITE_BYTE( 0 );
+						WRITE_BYTE( 10 );
+						WRITE_BYTE( 0 );
+					MESSAGE_END();
+				}
+				else
+				{
+					fakedeath = false;
+					pev->view_ofs = VEC_VIEW;
+					MESSAGE_BEGIN( MSG_ONE, gmsgArmor, NULL, pev);
+						WRITE_BYTE( 0 );
+						WRITE_BYTE( 0 );
+						WRITE_BYTE( 4 );
+						WRITE_BYTE( 0 );
+					MESSAGE_END();
+				}
+				talenttime = gpGlobals->time + 1.0;
+			}
+			break;
+		case 4: //tealc
+			if (!talentcount)
+			{
+				stamina = 100;
+				UpdateStamina();
+				ZatMarqueur = false;
+				Ralenti=true;
+				snakehit = gpGlobals->time;
+				RalentiTime=gpGlobals->time - 3.0;
+				ZatMarqueurTime = gpGlobals->time;
+				UTIL_ScreenFade( this, Vector(0,0,0), 10.0, 10.0, 0, 0x0000 );
+				talentcount = 1;
+				talenttime = gpGlobals->time + 10;
+			}
+			break;
+		case 5: //commander
+			break;
+		}
+	}
+	else
+	{
+		switch (classe)
+		{
+		case 1: //syslord
+			if (!talentcount && talenttime < gpGlobals->time/* && pev->health < 25*/)
+			{
+				SnagInvis();
+				UTIL_MakeVectors( pev->v_angle );
+				Vector vecSrc = pev->origin + pev->view_ofs + gpGlobals->v_forward * 15;
+				Vector vecThrow = (gpGlobals->v_forward * 250) + pev->velocity;
+				
+				CBaseEntity *pSqueako = (CBaseEntity *)CBaseEntity::Create( "monster_larve", vecSrc, pev->v_angle, edict());
+			    pSqueako->pev->velocity = vecThrow;
+				pSqueako->SpecialSettings[0] = 1;
+				HasSnake = false;
+				talentcount = 1;
+			}
+			break;
+		case 2: //anubis
+			if (!talentcount && talenttime < gpGlobals->time)
+			{
+			MESSAGE_BEGIN( MSG_ONE, gmsgArmor, NULL, pev);
+				WRITE_BYTE( 0 );
+				WRITE_BYTE( 0 );
+				WRITE_BYTE( 3 );
+				WRITE_BYTE( 0 );
+			MESSAGE_END();
+			talentcount = 1;
+			talenttime = gpGlobals->time + 0.5;
+			}
+			if (talentcount && talenttime < gpGlobals->time)
+			{
+			MESSAGE_BEGIN( MSG_ONE, gmsgArmor, NULL, pev);
+				WRITE_BYTE( 0 );
+				WRITE_BYTE( 0 );
+				WRITE_BYTE( 4 );
+				WRITE_BYTE( 0 );
+			MESSAGE_END();
+			talentcount = 0;
+			talenttime = gpGlobals->time + 0.5;
+			}
+			break;
+		case 3: //jaffa
+		/*	if (!talentcount)
+			{
+				SnagInvis();
+				CGrenade::ShootTimed( pev, pev->origin+Vector(1,1,1), pev->velocity, 200);
+				pev->health = -10;
+				Killed( pev, GIB_ALWAYS);
+				talentcount = 1;
+			}*/
+			break;
+		case 4: //first prime
+			if (talenttime < gpGlobals->time && talentcount < 2)
+			{
+				talenttime = gpGlobals->time + 0.1;
+				UTIL_MakeVectors( pev->v_angle + pev->punchangle );
+				Vector vecSrc	 = GetGunPosition( );
+				Vector vecAiming = gpGlobals->v_forward;
+
+				TraceResult tr;
+				UTIL_TraceLine( vecSrc, vecSrc + vecAiming * 60, dont_ignore_monsters, ENT( pev ), &tr );
+				if (tr.flFraction < 1.0)
+				{
+					CBaseEntity *pEntity = CBaseEntity::Instance( tr.pHit );
+					if ( pEntity && !(pEntity->pev->flags & FL_CONVEYOR))
+					{
+						Vector angles = UTIL_VecToAngles( tr.vecPlaneNormal );
+						CBaseEntity *pEnt = CBaseEntity::Create( "monster_trapbox", tr.vecEndPos + tr.vecPlaneNormal * 3, angles, edict() );
+						pEnt->SpecialSettings[5] = (tr.vecEndPos + tr.vecPlaneNormal * 8).x;
+						pEnt->SpecialSettings[6] = (tr.vecEndPos + tr.vecPlaneNormal * 8).y;
+						pEnt->SpecialSettings[7] = (tr.vecEndPos + tr.vecPlaneNormal * 8).z;
+						talentcount++;
+						pEnt->SpecialSettings[4] = talentcount;
+						talenttime = gpGlobals->time + 0.5;
+					}
+				}
+			}
+			break;
+		case 5: //horus
+			if (IsInvis && m_pActiveItem->m_iId == WEAPON_COUJAF && talenttime < gpGlobals->time && talentcount == 0) //BROKEN!!
+			{
+				((CBaseEntity *)m_pActiveItem)->SpecialSettings[3] = 1;
+				talentcount = 1;
+				talenttime = gpGlobals->time + 5.0;
+			}
+			break;
+		}
+	}
+}
+
+void CBasePlayer :: CampWarn( int set )
+{
+	MESSAGE_BEGIN( MSG_ONE, gmsgHasKey, NULL, pev);
+		WRITE_BYTE( 2 + (!set));
+		WRITE_BYTE( 0 );
+	MESSAGE_END();
+}
+
+void CBasePlayer :: WeapDispSet( int mode )
+{
+	if (mode == 1)
+		outdisp=true;
+	else if (mode == 2)
+		outdisp=false;
+
+	MESSAGE_BEGIN( MSG_ONE, gmsgArmor, NULL, pev);
+		WRITE_BYTE( 0 );
+	    WRITE_BYTE( 0 );
+		WRITE_BYTE( mode );
+		WRITE_BYTE( ((CBasePlayerWeapon *)m_pActiveItem)->iMaxAmmo1() );
+	MESSAGE_END();
+}
 
 void CBasePlayer :: Drop( )
 {
@@ -467,7 +752,7 @@ void CBasePlayer :: Drop( )
 			pDroppedWeapon->pev->velocity = vecVelocity + pev->velocity * 1.2;
 			pDroppedWeapon->m_iDefaultAmmo = m_rgAmmo[( (CBasePlayerWeapon *)m_pActiveItem )->m_iPrimaryAmmoType];
 		}*/
-		else if ( m_pActiveItem->m_iId == WEAPON_GACGOA )
+		else if ( m_pActiveItem->m_iId == WEAPON_GACGOA && m_rgAmmo[( (CBasePlayerWeapon *)m_pActiveItem )->m_iPrimaryAmmoType] > 0 )
 		{
 			CGrenadeChoc *pDroppedWeapon=(CGrenadeChoc *)CBaseEntity::Create("weapon_gacgoa", vecSrc, pev->angles, edict() );
 			pDroppedWeapon->pev->angles.x = 0;// don't let weaponbox tilt.
@@ -497,7 +782,7 @@ void CBasePlayer :: Drop( )
 			pDroppedWeapon->m_iDefaultAmmo = m_rgAmmo[( (CBasePlayerWeapon *)m_pActiveItem )->m_iPrimaryAmmoType];
 
 		}
-		else if ( m_pActiveItem->m_iId == WEAPON_TACGUN )
+		else if ( m_pActiveItem->m_iId == WEAPON_TACGUN && m_rgAmmo[( (CBasePlayerWeapon *)m_pActiveItem )->m_iPrimaryAmmoType] > 0 )
 		{
 			CTacgun *pDroppedWeapon=(CTacgun *)CBaseEntity::Create("weapon_tacgun", vecSrc, pev->angles, edict() );
 			pDroppedWeapon->pev->angles.x = 0;// don't let weaponbox tilt.
@@ -507,7 +792,7 @@ void CBasePlayer :: Drop( )
 			pDroppedWeapon->m_iDefaultAmmo = m_rgAmmo[( (CBasePlayerWeapon *)m_pActiveItem )->m_iPrimaryAmmoType];
 
 		}
-		else if ( m_pActiveItem->m_iId == WEAPON_TRIPMINE )
+		else if ( m_pActiveItem->m_iId == WEAPON_TRIPMINE && m_rgAmmo[( (CBasePlayerWeapon *)m_pActiveItem )->m_iPrimaryAmmoType] > 0)
 		{
 			CTripmine *pDroppedWeapon=(CTripmine *)CBaseEntity::Create("weapon_mine", vecSrc, pev->angles, edict() );
 			pDroppedWeapon->pev->angles.x = 0;// don't let weaponbox tilt.
@@ -517,7 +802,7 @@ void CBasePlayer :: Drop( )
 			pDroppedWeapon->m_iDefaultAmmo = m_rgAmmo[( (CBasePlayerWeapon *)m_pActiveItem )->m_iPrimaryAmmoType];
 
 		}
-		else if ( m_pActiveItem->m_iId == WEAPON_SATCHEL && (lastdamagetype != DMG_BLAST))
+		else if ( m_pActiveItem->m_iId == WEAPON_SATCHEL && (lastdamagetype != DMG_BLAST) && m_rgAmmo[( (CBasePlayerWeapon *)m_pActiveItem )->m_iPrimaryAmmoType] > 0)
 		{
 			CSatchel *pDroppedWeapon=(CSatchel *)CBaseEntity::Create("weapon_c4", vecSrc, pev->angles, edict() );
 			pDroppedWeapon->pev->angles.x = 0;// don't let weaponbox tilt.
@@ -595,7 +880,7 @@ void CBasePlayer :: Drop( )
 			pDroppedWeapon->m_iDefaultAmmo = m_rgAmmo[( (CBasePlayerWeapon *)m_pActiveItem )->m_iPrimaryAmmoType];
 
 		}
-		else if ( m_pActiveItem->m_iId == WEAPON_LARVE )
+		else if ( m_pActiveItem->m_iId == WEAPON_LARVE  && m_rgAmmo[( (CBasePlayerWeapon *)m_pActiveItem )->m_iPrimaryAmmoType] > 0)
 		{
 			CLarve *pDroppedWeapon=(CLarve *)CBaseEntity::Create("weapon_larve", vecSrc, pev->angles, edict() );
 			pDroppedWeapon->pev->angles.x = 0;// don't let weaponbox tilt.
@@ -675,6 +960,7 @@ void CBasePlayer :: RadarScan( void )
 	LastCompass = temp;
 	}
     pObject = NULL;
+    //compass end
 */
 	for (int i = 1; i < 13; i++)
 	{
@@ -816,16 +1102,25 @@ void CBasePlayer :: AddHudPortrait(int portrait, float vie, int teamx, int class
 		cust_special += 96;
 	if (m_rgItems[ITEM_SECURITY]>0)
 		cust_special += 192;
+/*	if (Rank_Index[0]==1)
+		cust_special += 384;
+	if (Rank_Index[0]==2)
+		cust_special += 768;
+	if (Rank_Index[0]==3)
+		cust_special += 1536;
+	if (Rank_Index[0]==4)
+		cust_special += 3072;*/
 
 	//Message filter, only send data when somthing has changed!
-	if (!CuePortraitFresh)
+	if (!CuePortraitFresh || (spawnedtime + 1.0 < gpGlobals->time && !InitPort))
 	{
 	if (xportx == portrait && xviex == vie && xteamx == teamx && xclassex == classe && xrx == cust_special && xgx == cust_g)
         return;
 	}
 	CuePortraitFresh = false;
 	xportx = portrait; xviex = vie; xteamx = teamx; xclassex = classe; xrx = cust_special; xgx = cust_g;
-	//ALERT(at_console, "SEND PORT\n");
+
+	InitPort = true;
 	if (msg_dest == MSG_ONE )
 	{
 		if ( pev->team == teamx && pTarget)
@@ -844,10 +1139,7 @@ void CBasePlayer :: AddHudPortrait(int portrait, float vie, int teamx, int class
 		MESSAGE_END();
 		}
 	}
-	else
-	{
-
-	for ( int i = 1; i <= gpGlobals->maxClients; i++ )
+	else for ( int i = 1; i <= gpGlobals->maxClients; i++ )
 	{
 		CBaseEntity *plr = UTIL_PlayerByIndex( i );
 		if ( plr && plr->pev->team == teamx)
@@ -866,15 +1158,13 @@ void CBasePlayer :: AddHudPortrait(int portrait, float vie, int teamx, int class
 		MESSAGE_END();
 		}
 	}
-
-	}
 }
 
 void CBasePlayer :: SendAboutMe(int team, const char *Nom, int pId )
 {
 	MESSAGE_BEGIN(MSG_ONE, gmsgAboutMe, NULL, pev);
+	    WRITE_BYTE(0);
 		WRITE_SHORT( team );
-	//	WRITE_STRING( Nom );
 		WRITE_SHORT( pId );
 	MESSAGE_END();
 }
@@ -895,6 +1185,7 @@ void CBasePlayer :: ResetPortrait( int msg_dest )
 		WRITE_BYTE( 0 );
 		MESSAGE_END();
 	}
+	InitPort = false;
 }
 
 void CBasePlayer :: TogglePortrait( void )
@@ -1012,11 +1303,13 @@ int CBasePlayer :: TakeHealth( float flHealth, int bitsDamageType )
 
 Vector CBasePlayer :: GetGunPosition( )
 {
-//	UTIL_MakeVectors(pev->v_angle);
-//	m_HackedGunPos = pev->view_ofs;
-	Vector origin;
+	//UTIL_MakeVectors(pev->v_angle);
+	//m_HackedGunPos = pev->view_ofs;
+	Vector origin, vecAng;
 	
 	origin = pev->origin + pev->view_ofs;
+
+	//GetAttachment( 0, origin, vecAng );
 
 	return origin;
 }
@@ -1026,6 +1319,11 @@ Vector CBasePlayer :: GetGunPosition( )
 //=========================================================
 void CBasePlayer :: TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDir, TraceResult *ptr, int bitsDamageType)
 {
+	CorpseToBurn = false;
+
+	if (Unas)
+		flDamage = flDamage * 0.6;
+
 	if (!IsAlive() || IsObserver() || pev->deadflag != DEAD_NO)
 		return;
 
@@ -1037,6 +1335,7 @@ void CBasePlayer :: TraceAttack( entvars_t *pevAttacker, float flDamage, Vector 
 
 	if ( pev->takedamage )
 	{
+		ALERT(at_console, "%d\n", (int)ptr->iHitgroup); //remove me
 		if ( ptr )
 			m_LastHitGroup = ptr->iHitgroup;
 			if ( (bitsDamageType & DMG_INFO) && (pev->renderamt > 50 || pev->team == pevAttacker->team))
@@ -1060,6 +1359,23 @@ void CBasePlayer :: TraceAttack( entvars_t *pevAttacker, float flDamage, Vector 
 
 		if (bitsDamageType & DMG_RADIATION)
 			return;
+
+		if (pevAttacker)
+		{
+		CBaseEntity *pKillera = CBaseEntity::Instance(pevAttacker);
+		if (pKillera)
+		if (pKillera->IsPlayer() && pevAttacker != pev)
+			if (((CBasePlayer *)pKillera)->IsCamping > gpGlobals->time) //Is attacker camping?
+			{
+				CBaseEntity *pXOP = (CBasePlayer *)pKillera;
+				if (!(IsCamping > gpGlobals->time)) // Prevent recuring damage dealing crash !! CRITICAL !!
+					pXOP->TakeDamage( pXOP->pev, pev, flDamage, DMG_CRUSH );	//penalty kill	
+				return;
+			}
+		}
+
+		if (bitsDamageType & DMG_BURN)
+			CorpseToBurn = true;
 
 		lastdamagetype = bitsDamageType;
 
@@ -1085,7 +1401,7 @@ void CBasePlayer :: TraceAttack( entvars_t *pevAttacker, float flDamage, Vector 
 			}
 		}
 
-		if ((bitsDamageType & DMG_PARALYZE) && pevAttacker->team != pev->team )
+		if ((bitsDamageType & DMG_PARALYZE) && pevAttacker->team != pev->team && pevAttacker != pev)
 		{
 			stamina -= 20;
 			UpdateStamina();
@@ -1100,7 +1416,7 @@ void CBasePlayer :: TraceAttack( entvars_t *pevAttacker, float flDamage, Vector 
 			switch ( (int)flDamage )
 			{
 			case 7://gSkillData.plrDmgMain2:
-				if ( !m_IsShielded && (pevAttacker->team != pev->team))
+				if ( !Unas && !m_IsShielded && (pevAttacker->team != pev->team))
 				{
 				Ralenti=true;
 				RalentiTime=gpGlobals->time;
@@ -1116,9 +1432,9 @@ void CBasePlayer :: TraceAttack( entvars_t *pevAttacker, float flDamage, Vector 
 
 			    pev->renderfx = kRenderFxGlowShell; 
                 pev->renderamt = 2; 
-                pev->rendercolor.x = 0 ; //r 
-                pev->rendercolor.y = 138 ; //g 
-                pev->rendercolor.z = 179 ; //b
+                pev->rendercolor.x = ZAT_COLOR_R; //r 
+                pev->rendercolor.y = ZAT_COLOR_G; //g 
+                pev->rendercolor.z = ZAT_COLOR_B; //b
 		        UTIL_ScreenFade( this, Vector(0,138,179), 0.5, 1.0, 100, 0x0000 );
 
 					//endos shield code
@@ -1128,10 +1444,15 @@ void CBasePlayer :: TraceAttack( entvars_t *pevAttacker, float flDamage, Vector 
 				}
 				break;
 			case 0:
-                if ( !m_IsShielded && (pevAttacker->team != pev->team))
+                if ( !Unas && !m_IsShielded && (pevAttacker->team != pev->team))
 				{
 				if ( ZatMarqueur )
-					flDamage=80;
+				{
+					if (!truezat.value)
+						flDamage=80;
+					else
+						flDamage = pev->health + pev->armorvalue;
+				}
 				else
 					flDamage=10;
 
@@ -1147,9 +1468,9 @@ void CBasePlayer :: TraceAttack( entvars_t *pevAttacker, float flDamage, Vector 
 
 	            pev->renderfx = kRenderFxGlowShell; 
                 pev->renderamt = 2; 
-                pev->rendercolor.x = 0 ; //r 
-                pev->rendercolor.y = 138 ; //g 
-                pev->rendercolor.z = 179 ; //b 
+                pev->rendercolor.x = ZAT_COLOR_R; //r 
+                pev->rendercolor.y = ZAT_COLOR_G; //g 
+                pev->rendercolor.z = ZAT_COLOR_B; //b 
 
 				IsInvis = false;
 				SnagInvis();
@@ -1323,11 +1644,41 @@ int CBasePlayer :: TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, 
 	// have suit diagnose the problem - ie: report damage type
 	int bitsDamage = bitsDamageType;
 
+	if (Unas)
+		flDamage = flDamage * 0.6;
+
 	if (!IsAlive() || !pevInflictor || IsObserver() || pev->deadflag != DEAD_NO)
 		return 0;
 
 	if (gpGlobals->time < spawnedtime + Endo_intconstrain(0, 30, spawngrace.value))
 		return 0;
+
+	CorpseToBurn = false;
+
+	if (bitsDamageType & DMG_BURN)
+		CorpseToBurn = true;
+	//AntiCamp
+	if (pevAttacker && pevInflictor)
+	{
+		CBaseEntity *pKillera = CBaseEntity::Instance(pevAttacker);
+		if (pKillera)
+		if (pKillera->IsPlayer() && pevAttacker != pevInflictor)
+			if (((CBasePlayer *)pKillera)->IsCamping > gpGlobals->time) //Is attacker camping?
+			{
+				CBaseEntity *pXOP = (CBasePlayer *)pKillera;
+				if (!(IsCamping > gpGlobals->time)) // Prevent recuring damage dealing crash !! CRITICAL !!
+					pXOP->TakeDamage( pXOP->pev, pev, flDamage, DMG_CRUSH );	//penalty kill	
+				return 0;
+			}
+	}
+
+	//dmg inverter
+	if (inverter/* && pevAttacker && ((CBaseEntity *)ENT(pevAttacker))->IsPlayer()*/)
+	{
+/*		if (pevAttacker->team != pev->team && ((CBasePlayer *)((CBaseEntity *)ENT(pevAttacker))) != this)
+			((CBasePlayer *)((CBaseEntity *)ENT(pevAttacker)))->TakeDamage( pevAttacker, pev, flDamage, bitsDamageType );
+	    */return 0;
+	}
 
 	if ((bitsDamageType & DMG_BURN) && pevAttacker->team == pev->team && pevAttacker != pev)
 		return 0;
@@ -1335,7 +1686,7 @@ int CBasePlayer :: TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, 
 	if (instagib.value == 1 && (int)flDamage > 0)
 		flDamage = 2000;
 
-		if ((bitsDamageType & DMG_PARALYZE) && (pevAttacker->team != pev->team || pevAttacker == pev))
+		if ((bitsDamageType & DMG_PARALYZE) && pevAttacker->team != pev->team && pevAttacker != pev)
 		{
 			stamina = 0;
 			UpdateStamina();
@@ -1407,10 +1758,7 @@ int CBasePlayer :: TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, 
 	flRatio = ARMOR_RATIO;
 
 	if ( ( bitsDamageType & DMG_BLAST ) && g_pGameRules->IsMultiplayer() )
-	{
-		// blasts damage armor more.
 		flBonus *= 2;
-	}
 
 	// Already dead
 	if ( !IsAlive() )
@@ -1421,12 +1769,8 @@ int CBasePlayer :: TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, 
 		snakehit = gpGlobals->time + 15.0;  
 
 	CBaseEntity *pAttacker = CBaseEntity::Instance(pevAttacker);
-
-	if ( !g_pGameRules->FPlayerCanTakeDamage( this, pAttacker ) )
-	{
-		// Refuse the damage
+	if ( !g_pGameRules->FPlayerCanTakeDamage( this, pAttacker )  )
 		return 0;
-	}
 
 	// keep track of amount of damage last sustained
 	m_lastDamageAmount = flDamage;
@@ -1459,14 +1803,6 @@ int CBasePlayer :: TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, 
 	// as an int (zero) and think the player is dead! (this will incite a clientside screentilt, etc)
 	fTookDamage = CBaseMonster::TakeDamage(pevInflictor, pevAttacker, (int)flDamage, bitsDamageType);
 
-	// reset damage time countdown for each type of time based damage player just sustained
-
-	{
-	/*	for (int i = 0; i < CDMG_TIMEBASED; i++)
-			if (bitsDamageType & (DMG_PARALYZE << i))
-				m_rgbTimeBasedDamage[i] = 0;*/
-	}
-
 	// tell director about it
 	MESSAGE_BEGIN( MSG_SPEC, SVC_DIRECTOR );
 		WRITE_BYTE ( 9 );	// command length in bytes
@@ -1476,162 +1812,32 @@ int CBasePlayer :: TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, 
 		WRITE_LONG( 5 );   // eventflags (priority and flags)
 	MESSAGE_END();
 
-
 	// how bad is it, doc?
-
 	ftrivial = (pev->health > 75 || m_lastDamageAmount < 5);
 	fmajor = (m_lastDamageAmount > 25);
 	fcritical = (pev->health < 30);
 
-	// handle all bits set in this damage message,
-	// let the suit give player the diagnosis
-
-	// UNDONE: add sounds for types of damage sustained (ie: burn, shock, slash )
-
-	// UNDONE: still need to record damage and heal messages for the following types
-
-		// DMG_BURN	
-		// DMG_FREEZE
-		// DMG_BLAST
-		// DMG_SHOCK
-
 	m_bitsDamageType |= bitsDamage; // Save this so we can report it to the client
 	m_bitsHUDDamage = -1;  // make sure the damage bits get resent
 
-	while (fTookDamage && (!ftrivial || (bitsDamage & DMG_TIMEBASED)) && ffound && bitsDamage)
-	{
-		ffound = FALSE;
+	if (pev->health > 30)
+		pev->punchangle.x = -2;
+	else
+		pev->punchangle.x = -5;
 
-		if (bitsDamage & DMG_CLUB)
-		{
-			//if (fmajor)
-				//SetSuitUpdate("!HEV_DMG4", FALSE, SUIT_NEXT_IN_30SEC);	// minor fracture
-			bitsDamage &= ~DMG_CLUB;
-			ffound = TRUE;
-		}
-		if (bitsDamage & (DMG_FALL | DMG_CRUSH))
-		{
-		/*	if (fmajor)
-				//SetSuitUpdate("!HEV_DMG5", FALSE, SUIT_NEXT_IN_30SEC);	// major fracture
-			else
-				//SetSuitUpdate("!HEV_DMG4", FALSE, SUIT_NEXT_IN_30SEC);	// minor fracture
-	*/
-			bitsDamage &= ~(DMG_FALL | DMG_CRUSH);
-			ffound = TRUE;
-		}
-		
-		if (bitsDamage & DMG_BULLET)
-		{
-		/*	if (m_lastDamageAmount > 5)
-				SetSuitUpdate("!HEV_DMG6", FALSE, SUIT_NEXT_IN_30SEC);	// blood loss detected
-			//else
-			//	SetSuitUpdate("!HEV_DMG0", FALSE, SUIT_NEXT_IN_30SEC);	// minor laceration
-			*/
-			bitsDamage &= ~DMG_BULLET;
-			ffound = TRUE;
-		}
-
-		if (bitsDamage & DMG_SLASH)
-		{
-	/*		if (fmajor)
-				SetSuitUpdate("!HEV_DMG1", FALSE, SUIT_NEXT_IN_30SEC);	// major laceration
-			else
-				SetSuitUpdate("!HEV_DMG0", FALSE, SUIT_NEXT_IN_30SEC);	// minor laceration
-*/
-			bitsDamage &= ~DMG_SLASH;
-			ffound = TRUE;
-		}
-		
-		if (bitsDamage & DMG_SONIC)
-		{
-	/*		if (fmajor)
-				SetSuitUpdate("!HEV_DMG2", FALSE, SUIT_NEXT_IN_1MIN);	// internal bleeding*/
-			bitsDamage &= ~DMG_SONIC;
-			ffound = TRUE;
-		}
-
-		if (bitsDamage & (DMG_POISON | DMG_PARALYZE))
-		{
-	/*		SetSuitUpdate("!HEV_DMG3", FALSE, SUIT_NEXT_IN_1MIN);	// blood toxins detected*/
-			bitsDamage &= ~(DMG_POISON | DMG_PARALYZE);
-			ffound = TRUE;
-		}
-
-		if (bitsDamage & DMG_ACID)
-		{
-	//		SetSuitUpdate("!HEV_DET1", FALSE, SUIT_NEXT_IN_1MIN);	// hazardous chemicals detected
-			bitsDamage &= ~DMG_ACID;
-			ffound = TRUE;
-		}
-
-		if (bitsDamage & DMG_NERVEGAS)
-		{
-		//	SetSuitUpdate("!HEV_DET0", FALSE, SUIT_NEXT_IN_1MIN);	// biohazard detected
-			bitsDamage &= ~DMG_NERVEGAS;
-			ffound = TRUE;
-		}
-
-		if (bitsDamage & DMG_RADIATION)
-		{
-		//	SetSuitUpdate("!HEV_DET2", FALSE, SUIT_NEXT_IN_1MIN);	// radiation detected
-			bitsDamage &= ~DMG_RADIATION;
-			ffound = TRUE;
-		}
-		if (bitsDamage & DMG_SHOCK)
-		{
-			bitsDamage &= ~DMG_SHOCK;
-			ffound = TRUE;
-		}
-	}
-
-	pev->punchangle.x = -2;
-
-	if (fTookDamage && !ftrivial && fmajor && flHealthPrev >= 75) 
-	{
-		// first time we take major damage...
-		// turn automedic on if not on
-	//	SetSuitUpdate("!HEV_MED1", FALSE, SUIT_NEXT_IN_30MIN);	// automedic on
-
-		// give morphine shot if not given recently
-	//	SetSuitUpdate("!HEV_HEAL7", FALSE, SUIT_NEXT_IN_30MIN);	// morphine shot
-	}
-	
-	if (fTookDamage && !ftrivial && fcritical && flHealthPrev < 75)
-	{
-
-		// already took major damage, now it's critical...
-/*		if (pev->health < 6)
-	//		SetSuitUpdate("!HEV_HLTH3", FALSE, SUIT_NEXT_IN_10MIN);	// near death
-		else if (pev->health < 20)
-	//		SetSuitUpdate("!HEV_HLTH2", FALSE, SUIT_NEXT_IN_10MIN);	// health critical
-	
-		// give critical health warnings
-		if (!RANDOM_LONG(0,3) && flHealthPrev < 50)
-			SetSuitUpdate("!HEV_DMG7", FALSE, SUIT_NEXT_IN_5MIN); //seek medical attention*/
-	}
-
-	// if we're taking time based damage, warn about its continuing effects
-	if (fTookDamage && (bitsDamageType & DMG_TIMEBASED) && flHealthPrev < 75)
-		{
-	/*		if (flHealthPrev < 50)
-			{
-				if (!RANDOM_LONG(0,3))
-					SetSuitUpdate("!HEV_DMG7", FALSE, SUIT_NEXT_IN_5MIN); //seek medical attention
-			}
-			else
-				SetSuitUpdate("!HEV_HLTH1", FALSE, SUIT_NEXT_IN_10MIN);	// health ping
-	*/	}
 	if (pev->armorvalue < 0)
 		pev->armorvalue=0;
 
 	MESSAGE_BEGIN( MSG_ONE, gmsgArmor, NULL, pev);
-		WRITE_SHORT( (int)((pev->armorvalue * 100) / maxarmor) );
-		WRITE_BYTE( superguns.value );
+		WRITE_BYTE( (int)((pev->armorvalue * 100) / maxarmor) );
+		WRITE_BYTE( (int)superguns.value );
+		WRITE_BYTE( 0 );
+		WRITE_BYTE( 0 );
 	MESSAGE_END();
 
     SnagInvis();
-
 	g_pGameRules->RedrawPortrait( this );
+	ZatShotLast = false; // make sure not all dmg is seen as zat
 	return fTookDamage;
 }
 
@@ -1667,6 +1873,7 @@ void CBasePlayer::PackDeadPlayerItems( void )
 			pEntitymmc->pev->velocity = pev->velocity * 1.1;
 			pEntitymmc->pev->velocity.y = pev->velocity.y * 1.5;
 		m_rgItems[ITEM_SECURITY] = 0;
+		Elmo = true;
 	}
 
 	if ( iWeaponRules == GR_PLR_DROP_GUN_NO && iAmmoRules == GR_PLR_DROP_AMMO_NO )
@@ -1844,6 +2051,51 @@ entvars_t *g_pevLastInflictor;  // Set in combat.cpp.  Used to pass the damage i
 
 void CBasePlayer::Killed( entvars_t *pevAttacker, int iGib )
 {
+	if (pev->health > 0)
+		CorpseToBurn = false;
+
+	MESSAGE_BEGIN( MSG_ONE, gmsgArmor, NULL, pev); // clear anubisvision
+		WRITE_BYTE( 0 );
+		WRITE_BYTE( 0 );
+		WRITE_BYTE( 4 );
+		WRITE_BYTE( 0 );
+	MESSAGE_END();
+
+	if (Unas)
+	{
+		if (GameModeSet == 3)
+		{
+		int Countup=0;
+		if (UnasTeam == 1)
+			UnasTeam = 2;
+		else
+			UnasTeam = 1;
+
+			CBaseEntity *pUnas = NULL;
+    	    while ((pUnas = UTIL_FindEntityByClassname( pUnas, "player" )) != NULL)
+				if (pUnas->pev->team == UnasTeam)
+					Countup++;
+
+		int Rand = RANDOM_LONG(1,Countup);
+		Countup = 0;
+		pUnas = NULL;
+    	while ((pUnas = UTIL_FindEntityByClassname( pUnas, "player" )) != NULL)
+		{
+			((CBasePlayer *)pUnas)->UnasNext = false;
+			if (pUnas->pev->team == UnasTeam)
+			{
+				Countup++;
+				if (Countup == Rand)
+					((CBasePlayer *)pUnas)->UnasNext = true;
+			}
+		}
+		}
+		WasUnas = true;
+	}
+
+	pev->view_ofs = VEC_VIEW;
+	fakedeath = false;
+
 	CSound *pSound;
 
 	ClearBits(pev->effects, EF_DIMLIGHT);
@@ -1866,6 +2118,17 @@ void CBasePlayer::Killed( entvars_t *pevAttacker, int iGib )
 	    UTIL_Remove( pShield );
     pShield=NULL;
 
+	//remove trapbox if applicable
+	pShield=NULL;
+	while ((pShield = UTIL_FindEntityByClassname( pShield, "monster_trapbox" )) != NULL)
+		if (pShield->pev->owner == edict())
+			UTIL_Remove( pShield );
+	//remove my snakes from control
+	pShield=NULL;
+	while ((pShield = UTIL_FindEntityByClassname( pShield, "monster_larve" )) != NULL)
+		if (pShield->pev->owner == edict())
+			((CLarveMonster *)pShield)->Blockrecall = true;
+
  	PLAYBACK_EVENT_FULL( FEV_NOTHOST | FEV_RELIABLE, edict(), m_usBeamStop, 0.01, (float *)&pev->origin, (float *)&pev->angles, 0.0, 0.0, 0, 0, 0, 1 );
 
 	m_flFlashLightTime = FLASH_CHARGE_TIME + gpGlobals->time;
@@ -1874,6 +2137,8 @@ void CBasePlayer::Killed( entvars_t *pevAttacker, int iGib )
 		m_pActiveItem->Holster( );
 
 	g_pGameRules->PlayerKilled( this, pevAttacker, g_pevLastInflictor );
+	if (g_pevLastInflictor && g_pevLastInflictor != pev)
+		((CBasePlayer *)ENT(g_pevLastInflictor))->BodyCount++;
 
 	if ( m_pTank != NULL )
 	{
@@ -1937,7 +2202,7 @@ void CBasePlayer::Killed( entvars_t *pevAttacker, int iGib )
 	// UNDONE: Put this in, but add FFADE_PERMANENT and make fade time 8.8 instead of 4.12
 	// UTIL_ScreenFade( edict(), Vector(128,0,0), 6, 15, 255, FFADE_OUT | FFADE_MODULATE );
 
-	if ( ( pev->health < -40 && iGib != GIB_NEVER ) || iGib == GIB_ALWAYS )
+	if ( ( pev->health < -40 && iGib != GIB_NEVER ) || iGib == GIB_ALWAYS)
 	{
 		pev->solid			= SOLID_NOT;
 		GibMonster();	// This clears pev->model
@@ -1950,17 +2215,18 @@ void CBasePlayer::Killed( entvars_t *pevAttacker, int iGib )
 	if (HasSnake)  //dead man snake
 	{
 	int willdo=RANDOM_LONG(0,100);
-	  if (willdo < 20)
-	  {
-	      CBaseEntity *pSqueak = CBaseEntity::Create( "monster_larve", pev->origin, pev->v_angle, edict() );
-	      pSqueak->pev->velocity.z = 300;
-	      pSqueak->pev->velocity.y = RANDOM_LONG(0,300);
-	      pSqueak->pev->velocity.z = RANDOM_LONG(0,300);
-	  }
+		if (willdo < 20)
+		{
+			CBaseEntity *pSqueak = CBaseEntity::Create( "monster_larve", pev->origin, pev->v_angle, edict() );
+			pSqueak->pev->velocity.z = 300;
+			pSqueak->pev->velocity.y = RANDOM_LONG(0,300);
+			pSqueak->pev->velocity.z = RANDOM_LONG(0,300);
+		}
 	}
 	
 	//c4 explodes when you are exploded
-	if (lastdamagetype == DMG_BLAST && m_pActiveItem->m_iId == WEAPON_SATCHEL)
+	if (pevAttacker)
+	if (lastdamagetype == DMG_BLAST && m_pActiveItem->m_iId == WEAPON_SATCHEL && g_pevLastInflictor != pev && pevAttacker != pev)
 	{
 		CBaseEntity *pEnt = CBaseEntity::Create( "monster_satchel", pev->origin, Vector(0,0,0), CBaseEntity::Instance(pevAttacker)->edict() );
 		pEnt->pev->owner = CBaseEntity::Instance(pevAttacker)->edict();
@@ -1978,11 +2244,11 @@ void CBasePlayer::Killed( entvars_t *pevAttacker, int iGib )
 
 	g_pGameRules->RedrawPortrait( this );
 
-	if (fadetoblack.value > 0)
+	if (fadetoblack.value > 0 && (pev->deadflag == DEAD_DYING || pev->deadflag == DEAD_DEAD))
 		UTIL_ScreenFade( this, Vector(0,0,0),5.0,1,255,0x0004);
 }
 
-int CBasePlayer::HasWeapon( int w_id ) //endo holding this weapon?
+int CBasePlayer::HasWeapon( int w_id ) //endo: holding this weapon?
 {
 	CBasePlayerItem *pWeapon;
 	int i;
@@ -1996,6 +2262,14 @@ int CBasePlayer::HasWeapon( int w_id ) //endo holding this weapon?
 	return 0;
 }
 
+void CBasePlayer::SendGlobalTextIndex( int index ) //endo: send text event
+{
+	MESSAGE_BEGIN( MSG_ONE, gmsgConcuss, NULL, pev );
+    WRITE_BYTE( 0 );
+	WRITE_BYTE( index );
+    MESSAGE_END();
+}
+
 void CBasePlayer::SgtcThink( void )
 {	
 	if (!(IsNetClient()))
@@ -2004,6 +2278,73 @@ void CBasePlayer::SgtcThink( void )
 		pev->solid = SOLID_NOT;
 		return;
 	}
+
+	if (Weapon_Points < 6)
+		Weapon_Points = 6;
+
+	if (IsOnLadder() && m_IsShielded)
+		m_IsShielded = false;
+/*
+	if (talenttime < gpGlobals->time && talentcount == 1 && classe == 5 && pev->team == 1)
+	{
+		talentcount = 0;
+		talenttime = gpGlobals->time + 15.0;
+	}*/
+
+	// No burn threshhold
+	if (!LastBurn && CorpseToBurn)
+		BurningTime = gpGlobals->time + 0.2;
+
+	if (CorpseToBurn && BurningTime < gpGlobals->time)
+		CorpseToBurn = false;
+
+	LastBurn = CorpseToBurn;
+	// End No burn threshhold
+
+	if (fakedeath)
+		pev->view_ofs = VEC_VIEW_FAKE;
+/*	if (Unas)
+	{
+		if ( FBitSet(pev->flags, FL_DUCKING) )
+			pev->view_ofs = VEC_UNAS_DUCK_VIEW;
+		else
+			pev->view_ofs = VEC_VIEW_UNAS;
+	}*/
+
+	if (!AskingVote && PrefMode-1 < 0 && !tourny.value && allowmodevote.value && MapType != 1)
+	{
+	MESSAGE_BEGIN( MSG_ONE, gmsgHasKey, NULL, pev);
+		WRITE_BYTE( m_rgItems[ITEM_SECURITY] );
+		WRITE_BYTE( 1 );
+	MESSAGE_END();
+	AskingVote = true;
+	}
+
+	if (inverter)
+	{
+		pev->rendermode = kRenderTransAdd;
+	    pev->renderamt  = 100;
+		pev->rendercolor.x = 255;
+		pev->rendercolor.y = 0;
+		pev->rendercolor.z = 0;
+		pev->renderfx = kRenderFxGlowShell; 
+	    pev->renderamt  = 2;
+		pev->rendercolor.x = 100;
+		pev->rendercolor.y = 100;
+		pev->rendercolor.z = 255;
+	}
+
+	if (colorglow.x+colorglow.y+colorglow.z > 0)
+	{
+		pev->renderfx = kRenderFxGlowShell; 
+	    pev->renderamt = 2;
+		pev->rendercolor.x = colorglow.x;
+		pev->rendercolor.y = colorglow.y;
+		pev->rendercolor.z = colorglow.z;
+	}
+
+	if (outdisp && (!m_pActiveItem || m_pActiveItem == NULL))
+		WeapDispSet(2);
 
 	CBaseEntity *pHome=NULL;
 	char *spawnedfrom;
@@ -2036,9 +2377,9 @@ void CBasePlayer::SgtcThink( void )
 				{
 					pev->renderfx = kRenderFxGlowShell;
 					pev->renderamt = 1;
-					pev->rendercolor.x = 0 ; //r 
-					pev->rendercolor.y = 138 ; //g 
-					pev->rendercolor.z = 179 ; //b 
+                pev->rendercolor.x = ZAT_COLOR_R; //r 
+                pev->rendercolor.y = ZAT_COLOR_G; //g 
+                pev->rendercolor.z = ZAT_COLOR_B; //b
 				}
 	}
 
@@ -2051,7 +2392,7 @@ void CBasePlayer::SgtcThink( void )
 
 	if (resetpbartime < gpGlobals->time)
 		progress = 0;
-
+	
 	if (lastprogress != progress || L_Weapon_Points != Weapon_Points)
 	{
 	MESSAGE_BEGIN( MSG_ONE, gmsgProgress, NULL, pev);
@@ -2065,11 +2406,23 @@ void CBasePlayer::SgtcThink( void )
 	lastprogress = progress;
     L_Weapon_Points = Weapon_Points;
 
-	if (NextDrainTime < gpGlobals->time && ((pev->button & IN_SPRINT) || (NormalSpeed && pev->maxspeed > NormalSpeed)) && (pev->velocity.x + pev->velocity.y + pev->velocity.z))
+	if (NextDrainTime < gpGlobals->time)
 	{
+		if (((pev->button & IN_SPRINT) || (NormalSpeed && pev->maxspeed > NormalSpeed)) && (pev->velocity.x + pev->velocity.y + pev->velocity.z))
+		{
 		stamina -= 10;
         UpdateStamina();
+		}
+		if (talentcount == 1 && pev->team == 1 && classe == 1)
+			TakeDamage(pev,pev,5, DMG_DROWN);
+		
 		NextDrainTime = gpGlobals->time + 0.5;
+	}
+
+	if (ZatMarqueur) // invert vertical up velocity
+	{
+		if (pev->velocity.z > 0)
+			pev->velocity.z = -20;
 	}
 
 	if (!ZatMarqueur && !Ralenti)
@@ -2113,7 +2466,8 @@ void CBasePlayer::SgtcThink( void )
 	if ((m_rgItems[ITEM_SECURITY]>0 && lastkeyset==0) || (m_rgItems[ITEM_SECURITY]<1 && lastkeyset==1) )
 	{
 	MESSAGE_BEGIN( MSG_ONE, gmsgHasKey, NULL, pev);
-		WRITE_SHORT( m_rgItems[ITEM_SECURITY] );
+		WRITE_BYTE( m_rgItems[ITEM_SECURITY] );
+		WRITE_BYTE( 0 );
 	MESSAGE_END();
 	}
 
@@ -2155,6 +2509,7 @@ void CBasePlayer::SgtcThink( void )
 		{
 		MESSAGE_BEGIN( MSG_ONE, gmsgConcuss, NULL, pev );
         WRITE_BYTE( 150 );
+		WRITE_BYTE( 0 );
         MESSAGE_END();
 		prev[0] = 1;
 		}
@@ -2164,6 +2519,7 @@ void CBasePlayer::SgtcThink( void )
 	{
     MESSAGE_BEGIN( MSG_ONE, gmsgConcuss, NULL, pev );
     WRITE_BYTE( 0 );
+	WRITE_BYTE( 0 );
     MESSAGE_END();
 	prev[0] = 0; 
 	}
@@ -2221,9 +2577,12 @@ void CBasePlayer::SgtcThink( void )
 	{
 	int xstamina=stamina;
 	if (pev->velocity.y==0 && pev->velocity.x==0 && (pev->flags & FL_ONGROUND))
-	   stamina += 4;
+	   stamina += 3;
 	else
 	   stamina += 2;
+
+	if (Unas)
+		stamina += 5;
 
 	if (pev->button & IN_DUCK)
        stamina += 2;
@@ -2247,9 +2606,30 @@ void CBasePlayer::SgtcThink( void )
     if (stamina > pev->health)
       UpdateStamina();
 
+	if (Unas && pev->health > 99 && HealPed && pev->armorvalue < maxarmor)
+	{
+		pev->armorvalue += 1;
+		if (pev->armorvalue > maxarmor)
+			pev->armorvalue = maxarmor;
+		if ((int)((pev->armorvalue * 100) / maxarmor) != lastarm_trans || lastsupa_trans != (int)superguns.value)
+		{
+		MESSAGE_BEGIN( MSG_ONE, gmsgArmor, NULL, pev);
+		  WRITE_BYTE( (int)((pev->armorvalue * 100) / maxarmor) );
+		  WRITE_BYTE( (int)superguns.value );
+		  WRITE_BYTE( 0 );
+		  WRITE_BYTE( 0 );
+		MESSAGE_END();
+
+		lastarm_trans = (int)((pev->armorvalue * 100) / maxarmor);
+		lastsupa_trans = (int)superguns.value;
+		}
+	}
+
 	if (HasSnake && pev->health < 100 && HealPed)
 	{
        TakeHealth( 1, DMG_DROWNRECOVER );
+	   if (Unas)
+		   TakeHealth( 1, DMG_DROWNRECOVER );
 	}
 	HealPed =! HealPed;
 	staminatime = gpGlobals->time + 0.5;
@@ -2687,12 +3067,14 @@ void CBasePlayer::WaterMove()
 // TRUE if the player is attached to a ladder
 BOOL CBasePlayer::IsOnLadder( void )
 { 
-	return ( pev->movetype == MOVETYPE_FLY );
+	return ( pev->movetype == MOVETYPE_FLY);
 }
 
 void CBasePlayer::PlayerDeathThink(void)
 {
 	float flForward;
+
+	BurningTime = gpGlobals->time + 2.0;
 
 	if (FBitSet(pev->flags, FL_ONGROUND))
 	{
@@ -2728,14 +3110,16 @@ void CBasePlayer::PlayerDeathThink(void)
 		pev->movetype = MOVETYPE_NONE;
 
 	if (pev->deadflag == DEAD_DYING)
+	{
 		pev->deadflag = DEAD_DEAD;
-        
-	    pev->rendermode = kRenderNormal;
+		
+		pev->rendermode = kRenderNormal;
 		pev->renderfx = kRenderFxNone; 
 	    pev->renderamt = 255; 
         pev->rendercolor.x = 0 ; //r 
         pev->rendercolor.y = 0 ; //g 
         pev->rendercolor.z = 0 ; //b 
+	}
 
 	StopAnimation();
 
@@ -2743,6 +3127,32 @@ void CBasePlayer::PlayerDeathThink(void)
 	{
 	  // if (!snakedshot)
 	       CopyToBodyQue( pev );
+		   if (CorpseToBurn)
+		   {
+			   	CBaseEntity *pEntityxbb = NULL;
+				while ((pEntityxbb = UTIL_FindEntityByClassname( pEntityxbb, "corpse_control" )) != NULL)
+				{
+					if (Endo_distance3d(pEntityxbb->pev->origin, pev->origin) < 30 && ((CCorpseController *)pEntityxbb))
+						((CCorpseController *)pEntityxbb)->Burn = true;
+				}
+				CorpseToBurn = false;
+		   }
+			
+		   CBaseEntity *pEntityxbb = NULL;
+			while ((pEntityxbb = UTIL_FindEntityByClassname( pEntityxbb, "corpse_control" )) != NULL)
+			{
+				if (Endo_distance3d(pEntityxbb->pev->origin, pev->origin) < 30 && ((CCorpseController *)pEntityxbb))
+				{
+					if (WasUnas)
+						((CCorpseController *)pEntityxbb)->IsUnas = true;
+					((CCorpseController *)pEntityxbb)->pOwnager = this;
+				}
+			}
+				WasUnas = false;
+
+
+	if (fadetoblack.value > 0 && (pev->deadflag == DEAD_DYING || pev->deadflag == DEAD_DEAD))
+		UTIL_ScreenFade( this, Vector(0,0,0),5.0,1,255,0x0004);
 /*	   else
 	   {
 		   edict_s *eSpit;
@@ -2774,7 +3184,8 @@ void CBasePlayer::PlayerDeathThink(void)
 			m_fDeadTime = gpGlobals->time;
 			pev->deadflag = DEAD_RESPAWNABLE;
 		}
-		
+		if (fadetoblack.value > 0 && (pev->deadflag == DEAD_DYING || pev->deadflag == DEAD_DEAD))
+			UTIL_ScreenFade( this, Vector(0,0,0),5.0,1,255,0x0004);
 		return;
 	}
 
@@ -2785,6 +3196,8 @@ void CBasePlayer::PlayerDeathThink(void)
 	{
 		// go to dead camera. 
 		StartDeathCam();
+		if (fadetoblack.value > 0 && (pev->deadflag == DEAD_DYING || pev->deadflag == DEAD_DEAD))
+			UTIL_ScreenFade( this, Vector(0,0,0),5.0,1,255,0x0004);
 	}
 	if ( g_pGameRules->IsMultiplayer())
 	{
@@ -2801,7 +3214,7 @@ void CBasePlayer::PlayerDeathThink(void)
 	m_iRespawnFrames = 0;
 
 	//respawn(pev, !(m_afPhysicsFlags & PFLAG_OBSERVER) );// don't copy a corpse if we're in deathcam.
-	
+
 	pev->nextthink = -1;
 	g_pGameRules->RedrawPortrait( this );
 }
@@ -2831,6 +3244,13 @@ void CBasePlayer::StartDeathCam( void )
 	m_usMainStopx = PRECACHE_EVENT( 1, "events/mains.sc");
 	PLAYBACK_EVENT( 0, edict(), m_usMainStopx );
 	EMIT_SOUND(ENT(pev), CHAN_WEAPON, "empty.wav", 1.0, ATTN_NORM);
+
+	MESSAGE_BEGIN( MSG_ONE, gmsgArmor, NULL, pev);
+		WRITE_BYTE( 0 );
+		WRITE_BYTE( 0 );
+		WRITE_BYTE( 4 );
+		WRITE_BYTE( 0 );
+	MESSAGE_END();
 
 	if ( !m_IsFirstCam)
 	{
@@ -3063,7 +3483,7 @@ void CBasePlayer::Jump()
 		pev->velocity = pev->velocity + pev->basevelocity;
 	}
 
-	if (!captain)
+	if (!captain && !Unas)
 	{
 	stamina -= (pev->armorvalue * 0.15) + 10;
 	if (stamina < 0)
@@ -3074,8 +3494,6 @@ void CBasePlayer::Jump()
 	if (superman && (pev->button & IN_SPRINT))
 		pev->movetype = MOVETYPE_NOCLIP;
 }
-
-
 
 // This is a glorious hack to find free space when you've crouched into some solid space
 // Our crouching collisions do not work correctly for some reason and this is easier
@@ -3104,7 +3522,18 @@ void CBasePlayer::Duck( )
 			SetAnimation( PLAYER_WALK );
 		}
 		if (pev->movetype == MOVETYPE_NOCLIP && superman)
-			pev->movetype = MOVETYPE_STEP;
+			pev->movetype = MOVETYPE_WALK;
+		
+		if (fakedeath && pev->team == 2 && classe == 3)
+			Talent();
+
+	/*	if (Unas)
+		{
+		if ( FBitSet(pev->flags, FL_DUCKING) )
+			pev->view_ofs = VEC_UNAS_DUCK_VIEW;
+		else
+			pev->view_ofs = VEC_VIEW_UNAS;
+		}*/
 	}
 }
 
@@ -3172,7 +3601,7 @@ void CBasePlayer::InitStatusBar()
 	m_SbarString1[0] = m_SbarString0[0] = 0; 
 }
 
-void CBasePlayer::UpdateStatusBar()
+void CBasePlayer::UpdateStatusBar()  // crosshair status player
 {
 	int newSBarState[ SBAR_END ];
 	char sbuf0[ SBAR_STRING_SIZE ];
@@ -3195,13 +3624,13 @@ void CBasePlayer::UpdateStatusBar()
 		{
 			CBaseEntity *pEntity = CBaseEntity::Instance( tr.pHit );
 
-			if (pEntity->Classify() == CLASS_PLAYER )
+			if (pEntity->Classify() == CLASS_PLAYER && pEntity->pev->renderamt > 30 && pEntity->pev->team > 0)
 			{
 				newSBarState[ SBAR_ID_TARGETNAME ] = ENTINDEX( pEntity->edict() );
 				strcpy( sbuf1, "1 %p1\n2 Health: %i2%%\n3 Armor: %i3%%" );
 
 				// allies and medics get to see the targets health
-				if ( g_pGameRules->PlayerRelationship( this, pEntity ) == GR_TEAMMATE )
+				if ( g_pGameRules->PlayerRelationship( this, pEntity ) == GR_TEAMMATE)
 				{
 					newSBarState[ SBAR_ID_TARGETHEALTH ] = 100 * (pEntity->pev->health / pEntity->pev->max_health);
 					newSBarState[ SBAR_ID_TARGETARMOR ] = pEntity->pev->armorvalue; //No need to get it % based since 100 it's the max.
@@ -4044,7 +4473,7 @@ void CBasePlayer::PostThink()
 
 	SgtcThink();
     //endos shield code with port mover
-	if (m_IsShielded || gatetime > gpGlobals->time)
+	if (m_IsShielded || gatetime > gpGlobals->time || fakedeath)
 	{ 
 		pev->friction = 0.0;      //makes player still
 		pev->velocity.x = 0;
@@ -4078,6 +4507,8 @@ void CBasePlayer::PostThink()
 	if (stamina < 20 && !ZatMarqueur && !Ralenti && pev->button & IN_SPRINT)
 	{
 		pev->maxspeed = 0;
+		if (pev->velocity.z > 0)
+			pev->velocity.z = -20;
         pev->velocity = Vector(0,0,pev->velocity.z);
 	}
 
@@ -4466,6 +4897,20 @@ void CBasePlayer::Spawn( void )
 	progress            = 0;
 	spawnedtime         = gpGlobals->time;
     knifedone           = false;
+	InitPort            = false;
+	CorpseToBurn		= false;
+	fakedeath			= false;
+
+	BodyCount			= 0;
+	talenttime          = 0;
+	talentcount         = 0;
+
+	InCampZone = false;
+	LastBadTime = IsCamping = FirstBadTime = 0;
+	CampWarn(0);
+
+	SpecialSettings[0] = 0;
+	SpecialSettings[1] = 0;
 
 	allowchange         = true;
 	m_bitsHUDDamage		= -1;
@@ -4479,6 +4924,7 @@ void CBasePlayer::Spawn( void )
 	NormalSpeed = -1;
 	Deadmanplant = false;
 	SnakeUp = 0;
+	Disabled = false;
 
 	if (Weapon_Points < 1)
         Weapon_Points = 6;
@@ -4486,8 +4932,9 @@ void CBasePlayer::Spawn( void )
     CuePortraitFresh = true;
 	resetpbartime = gpGlobals->time - 1.0;
 
-	if (fadetoblack.value == 0 || (!IsObserver() && fadetoblack.value > 0))
-        UTIL_ScreenFade( this, Vector(0,0,0), 0.05, 0.05, 0, 0x0000 );
+	Unas = UnasNext;
+	UnasNext = false;
+
 /*
 	CBaseEntity *pShield=NULL; //clear all shield effects owned by player
 	while ((pShield = UTIL_FindEntityByClassname( pShield, "effect_shield" )) != NULL && (edict()==pShield->pev->owner))
@@ -4544,7 +4991,11 @@ void CBasePlayer::Spawn( void )
 	g_pGameRules->SetDefaultPlayerTeam( this );
 	g_pGameRules->GetPlayerSpawnSpot( this );
 
-	SET_MODEL(ENT(pev), "models/player/commander/commander.mdl");
+	if (!Unas)
+		SET_MODEL(ENT(pev), "models/player/commander/commander.mdl");
+	else
+		SET_MODEL(ENT(pev), "models/player/unas/unas.mdl");
+
     g_ulModelIndexPlayer = pev->modelindex;
 	pev->sequence		= LookupActivity( ACT_IDLE );		
 
@@ -4553,11 +5004,18 @@ void CBasePlayer::Spawn( void )
 	else
 		UTIL_SetSize(pev, VEC_HULL_MIN, VEC_HULL_MAX);
 
-    pev->view_ofs = VEC_VIEW;
+	pev->view_ofs = VEC_VIEW;
+
+	if (Unas)
+	{
+	m_bloodColor	= BLOOD_COLOR_GREEN;
+	//pev->view_ofs = VEC_VIEW_UNAS;
+	}
+
+ 
 	//pev->view_ofs.z += 100;
 	Precache();
 	m_HackedGunPos		= Vector( 0, 32, 0 );
-
 	if ( m_iPlayerSound == SOUNDLIST_EMPTY )
 		ALERT ( at_console, "Couldn't alloc player sound slot!\n" );
 
@@ -4589,26 +5047,40 @@ void CBasePlayer::Spawn( void )
 	{
     MESSAGE_BEGIN( MSG_ONE, gmsgConcuss, NULL, pev );
     WRITE_BYTE( 0 );
+	WRITE_BYTE( 0 );
     MESSAGE_END();
 	}
 	g_pGameRules->PlayerSpawn( this );
 	g_pGameRules->RedrawPortrait( this );
 	
 	if (pev->armorvalue < 0)
-		pev->armorvalue=0;
+		pev->armorvalue = 0;
 
-	maxarmor = pev->armorvalue;
+	//maxarmor = pev->armorvalue;
 	
 	MESSAGE_BEGIN( MSG_ONE, gmsgArmor, NULL, pev);
-		WRITE_SHORT( (int)((pev->armorvalue * 100) / maxarmor) );
-		WRITE_BYTE( superguns.value );
+		WRITE_BYTE( (int)((pev->armorvalue * 100) / maxarmor) );
+		WRITE_BYTE( (int)superguns.value );
+		WRITE_BYTE( 0 );
+		WRITE_BYTE( 0 );
 	MESSAGE_END();
 
 	MESSAGE_BEGIN( MSG_ONE, gmsgHudInfoMode, NULL, pev );
     WRITE_BYTE( 0 );
     MESSAGE_END();
+	
+	MESSAGE_BEGIN( MSG_ONE, gmsgHasKey, NULL, pev);
+		WRITE_BYTE( 0 );
+    if (!tourny.value && allowmodevote.value && MapType != 1)
+		WRITE_BYTE( 0 );
+	else
+		WRITE_BYTE( 2 );
+	MESSAGE_END();
 
 	NormalSpeed = pev->maxspeed;
+
+	if (fadetoblack.value == 0 || (!IsObserver() && fadetoblack.value > 0))
+        UTIL_ScreenFade( this, Vector(0,0,0), 0.05, 0.05, 0, 0x0000 );
 }
 
 
@@ -4703,16 +5175,15 @@ int CBasePlayer::Restore( CRestore &restore )
     g_ulModelIndexPlayer = pev->modelindex;
 
 	if ( FBitSet(pev->flags, FL_DUCKING) ) 
-	{
-		// Use the crouch HACK
-		//FixPlayerCrouchStuck( edict() );
-		// Don't need to do this with new player prediction code.
 		UTIL_SetSize(pev, VEC_DUCK_HULL_MIN, VEC_DUCK_HULL_MAX);
-	}
 	else
-	{
 		UTIL_SetSize(pev, VEC_HULL_MIN, VEC_HULL_MAX);
-	}
+
+	pev->view_ofs = VEC_VIEW;
+	m_HackedGunPos		= Vector( 0, 32, 0 );
+
+/*	if (Unas)
+		pev->view_ofs = VEC_VIEW_UNAS;*/
 
 	g_engfuncs.pfnSetPhysicsKeyValue( edict(), "hl", "1" );
 
@@ -4892,17 +5363,30 @@ void CBasePlayer::SelectLastItem(void)
 	if ( m_pActiveItem && !m_pActiveItem->CanHolster())
 		return;
 
+	//Check that weapon is inactive & clear for removal
+	if ( m_pActiveItem && ((CBasePlayerWeapon *)m_pActiveItem)->m_flNextPrimaryAttack > UTIL_WeaponTimeBase())
+		return;
+
 	ResetAutoaim( );
 
 	// FIX, this needs to queue them up and delay
 	if (m_pActiveItem)
+	{
+		((CBasePlayerWeapon *)m_pActiveItem)->WeaponIdle();
 		m_pActiveItem->Holster( );
-	
+	}
+
 	CBasePlayerItem *pTemp = m_pActiveItem;
 	m_pActiveItem = m_pLastItem;
 	m_pLastItem = pTemp;
 	m_pActiveItem->Deploy( );
 	m_pActiveItem->UpdateItemInfo( );
+
+	MESSAGE_BEGIN(MSG_ONE, gmsgAboutMe, NULL, pev);
+	    WRITE_BYTE(1);
+		WRITE_SHORT( 0 );
+		WRITE_SHORT( 0 );
+	MESSAGE_END();
 
 	safetime = gpGlobals->time + 0.8;
 }
@@ -5125,7 +5609,7 @@ void CBasePlayer :: UpdateStamina( void )
 		return;
 
 	  MESSAGE_BEGIN( MSG_ONE, gmsgStamina, NULL, pev);
-		 WRITE_SHORT( stamina );
+		 WRITE_BYTE( stamina );
 	  MESSAGE_END();
 
 	laststamina = stamina;
@@ -5134,7 +5618,7 @@ void CBasePlayer :: UpdateStamina( void )
 void CBasePlayer :: ChangeSubmodel( void )
 {
 	  MESSAGE_BEGIN( MSG_ONE, gmsgSubModel, NULL, pev);
-		 WRITE_SHORT( submodel );
+		 WRITE_BYTE( submodel );
 	  MESSAGE_END();
 }
 /*
@@ -6018,7 +6502,7 @@ void CBasePlayer :: ShieldThinker( void )   //endos shield code
        m_IsShielded = false;
 	}
 
-	if ((ammo_invis < 20) && !m_IsShielded && !IsInvis)
+	if ((ammo_invis < INVIS_MAX_CARRY) && !m_IsShielded && !IsInvis)
 	   ammo_invis++;
 
        ammofreshtime = gpGlobals->time + 1.5;

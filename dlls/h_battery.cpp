@@ -178,8 +178,10 @@ void CRecharge::Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE use
 	m_flNextCharge = gpGlobals->time + 0.1;
 
 	MESSAGE_BEGIN( MSG_ONE, gmsgArmor, NULL, pActivator->pev);
-		WRITE_SHORT( (int)((pActivator->pev->armorvalue * 100) / ((CBasePlayer *)pActivator)->maxarmor) );
-	    WRITE_BYTE( superguns.value );
+		WRITE_BYTE( (int)((pActivator->pev->armorvalue * 100) / ((CBasePlayer *)pActivator)->maxarmor) );
+	    WRITE_BYTE( (int)superguns.value );
+		WRITE_BYTE( 0 );
+		WRITE_BYTE( 0 );
 	MESSAGE_END();
 }
 

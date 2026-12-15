@@ -75,8 +75,6 @@ void CHudHealth::Reset( void )
 {
 	// make sure the pain compass is cleared when the player respawns
 	m_fAttackFront = m_fAttackRear = m_fAttackRight = m_fAttackLeft = 0;
-
-
 	// force all the flashing damage icons to expire
 	m_bitsDamage = 0;
 	for ( int i = 0; i < NUM_DMG_TYPES; i++ )
@@ -210,7 +208,7 @@ int CHudHealth::Draw(float flTime)
 		int xpg = m_iHealth;
 		if (xpg < 1)
 			xpg = 0;
-		HealthWidth = gHUD.GetSpriteRect(gHUD.m_HUD_number_0).right - gHUD.GetSpriteRect(gHUD.m_HUD_number_0).left;
+		HealthWidth = gHUD.GetSpriteRect(gHUD.m_HUD_number[0]).right - gHUD.GetSpriteRect(gHUD.m_HUD_number[0]).left;
 		int CrossWidth = gHUD.GetSpriteRect(m_HUD_cross).right - gHUD.GetSpriteRect(m_HUD_cross).left;
 
 		y = ScreenHeight - gHUD.m_iFontHeight - gHUD.m_iFontHeight / 2;

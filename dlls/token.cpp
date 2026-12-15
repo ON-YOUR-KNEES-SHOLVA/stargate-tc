@@ -16,10 +16,14 @@ extern int Endo_distance3d(Vector first, Vector second);
 extern int Endo_intconstrain(int min, int max, int number);
 extern Vector Endo_InverseVelocity(Vector Velocity, int mode);
 extern Vector Endo_InverseAngle(Vector Angle, int mode);
+extern float Endo_takefromlarger(int first, int second);
 extern Vector firstplace, LastKeyPlace;
 extern bool bomby;
 extern int g_mapmode;
 extern cvar_t gamemodex;
+
+int GlobalBombState=0;
+extern int GameModeSet;
 
 #define SF_ALL_STARTON		0x0002
 
@@ -58,7 +62,7 @@ PRECACHE_SOUND("items/cliprelease1.wav");
 bool CToken :: Activator( CBaseEntity *pActivator )
 {
 	bool hasdone=false;
-    if (!pActivator->IsPlayer() || Endo_distance3d(pActivator->pev->origin, pev->origin) > 60)
+    if (!pActivator->IsPlayer() || Endo_distance3d(pActivator->pev->origin, pev->origin) > 60 || (Endo_takefromlarger(pActivator->pev->origin.z, pev->origin.z) > 60))
        return false;
     
 	CBasePlayer *pOtherr;
@@ -79,8 +83,8 @@ bool CToken :: Activator( CBaseEntity *pActivator )
 		}
 		else
 		{
-           pOtherr->progress += 2;
-		   pOtherr->resetpbartime = gpGlobals->time + 0.2;
+           pOtherr->progress++;
+		   pOtherr->resetpbartime = gpGlobals->time + 0.15;
 		   return false;
 		}
 	}
@@ -187,6 +191,7 @@ if (pev->health == 30)
 
 		UTIL_ScreenShake( pev->origin, 10.0, (countdowntimex * 10) * 2, countdowntimex, 2000 );
         LastKeyPlace = firstplace;
+		GlobalBombState = 2;
 
 		bomby = true;
 	}
@@ -223,27 +228,6 @@ LINK_ENTITY_TO_CLASS( special_teleport_in, CSpecialTeleport );
 
 void CSpecialTeleport :: Think( void )
 {
-/*	if (pev->health == 69)
-	{
-		Disabled = !(pev->spawnflags & SF_ALL_STARTON);
-		pev->health = 100;
-	}*/
-
- 	if (pStart == NULL)
-	{
-        CBaseEntity *pSource = NULL;
-		while ((pSource = UTIL_FindEntityByTargetname( pSource, STRING(pev->message) )) != NULL)
-            pStart = pSource;	    
-	}
-
-	if (pTargetm == NULL || STRING(pev->target) != lasttarget)
-	{
-		CBaseEntity *pScaned2 = NULL;
-		while ((pScaned2 = UTIL_FindEntityByTargetname( pScaned2, STRING(pev->target) )) != NULL)
-            pTargetm = pScaned2;
-        lasttarget = STRING(pev->target);
-	}
-
 	pev->nextthink = gpGlobals->time + 0.5;
 }
 
@@ -252,16 +236,25 @@ void CSpecialTeleport :: TeleportTouch( CBaseEntity *pOther )
 	if (Disabled)
 		return;
 
-	if (pTargetm == NULL || pStart == NULL)
-	    return;
+	if (!pOther || pOther == NULL)
+		return;
 
+	if (pStart == NULL)
+	{
+		    CBaseEntity *pSource = NULL;
+			while ((pSource = UTIL_FindEntityByTargetname( pSource, STRING(pev->message) )) != NULL)
+	          pStart = pSource;	    
+	}
 	if (pTargetm == NULL || STRING(pev->target) != lasttarget)
 	{
-		CBaseEntity *pScaned2 = NULL;
-		while ((pScaned2 = UTIL_FindEntityByTargetname( pScaned2, STRING(pev->target) )) != NULL)
-            pTargetm = pScaned2;
-        lasttarget = STRING(pev->target);
+			CBaseEntity *pScaned2 = NULL;
+			while ((pScaned2 = UTIL_FindEntityByTargetname( pScaned2, STRING(pev->target) )) != NULL)
+				pTargetm = pScaned2;
+			lasttarget = STRING(pev->target);
 	}
+
+	if (pTargetm == NULL || pStart == NULL)
+	    return;
 
 	CBasePlayer *pPlyr = NULL;
 	CSatchelCharge *pSat = NULL;
@@ -276,7 +269,7 @@ void CSpecialTeleport :: TeleportTouch( CBaseEntity *pOther )
     if (players > 0)
 		limit = 0;
 
-	for (int i = 0 + limit; i < 14; i++)
+	for (int i = 0 + limit; i < 16; i++)
 	{
     switch (i)
 	{
@@ -294,6 +287,8 @@ void CSpecialTeleport :: TeleportTouch( CBaseEntity *pOther )
 	case 11: classer = "game_nuke";        break;
 	case 12: classer = "big_lance_proj";   break;
 	case 13: classer = "temp_eject";       break;
+	case 14: classer = "zat_proj";		   break;
+	case 15: classer = "monster_zatboom";  break;
 	}
 
 	while ((pScaned = UTIL_FindEntityByClassname( pScaned, classer )) != NULL)
@@ -326,7 +321,7 @@ void CSpecialTeleport :: TeleportTouch( CBaseEntity *pOther )
 		{
 		case 0:
 		    pPlyr = (CBasePlayer *)pScaned;
-		    pPlyr->m_IsShielded = false;
+			pPlyr->m_IsShielded = false;
 			break;
 		case 3:
 			pProj = (CLanceProj *)pScaned;
@@ -335,7 +330,7 @@ void CSpecialTeleport :: TeleportTouch( CBaseEntity *pOther )
 			break;
 		case 5:
 		    pSat = (CSatchelCharge *)pScaned;
-		    pSat->Unstick();
+			pSat->Unstick();
 			break;
 		case 12:
 			pProjm = (CBigLanceProj *)pScaned;
@@ -355,11 +350,11 @@ void CSpecialTeleport :: TeleportTouch( CBaseEntity *pOther )
 				UTIL_Remove(pEjected);
 			}
 			break;
+		case 14:
+			pScaned->SpecialSettings[9] = 1;
+			break;
 		}
-
-/*	    pScaned->pev->origin = Endo_HorizonSwing(pTargetm->pev->origin, pScaned->pev->origin, 45);	
-		ALERT(at_console, "%d, %d\n", pScaned->pev->origin.x, STRING(pScaned->pev->origin.y));
-*/		}
+	}
 	}
 	}
 }
@@ -487,15 +482,15 @@ void CModeRelay :: Use( CBaseEntity *pActivator, CBaseEntity *pCaller, USE_TYPE 
 {
 	bool isok=false;
 
-	if (mode_a > 0 && gamemodex.value == 0)
+	if (mode_a > 0 && GameModeSet == 0)
 		isok=true;
-	if (mode_b > 0 && gamemodex.value == 1)
+	if (mode_b > 0 && GameModeSet == 1)
 		isok=true;
-	if (mode_c > 0 && gamemodex.value == 2)
+	if (mode_c > 0 && GameModeSet == 2)
 		isok=true;
-	if (mode_d > 0 && gamemodex.value == 3)
+	if (mode_d > 0 && GameModeSet == 3)
 		isok=true;
-	if (mode_e > 0 && gamemodex.value == 4)
+	if (mode_e > 0 && GameModeSet == 4)
 		isok=true;
 	if (mode_f > 0 && g_mapmode == 2 )
 		isok=true;
@@ -517,8 +512,6 @@ void CModeRelay :: Spawn( void )
 	SetUse( &CModeRelay ::Use );
 	pev->nextthink = gpGlobals->time + 0.5;
 }
-
-
 
 LINK_ENTITY_TO_CLASS( entity_spawn_round, CEntSpawn );
 

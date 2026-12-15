@@ -73,6 +73,9 @@ int CMainDieu::GetItemInfo(ItemInfo *p)
 
 BOOL CMainDieu::Deploy( )
 {
+	#ifndef CLIENT_DLL
+	m_pPlayer->WeapDispSet(1);
+	#endif
 	isHiting=false;
     hascont=false;
 	//hive

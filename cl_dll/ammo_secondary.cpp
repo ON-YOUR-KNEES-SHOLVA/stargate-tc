@@ -57,10 +57,10 @@ int CHudAmmoSecondary :: Draw(float flTime)
 {
 	if ( (gHUD.m_iHideHUDDisplay & ( HIDEHUD_WEAPONS | HIDEHUD_ALL )) )
 		return 1;
-
+/*
 	// draw secondary ammo icons above normal ammo readout
 	int a, x, y, r, g, b, AmmoWidth;
-	UnpackRGB( r, g, b, /*RGB_YELLOWISH*/RGB_STARGATISH);
+	UnpackRGB( r, g, b, RGB_STARGATISH);
 	a = (int) max( MIN_ALPHA, m_fFade );
 	if (m_fFade > 0)
 		m_fFade -= (gHUD.m_flTimeDelta * 20);  // slowly lower alpha to fade out icons
@@ -106,7 +106,7 @@ int CHudAmmoSecondary :: Draw(float flTime)
 			FillRGBA(x, y, (AmmoWidth/10), gHUD.m_iFontHeight, r, g, b, a);
 		}
 	}
-
+*/
 	return 1;
 }
 

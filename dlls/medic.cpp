@@ -63,6 +63,9 @@ int CMedicx::GetItemInfo(ItemInfo *p)
 
 BOOL CMedicx::Deploy( )
 {
+	#ifndef CLIENT_DLL
+	m_pPlayer->WeapDispSet(2);
+	#endif
 	//onehanded
 	return DefaultDeploy( "models/v_medic.mdl", "models/p_medic.mdl", MEDIC_DRAW, "onehanded", 0 );
 }

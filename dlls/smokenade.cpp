@@ -70,6 +70,9 @@ return 1;
 
 BOOL CSmokeGrenade::Deploy( )
 {
+		#ifndef CLIENT_DLL
+	m_pPlayer->WeapDispSet(2);
+	#endif
 //m_flReleaseThrow = -1;
 m_flReleaseThrow = 0;
 m_flStartThrow = 0;
@@ -161,7 +164,7 @@ m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType]--;
 
 UTIL_MakeVectors( angThrow );
 
-Vector vecSrc = m_pPlayer->pev->origin + m_pPlayer->pev->view_ofs + gpGlobals->v_forward * 20;
+Vector vecSrc = m_pPlayer->pev->origin + m_pPlayer->pev->view_ofs + gpGlobals->v_forward * 16;
 
 Vector vecThrow = gpGlobals->v_forward * flVel + m_pPlayer->pev->velocity;
 

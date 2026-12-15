@@ -7,58 +7,73 @@
 #include "parsemsg.h"
 #include <string.h>
 #include "r_efx.h"
+#include "event_api.h"
+#include "event_args.h"
 
 #include "vgui_TeamFortressViewport.h"
 //#include "sgtc_viewport.h"
-float v_SubModel;
-int lasthud, realteam;
-bool b_Nvis;
+#define PI 3.14159265
+
+extern bool hascleansed;
+float VoteCast=0;
+int VoteSet = -1, SolidVoteSet = -1;
+
+bool Once = false;
+int v_SubModel, PortHang;
 extern vec3_t v_angles;
+extern vec3_t v_origin;
+extern int Teamwinset;
+float m_gameTitleTime, lastlight;
+bool unasview;
 
-float v_Stamina;
-
-int code[255];
-int x_cord[255];
-int y_cord[255];
-int timestay[255];
-int sliderA, SlideWaitA;
-int sliderB = 160, SlideWaitB;
-int x_Id, x_team, Pit[33], Pit2[33];
+extern int CL_IsDead( void );
+int v_Stamina;
+extern int textprompt;
+int x_team;
+int x_special;
 extern int Change[28];
 extern int Total;
 extern int WP_Reset;
-
 int superguns;
+extern cvar_t *cust_color;
+int x_lastteam;
+bool blockcontrols;
 
-int v_Pit, v_Pit2;
+int IDX[MAX_PLAYERS];
+vec3_t IDX_pos[MAX_PLAYERS];
+float IDX_last[MAX_PLAYERS];
 
-extern cvar_t  *cust_color;
+extern HSPRITE m_Crosshair;
+extern wrect_t m_rcCrosshair;
 
+dlight_t *dl;
 //corrected new portrait vars
-/*
-    int zz_Number=0;
-	int zz_portrait;
-	float zz_hp;
-	int zz_team;
-	int zz_class;
-	int zz_Id;
-	int zz_r;
-	int zz_g;
-	int zz_b;
-	char *zz_name;
-    int zz_special;
-*/
-	int Pp_portrait[32];
-	float Pp_hp[32];
-	int Pp_team[32];
-	int Pp_class[32];
-	int Pp_Id[32];
-	int Pp_r[32];
-	int Pp_g[32];
-	int Pp_b[32];
-	char *Pp_name[32];
-    int Pp_special[32];
-	static char szBuf[32][128];
+static char szBuf[32][128];
+
+//Event Prompter Text
+char *PrompterTextIndex[]= {
+"NULL",
+"#KEY_COLLECTED",
+"#KEY_DROPPED",
+"#BOMB_ARMING",
+"#BOMB_ARMING_INTERRUPTED",
+"#BOMB_ARMED",
+"#CTRL_CAP_ENMY",
+"#CTRL_CAP_ALLY",
+"#STRUCT_ATTACKED",
+"#ENMY_CAP_KILLED",
+"#ALLY_CAP_KILLED",
+"#TOURN_START",
+"#TOURN_ABORTED",
+"#TOURN_AWARD",
+"#CTP_STND_TAU",
+"#CTP_STND_GOU",
+"#MODE0",
+"#MODE1",
+"#MODE2",
+"#MODE3",
+"#MODE4"
+};
 
 void CSGTCViewport::ClearPort( void )
 {
@@ -68,7 +83,21 @@ void CSGTCViewport::ClearPort( void )
 		 Pp_Id[i] = 0;
 		 Pit[i] = 0;
 		 Pit2[i] = 125;
+		 Pp_team[i]=0;
 	}
+}
+
+void CSGTCViewport::PortRuleCheck( void )
+{
+	for (int i = 0; i < 33; i++)
+		if (Pp_team[i] != x_team )
+		{
+			Pp_portrait[i] = 0;
+			Pp_Id[i] = 0;
+			Pit[i] = 0;
+			Pit2[i] = 125;
+    		Pp_team[i]=0;
+		}
 }
 
 void CSGTCViewport::ClearPortId( int Id )
@@ -86,31 +115,16 @@ void CSGTCViewport::ClearPortId( int Id )
 	}
 }
 
-void CSGTCViewport::ClearOtherTeam( void )
+void CSGTCViewport::PortInput(int portrait, float hp, int team, int classe, int Id, int r, int g, int b, char *name, int special)
 {
-    for (int i = 0; i < 33; i++)
-	{
-		if (Pp_team[i] != x_team && Pp_portrait[i] != 0)
-		{
-			Pp_portrait[i] = 0;
-			Pp_Id[i] = 0;
-			Pit[i] = 0;
-		    Pit2[i] = 125;
-		}
-	}
-}
-
-void CSGTCViewport::PortInput(	int portrait, float hp, int team, int classe, int Id, int r, int g, int b, char *name, int special)
-{
-	if (x_team != team) //dont show own player or enemy
+	if (!portrait || !Id || !name) // Prevent empty entry & resulting crash 
 		return;
 
     for (int i = 0; i < 33; i++)
 	{ 
 		if (Pp_Id[i] == Id && Pp_portrait[i] != 0) //update and releave
 		{
-			/*char *msg_text = LookupString( name );
-	        msg_text = strcpy( szBuf[i], msg_text );*/
+            int LastTeam = Pp_team[i];
 	        Pp_portrait[i] = portrait;
 	        Pp_hp[i] = hp;
 	        Pp_team[i] = team;
@@ -121,12 +135,15 @@ void CSGTCViewport::PortInput(	int portrait, float hp, int team, int classe, int
 	        Pp_b[i] = b;
 			Pp_name[i] = LookupString( name );
 	        Pp_name[i] = strcpy( szBuf[i], Pp_name[i] );
-	        //Pp_name[i] = msg_text;
             Pp_special[i] = special;
-
+			if (LastTeam != Pp_team[i]) //If team has changed check rules
+				PortRuleCheck(); //Clears existing player entries who have changed to enemy
 			return;
 		}
 	}
+
+	if (x_team != team) //dont create enemy entry
+		return;
 
     for (int ij = 0; ij < 33; ij++) //find empty port and fill it
 	{ 
@@ -150,9 +167,10 @@ void CSGTCViewport::PortInput(	int portrait, float hp, int team, int classe, int
 	}
 }
 
-
 cvar_t	*showportrait;
 cvar_t	*radar_hud;
+cvar_t	*selfport;
+cvar_t	*low_vision;
 
 char *sRadioSound[] =
 {
@@ -335,6 +353,10 @@ int getSpriteByPortrait( int p_portrait)
 		t_sprite=gHUD.GetSpriteIndex( "horus" );
 		break;
 
+	case PORTRAIT_UNAS:
+		t_sprite=gHUD.GetSpriteIndex( "unas" );
+		break;
+
 	default:
 		t_sprite=gHUD.GetSpriteIndex( "inconnu" );
 		break;
@@ -354,7 +376,6 @@ DECLARE_MESSAGE(m_sgtcViewport, Armor )
 DECLARE_MESSAGE(m_sgtcViewport, Stamina )
 DECLARE_MESSAGE(m_sgtcViewport, SubModel )
 DECLARE_MESSAGE(m_sgtcViewport, HasKey )
-DECLARE_MESSAGE(m_sgtcViewport, HideHud )
 DECLARE_MESSAGE(m_sgtcViewport, HudInfoMode )
 DECLARE_MESSAGE(m_sgtcViewport, TicketMode )
 DECLARE_MESSAGE(m_sgtcViewport, Gtickets )
@@ -383,19 +404,10 @@ char *CSGTCViewport::LookupString( const char *msg, int *msg_dest )
 		return (char*)msg;
 }
 
-/*void CSGTCViewport::HitTestPanel::internalMousePressed(MouseCode code)
-{
-	gEngfuncs.Con_Printf( "internal mouse pressed\n" );
-	if (gHUD.m_sgtcViewport.m_cursorVisible)
-		gHUD.m_sgtcViewport.mousePressed( code, this);
-}*/
-
 void CSGTCViewport::mousePressed(MouseCode code,Panel* panel)
 {
-	//gEngfuncs.Con_Printf( "mouse pressed\n" );
 	if (m_mouseIsOver)
 	{
-		ShowRadioVGUI();
 	}
 	
 	m_mouseIsOver=0;
@@ -405,76 +417,8 @@ void CSGTCViewport::mousePressed(MouseCode code,Panel* panel)
 
 void CSGTCViewport::cursorMoved(int x, int y, Panel *panel)
 {
-	//gEngfuncs.Con_Printf( "cursor moved to %d,%d\n", x, y );
-	//m_mouseIsOver=0;
-
 	return; //no radio
-
-	for (int i=1; i<=v_nbPortrait; i++)
-	{
-		//gEngfuncs.Con_Printf( "i=%d\n", i );
-		if (x<ScreenWidth-(64+16)*i)
-		{
-		//	gEngfuncs.Con_Printf( "x<\n" );
-		}
-		else if (x>ScreenWidth-(64+16)*(i-1)-16)
-		{
-		//	gEngfuncs.Con_Printf( "x>\n" );
-		}
-		else if (y<16)
-		{
-		//	gEngfuncs.Con_Printf( "y<\n" );
-		}
-		else if (y>80)
-		{
-		//	gEngfuncs.Con_Printf( "y>\n" );
-		}
-		else
-		//if (x<ScreenWidth-(64+16)*i || x>ScreenWidth-(64+16)*(i-1)-16 || y<16 || y>80 );
-		//	continue;
-		{
-		//	gEngfuncs.Con_Printf( "i=%d\n", i);
-			m_mouseIsOver=i;
-		}
-	}
-	if (!m_mouseIsOver)
-		return;
-	
-	if (m_radioVGUIVisible)
-	{
-		int t_xPos=ScreenWidth-(64+16)*(m_mouseIsOver-1)-16-3*XRES(80);
-
-		if (t_xPos<0)
-			t_xPos=0;
-
-		gViewPort->m_RadioMenu->x_radio=t_xPos;
-		gViewPort->m_RadioMenu->y_radio=120;
-		gViewPort->m_RadioMenu->clindex=v_portraits[m_mouseIsOver]->v_Id;
-
-		//UpdateRadioVGUIData( 1, "nom" /*v_portraits[m_mouseIsOver]->v_Id, v_nameListe[m_mouseIsOver]*/ );
-		//gEngfuncs.Con_Printf( "Updating your data\n" );
-	}
-	else
-	{
-		m_radioVGUIVisible=true;
-		
-		int t_xPos=ScreenWidth-(64+16)*(m_mouseIsOver-1)-16-3*XRES(80);
-
-		if (t_xPos<0)
-			t_xPos=0;
-		gViewPort->m_RadioMenu->x_radio=t_xPos;
-		gViewPort->m_RadioMenu->y_radio=120;
-
-		gViewPort->m_RadioMenu->clindex=v_portraits[m_mouseIsOver]->v_Id;
-		ShowRadioVGUI();
-	}
 }
-
-/*void CSGTCViewport::UpdateRadioVGUIData( int p_portrait, char *p_nom )
-{
-	//gEngfuncs.Con_Printf( "Updating your data %d, %s\n", p_portrait, p_nom );
-	//gEngfuncs.Con_Printf( "Updating your data\n" ); 
-}*/
 
 void CSGTCViewport::ShowMouse( void )
 {
@@ -493,22 +437,12 @@ void CSGTCViewport::HideMouse( void )
 }
 
 void CSGTCViewport::ShowRadioVGUI( void )
-{
-	
-	
-/*	if (gViewPort->m_RadioMenu)
-	{*/
-	gViewPort->m_RadioMenu->Reset();
-//	}
-	gViewPort->m_RadioMenu->SetMenuID( 22 );
-	gViewPort->m_RadioMenu->SetActive( true );
-	gViewPort->m_RadioMenu->setVisible( true );
-	gViewPort->m_RadioMenu->setParent(gViewPort);
-	gViewPort->m_pCurrentMenu = gViewPort->m_RadioMenu;
-	gViewPort->m_pCurrentMenu->Open();
+{	
+	gViewPort->m_RadioMenu=new CSGTCRadioMenu( 100, false, 0, 0, ScreenWidth, ScreenHeight );
+	gViewPort->m_RadioMenu->setParent( gViewPort );
+	gViewPort->m_RadioMenu->setVisible( false );
+	gViewPort->m_RadioMenu->SetMenuID( 15 );
 	gViewPort->UpdateCursorState();
-
-//	gEngfuncs.Con_Printf( "Show Radio VGUI\n" );
 }
 
 int CSGTCViewport::Init(void)
@@ -517,6 +451,10 @@ int CSGTCViewport::Init(void)
 	v_paralized = 0;
 	v_monArmure = 0;
 	v_portIsVisible=true;
+	if (SolidVoteSet != 5)
+		SolidVoteSet = -1;
+	VoteCast = 0;
+	VoteSet = -1;
 
 	HOOK_MESSAGE(AddPortrait);
 	HOOK_MESSAGE(Reset);
@@ -530,7 +468,6 @@ int CSGTCViewport::Init(void)
 	HOOK_MESSAGE(Stamina);
     HOOK_MESSAGE(SubModel);
     HOOK_MESSAGE(HasKey);
-    HOOK_MESSAGE(HideHud);
     HOOK_MESSAGE(HudInfoMode);
     HOOK_MESSAGE(TicketMode);
     HOOK_MESSAGE(Gtickets);
@@ -541,11 +478,18 @@ int CSGTCViewport::Init(void)
 	m_iFlags |= HUD_ACTIVE;
 	gHUD.AddHudElem(this);
 
+    for (int mooa=0;mooa<5;mooa++)
+	{
+	     PrompterText[mooa]="";
+		 PrompterTime[mooa]=0;
+		 PrompterFade[mooa]=0;
+	}
+
+	affa=0;
+	low_vision = gEngfuncs.pfnRegisterVariable ( "view_lowvis", "0", 0 );
 	radar_hud = gEngfuncs.pfnRegisterVariable ( "view_radar", "1", 0 );
 	showportrait = gEngfuncs.pfnRegisterVariable ( "view_portraits", "1", 0 );
-/*	gViewPort->m_RadioMenu=new CSGTCRadioMenu( 100, false, 0, 0, XRES(80)*3, YRES(20)*10 );
-	gViewPort->m_RadioMenu->setParent( gViewPort );
-	gViewPort->m_RadioMenu->setVisible( false );*/
+	selfport = gEngfuncs.pfnRegisterVariable ( "view_seeownport", "0", 0 );
 /*	m_HitTestPanel.setBgColor(0,0,0,255);
 	m_HitTestPanel.setParent(this);
 	m_HitTestPanel.setBounds(0, 0, ScreenWidth, ScreenHeight);
@@ -553,8 +497,9 @@ int CSGTCViewport::Init(void)
 	setVisible(true);
 	m_HitTestPanel.setVisible(true);*/
 	//CSGTCRadioMenu
-
 	ClearPort();
+	VidInit();
+
 	return 1;
 }
 
@@ -564,11 +509,7 @@ int CSGTCViewport::VidInit( void )
 	/*t_sprite=gHUD.GetSpriteIndex( "viepleine" );
 	m_rcHealthFull = &gHUD.GetSpriteRect( t_sprite );
 	m_HealthFull = gHUD.GetSprite( t_sprite );
-
-	t_sprite=gHUD.GetSpriteIndex( "vievide" );
-	m_rcHealthEmpty = &gHUD.GetSpriteRect( t_sprite );
-	m_HealthEmpty = gHUD.GetSprite( t_sprite );*/
-
+*/
 	t_sprite=gHUD.GetSpriteIndex( "zat_touch" );
 	m_rcZatTouched = &gHUD.GetSpriteRect( t_sprite );
 	m_ZatTouched = gHUD.GetSprite( t_sprite );
@@ -604,6 +545,18 @@ int CSGTCViewport::VidInit( void )
 	/*t_sprite=gHUD.GetSpriteIndex( "empty" );
 	m_rcHudEmpty = &gHUD.GetSpriteRect( t_sprite );
 	m_HudEmpty = gHUD.GetSprite( t_sprite );*/
+	t_sprite=gHUD.GetSpriteIndex( "star_b" );
+	m_rcStar_b = &gHUD.GetSpriteRect( t_sprite );
+	m_Star_b = gHUD.GetSprite( t_sprite );
+	t_sprite=gHUD.GetSpriteIndex( "star_s" );
+	m_rcStar_s = &gHUD.GetSpriteRect( t_sprite );
+	m_Star_s = gHUD.GetSprite( t_sprite );
+	t_sprite=gHUD.GetSpriteIndex( "star_g" );
+	m_rcStar_g = &gHUD.GetSpriteRect( t_sprite );
+	m_Star_g = gHUD.GetSprite( t_sprite );
+	t_sprite=gHUD.GetSpriteIndex( "star_p" );
+	m_rcStar_p = &gHUD.GetSpriteRect( t_sprite );
+	m_Star_p = gHUD.GetSprite( t_sprite );
 	
 	t_sprite=gHUD.GetSpriteIndex( "drugs" );
 	m_rcDrugs = &gHUD.GetSpriteRect( t_sprite );
@@ -645,9 +598,17 @@ int CSGTCViewport::VidInit( void )
 	m_rcPbare = &gHUD.GetSpriteRect( t_sprite );
 	m_Pbare = gHUD.GetSprite( t_sprite );
 
+	t_sprite=gHUD.GetSpriteIndex( "buzzbar" );
+	m_rcBuzzBar = &gHUD.GetSpriteRect( t_sprite );
+	m_BuzzBar = gHUD.GetSprite( t_sprite );
+
 	t_sprite=gHUD.GetSpriteIndex( "needle" );
 	m_rcNeedle = &gHUD.GetSpriteRect( t_sprite );
 	m_Needle = gHUD.GetSprite( t_sprite );
+
+	t_sprite=gHUD.GetSpriteIndex( "bigneedle" );
+	m_rcBigNeedle = &gHUD.GetSpriteRect( t_sprite );
+	m_BigNeedle = gHUD.GetSprite( t_sprite );
 
 	t_sprite=gHUD.GetSpriteIndex( "blip" );
 	m_rcBlip = &gHUD.GetSpriteRect( t_sprite );
@@ -671,39 +632,122 @@ int CSGTCViewport::Draw( float flTime )
 	int repos_radar=0;
 	bool IsObserver = true;
 
-	if (gHUD.m_iHideHUDDisplay < 2)
+			//gViewPort->ShowScope(); //TEMP!!
+
+	if (!Once)
+	{
+		ShowRadioVGUI();
+		Once = true;
+	}
+
+	if (gViewPort->m_RadioMenu)
+	{
+		/*if (Teamwinset)
+            gViewPort->m_RadioMenu->setVisible( true );*/
+		gViewPort->m_RadioMenu->Update();
+		
+	}
+	if (gViewPort->m_pUnasMenu)
+		gViewPort->m_pUnasMenu->Update();
+
+	//anubis vision start
+	cl_entity_t *player;
+	player = gEngfuncs.GetLocalPlayer();
+
+	if (nvismode == 1)
+	{
+		PlaySound("player/visup.wav", 1);
+		dl = gEngfuncs.pEfxAPI->CL_AllocDlight (0);
+		VectorCopy (player->origin, dl->origin);
+		if (!low_vision->value)
+			dl->radius = 5000;
+		else
+			dl->radius = 2000;
+		dl->color.r = 0; dl->color.g = 0; dl->color.b = 255;
+		if (unasview)
+		{ dl->color.r = 0; dl->color.g = 255; dl->color.b = 0; }
+		dl->die = gEngfuncs.GetClientTime() + 10.0;
+		nvismode = 2;
+	}
+	else if (nvismode == 2)
+	{
+		VectorCopy(player->origin, dl->origin);
+		dl->die = gEngfuncs.GetClientTime() + 10.0;
+/*		if (lastlight < gEngfuncs.GetClientTime())
+		{
+			for (int i = 1; i < MAX_PLAYERS; i++)
+			{
+				cl_entity_t *pl = gEngfuncs.GetEntityByIndex(i);
+				if (pl && pl->player)
+				{
+					int freenum=0;
+					bool done=false;
+					for (int yuy=0; yuy < MAX_PLAYERS; yuy++)
+					{
+						if (!freenum && (!IDX[yuy] || IDX[yuy] < gEngfuncs.GetClientTime()))
+							freenum = yuy;
+						if (IDX[yuy] == i-1)
+						{
+						/*	if (IDX_pos[yuy] != pl->origin)
+							{*/
+						/*	int m_iBeam = gEngfuncs.pEventAPI->EV_FindModelIndex( "sprites/lazer.spr" );
+							gEngfuncs.pEfxAPI->R_BeamPoints( pl->origin, IDX_pos[yuy], m_iBeam,8,10, 0.0, 0.0, 0,0,0,255,0,0);
+							IDX_pos[yuy] = pl->origin;
+							//}
+							done = true;
+						}
+					}
+
+					if (!done)
+					{
+						IDX[freenum] = i+1;
+						IDX_pos[freenum] = pl->origin;
+						IDX_last[freenum] = gEngfuncs.GetClientTime() + 8.0;
+					}
+				}
+			}
+			lastlight = gEngfuncs.GetClientTime() + 1.0;
+		}*/
+	}
+	else if (nvismode == 3 || (gHUD.m_iHideHUDDisplay != 0 && nvismode == 2))
+	{
+		PlaySound("player/visdown.wav", 1);
+		dl->die = gEngfuncs.GetClientTime() + 0.001;
+		nvismode = 0;
+	}
+	//anubis vision end
+
+	if (gHUD.m_iHideHUDDisplay == 0)
 	{
 	    // Start Right Hud
-		t_xPos=ScreenWidth-(m_rcHudRight->right-m_rcHudRight->left);
-		t_yPos=ScreenHeight-(m_rcHudRight->bottom-m_rcHudRight->top);
+		t_xPos=ScreenWidth-200+2;
+		t_yPos=ScreenHeight-168+7;
 
+		m_rcHudRight->left = 2;
+		m_rcHudRight->top = 7;
 		SPR_Set(m_HudRight, 125, 125, 125);
 		SPR_DrawHoles( 0, t_xPos, t_yPos, m_rcHudRight);
 	    // End Right Hud
 		t_xPos=0;
 	    t_yPos=0;
 
+	PortHang = 0;
 	if (showportrait->value) //endos portrait remake
     {
-	ClearOtherTeam(); //remove all no friendly portraits
+	PortRuleCheck(); //remove all no friendly portraits
 	for ( int pp = 0; pp < 33; pp++ )
 	{
-        if (Pp_portrait[pp] > 0 && Pp_team[pp] == x_team)
+        if (Pp_Id[pp] && Pp_name[pp] && Pp_portrait[pp] > 0 && Pp_team[pp] > 0 && Pp_team[pp] == x_team)
 		{
-			if (Pp_Id[pp] != x_Id)
+			if ((Pp_Id[pp] != x_Id || selfport->value) && ScreenWidth-((port_count+1)*(64+16) + 16) > 0)
 			{
             port_count++;
 			t_xPos=ScreenWidth-(port_count*(64+16) + 16);
 		    SPR_Set(m_PortraitMiddle, 125, 125, 125);
 		    SPR_DrawHoles( 0, t_xPos, t_yPos, m_rcPortraitMiddle); 
 			DrawPortCell(Pp_portrait[pp], Pp_hp[pp], Pp_team[pp], Pp_class[pp], Pp_Id[pp], Pp_r[pp], Pp_r[pp], Pp_b[pp], Pp_name[pp], 0, t_xPos + 9, t_yPos + 18, pp, false);
+			PortHang = 1; //tell death message to move down
 			}
-/*			else
-			{
-			zz_Number = pp;
-			zz_portrait = Pp_portrait[pp]; zz_hp = Pp_hp[pp]; zz_team = Pp_team[pp]; zz_class = Pp_class[pp]; zz_Id = Pp_Id[pp]; zz_r = Pp_r[pp]; zz_g = Pp_g[pp];
-	        zz_b = Pp_b[pp]; zz_name = Pp_name[pp]; zz_special = Pp_special[pp];
-			}*/
 		}
 	}
 
@@ -725,7 +769,7 @@ int CSGTCViewport::Draw( float flTime )
 	//radar
     if (radar_hud->value)
 	{
-	if ((int)v_SubModel == 1)
+	if (x_team == 2)
 	    SPR_Set(m_SgtcRadar, 0, 120, 0);
 	else
 	    SPR_Set(m_SgtcRadar, 120, 0, 0);
@@ -740,7 +784,7 @@ int CSGTCViewport::Draw( float flTime )
 		if (code[s] > 0)
 		{
 			red = green = blue = 0;
-			if ((int)v_SubModel == 1)
+			if (x_team == 2)
 		        red = timestay[s] * 0.7;
 	        else
 		        green = red = timestay[s] * 0.7;
@@ -757,7 +801,7 @@ int CSGTCViewport::Draw( float flTime )
 		}
 
 	red = green = blue = 0;
-	if ((int)v_SubModel == 1)
+	if (x_team == 2)
 		red = 210;
 	else
 		green = red = 210;
@@ -805,14 +849,148 @@ int CSGTCViewport::Draw( float flTime )
 	if (Pos < 0)
         Pos = 0;
 	SPR_DrawAdditive( Pos, ScreenWidth - 110 - 14, 210 - 14 - repos_radar, m_rcNeedle);
+/*
+	//compass start
+	if ((compass_x != 0 && compass_y != 0) && (compass_x < 4000 && compass_y < 4000))
+	{
+	    int c_angle=0;
+	
+	SPR_Set(m_BigNeedle, 255, 255, 255);
+	int Posn=0;
+	int Axisn=0;
+
+	Vector C_Origin = v_origin;
+	Vector C_Target = Vector(compass_x, compass_y, 0);
+	Vector Angled;
+	Vector C_TargetOffset; 
+	C_TargetOffset.y = sqrt((C_Origin.y*C_Origin.y)+(C_Target.y*C_Target.y));
+	C_TargetOffset.x = sqrt((C_Origin.x*C_Origin.x)+(C_Target.x*C_Target.x));
+	C_Origin.z = 0;
+
+	Axisn = atan2 (C_Target.y, C_TargetOffset.x) * 180 / PI;
+	
+	float newAngle[3];
+	VectorSubtract( C_Origin, C_Target, newAngle );
+	VectorAngles( newAngle, newAngle );
+	Axisn = newAngle[1];
+
+	gEngfuncs.Con_Printf("%d\n", Axisn);
+
+	if (Axisn < 11 || Axisn > 349)
+		Posn = 0;
+	else if (Axisn > 10 && Axisn < 33)
+		Posn = 1;
+	else if (Axisn > 32 && Axisn < 56)
+		Posn = 2;
+	else if (Axisn > 54 && Axisn < 78)
+		Posn = 3;
+	else if (Axisn > 77 && Axisn < 101)
+		Posn = 4;
+	else if (Axisn > 100 && Axisn < 123)
+		Posn = 5;
+	else if (Axisn > 122 && Axisn < 146)
+		Posn = 6;
+	else if (Axisn > 145 && Axisn < 168)
+		Posn = 7;
+	else if (Axisn > 167 && Axisn < 191)
+		Posn = 8;
+	else if (Axisn > 190 && Axisn < 202)
+		Posn = 9;
+	else if (Axisn > 201 && Axisn < 236)
+		Posn = 10;
+	else if (Axisn > 235 && Axisn < 258)
+		Posn = 11;
+	else if (Axisn > 257 && Axisn < 281)
+		Posn = 12;
+	else if (Axisn > 281 && Axisn < 303)
+		Posn = 13;
+	else if (Axisn > 302 && Axisn < 326)
+		Posn = 14;
+	else if (Axisn > 325 && Axisn < 350)
+		Posn = 15;
+
+	Posn += 3;
+	if (Posn > 15)
+		Posn = Posn - 16;
+
+    Posn = 15 - Posn;
+	if (Posn < 0)
+        Posn = 0;
+	SPR_DrawAdditive( Posn,  50, 210, m_rcBigNeedle);
 	}
-    //endradar
+*/
+	}
+    //endcompass
 
-		    //slide out 1
-	    if (!v_HudInfoMode && sliderA < 29 && SlideWaitA < 50)
+    //start of event text 29 charecters in prompt
+	int TextWidth = 12, MaxLines = 5, Gap = 3, MaxLength = 300;
+
+	if (textprompt > 0)
+	{
+		for (int yoy=0; yoy<MaxLines; yoy++)
+		{
+			if (yoy+1 < MaxLines)
+			{
+                PrompterText[yoy] = PrompterText[yoy+1];
+                PrompterTime[yoy] = PrompterTime[yoy+1];
+				PrompterFade[yoy] = PrompterFade[yoy+1];
+			}
+		}
+        PrompterText[4] = PrompterTextIndex[textprompt];
+		PrompterTime[4] = gEngfuncs.GetClientTime();
+		PrompterFade[4] = 0;
+		textprompt = 0; //clear for next prompt
+		PlaySound("buttons/log.wav", 1);
+	}
+
+	int hort = (ScreenWidth/2)-((((Gap + TextWidth)*MaxLines))*2);
+    int LeftTopY = ((ScreenHeight/5)-((TextWidth*(MaxLines+Gap))/2));
+	if (LeftTopY < 105)
+		LeftTopY = 105;
+
+	int Highist_Alpha = 100;
+	for (int linestext=0; linestext < MaxLines; linestext++)
+	{
+		bool Drop=false;
+		if (PrompterFade[linestext] == 0 && PrompterTime[linestext] < gEngfuncs.GetClientTime() - 6.0)
+		    Drop = true;
+		if (PrompterFade[linestext] > 0 && PrompterTime[linestext] < gEngfuncs.GetClientTime() - 0.08)
+			Drop = true;
+		if (Drop && PrompterFade[linestext] < 100 && PrompterTime[linestext])
+		{
+			PrompterFade[linestext]++;
+            PrompterTime[linestext] = gEngfuncs.GetClientTime();
+		}
+
+		if (PrompterFade[linestext] < Highist_Alpha && PrompterTime[linestext])
+				Highist_Alpha = PrompterFade[linestext];
+
+		int rect = PrompterFade[linestext];
+		int red = (110/100)*(100-rect), green = (110/100)*(100-rect), blue = (255/100)*(100-rect);
+		
+		if (PrompterFade[linestext] > 99)
+		{
+			PrompterFade[linestext] = 0;
+            PrompterTime[linestext] = 0;
+            PrompterText[linestext] = "";
+		}
+		if (PrompterTime[linestext])
+			gHUD.DrawHudString(4+hort, LeftTopY+(linestext * (Gap + TextWidth)), hort+MaxLength, gHUD.m_TextMessage.BufferedLocaliseTextString(PrompterText[linestext]), red, green, blue);
+	}
+    int affal = (100-Highist_Alpha);
+
+	FillRGBA(0+hort, LeftTopY-4, MaxLength+8, ((Gap + TextWidth)*MaxLines)+8, 50,50, 255, affal);
+	
+	FillRGBA(0+hort, LeftTopY-4, 2, ((Gap + TextWidth)*MaxLines)+8, 50,50, 255, affal); //lefty
+	FillRGBA(1+hort, LeftTopY-4, MaxLength+6, 2, 50,50, 255, affal); //top
+	FillRGBA(MaxLength+6+hort, LeftTopY-4, 2, ((Gap + TextWidth)*MaxLines)+8, 50,50, 255, affal); //righty
+	FillRGBA(1+hort, LeftTopY-4+((Gap + TextWidth)*MaxLines)+6, MaxLength+6, 2, 50,50, 255, affal); //bottom
+	//end event text code
+
+		//slide out 1
+	    if (!v_HudInfoMode && sliderA < 29 && SlideWaitA < 70)
             SlideWaitA++;
-
-        if (!v_HudInfoMode && sliderA < 29 && SlideWaitA == 50)
+        if (!v_HudInfoMode && sliderA < 29 && SlideWaitA == 70)
 			sliderA += 1;
 		else if (v_HudInfoMode > 0 && sliderA > 0)
 			sliderA -= 1;
@@ -823,25 +1001,17 @@ int CSGTCViewport::Draw( float flTime )
 		SPR_Set(m_Tdisp, 125, 125, 125);
 		SPR_DrawHoles( 0, t_xPos, t_yPos, m_rcTdisp);
         //end slideout 1
-		
-/*		// Start Right Hud
-		t_xPos=ScreenWidth-(m_rcHudRight->right-m_rcHudRight->left);
-		t_yPos=ScreenHeight-(m_rcHudRight->bottom-m_rcHudRight->top);
-
-		SPR_Set(m_HudRight, 125, 125, 125);
-		SPR_DrawHoles( 0, t_xPos, t_yPos, m_rcHudRight);
-	    // End Right Hud*/
 
         // Start Left Hud
 		t_xPos=0;
-		t_yPos=ScreenHeight-(m_rcHudLeft->bottom-m_rcHudLeft->top);
+		t_yPos=ScreenHeight-168+9;
 
+		m_rcHudLeft->right = 199;
+		m_rcHudLeft->top = 9;
 		SPR_Set(m_HudLeft, 125, 125, 125);
 		SPR_DrawHoles( 0, t_xPos, t_yPos, m_rcHudLeft);
 		// End Left Hud
 	
-	
-
 		if (v_monPortrait && v_monHudPortrait) //start view portrait
 		{
 		t_xPos=ScreenWidth-78;
@@ -854,9 +1024,29 @@ int CSGTCViewport::Draw( float flTime )
 		    xsetting[u]=0;
 
 	    rr=gg=bb=a;
-	    int temp = v_special;
+	    int temp = x_special;
 
 	    //decode
+		if (temp >= 3072)
+		{
+        xsetting[6] = 4;
+		temp -= 3072;
+		}
+		if (temp >= 1536)
+		{
+        xsetting[6] = 3;
+		temp -= 1536;
+		}
+		if (temp >= 768)
+		{
+        xsetting[6] = 2;
+		temp -= 768;
+		}
+		if (temp >= 384)
+		{
+        xsetting[6] = 1;
+		temp -= 384;
+		}
 	    if (temp >= 192)
 		{
         xsetting[5] = 2;
@@ -903,29 +1093,29 @@ int CSGTCViewport::Draw( float flTime )
 		{
 	    if (xsetting[3] == 2)
 		{ 
-		if (v_Pit > 5)
+		if (vv_Pit > 5)
 		{rr = 243; gg = 183; bb = 0;}
 		else
 		{rr = 255; gg = 213; bb = 83;}
 		
-		v_Pit++;
+		vv_Pit++;
 
-		if (v_Pit > 10)
-			v_Pit = 0;
+		if (vv_Pit > 10)
+			vv_Pit = 0;
 		}
 
 	    if (xsetting[3] == 1)
 		{
-		rr = gg = bb = v_Pit2;
-		if (v_Pit2 > 50)
-			v_Pit2-=2;
+		rr = gg = bb = vv_Pit2;
+		if (vv_Pit2 > 50)
+			vv_Pit2-=2;
 		}
 	    else
 		{
-		if (v_Pit2 < 125)
+		if (vv_Pit2 < 125)
 		{
-			rr = gg = bb = v_Pit2;
-			v_Pit2+=2;
+			rr = gg = bb = vv_Pit2;
+			vv_Pit2+=2;
 		}
 		}
 
@@ -954,8 +1144,29 @@ int CSGTCViewport::Draw( float flTime )
 		SPR_DrawAdditive( 0, t_xPos, t_yPos, m_rcDrugs);
 		}
 		}
+		/*
+		if (xsetting[6] == 1)
+		{
+		SPR_Set(m_Star_b, 255, 255, 255);
+		SPR_DrawAdditive( 0, t_xPos, t_yPos+40, m_rcStar_b);
 		}
-		//end player portrait
+		else if (xsetting[6] == 2)
+		{
+		SPR_Set(m_Star_s, 255, 255, 255);
+		SPR_DrawAdditive( 0, t_xPos, t_yPos+40, m_rcStar_s);
+		}
+		else if (xsetting[6] == 3)
+		{
+		SPR_Set(m_Star_g, 255, 255, 255);
+		SPR_DrawAdditive( 0, t_xPos, t_yPos+40, m_rcStar_g);
+		}
+		else if (xsetting[6] == 4)
+		{
+		SPR_Set(m_Star_p, 255, 255, 255);
+		SPR_DrawAdditive( 0, t_xPos, t_yPos+40, m_rcStar_p);
+		}*/
+
+		} //end player portrait
 
 		wrect_t t_rcf;
 		float t_height;
@@ -980,7 +1191,17 @@ int CSGTCViewport::Draw( float flTime )
 		}
 
 		//bomb progress
-		if (v_progressbar > 0 && v_progressbar < 101)
+		if (v_progressbar > 0 && v_progressbar < 100)
+		{
+			if (predict_time < gEngfuncs.GetClientTime())
+			{
+                predict_progress++;
+			    predict_time = gEngfuncs.GetClientTime() + 0.15;
+			}
+			if (predict_progress < v_progressbar - 7)
+                predict_progress = v_progressbar;
+		}
+		if (predict_progress > 0 && predict_progress < 101)
 		{
 		t_xPos = ((ScreenWidth/2) - 64)-7;
 		t_yPos = (ScreenHeight - (ScreenHeight / 4))-7;
@@ -998,7 +1219,7 @@ int CSGTCViewport::Draw( float flTime )
 		t_xPos = (ScreenWidth/2) - 64;
 		t_yPos = ScreenHeight - (ScreenHeight / 4);
 
-		healthx = v_progressbar;
+		healthx = predict_progress;
 		if ( healthx < 0 )
 			healthx = 0;
 		w=(100.0-healthx)/100.0;
@@ -1059,20 +1280,42 @@ int CSGTCViewport::Draw( float flTime )
 		// Affichage des munitions
 		t_xPos=70;
 		t_yPos=ScreenHeight-32-5;
+		if (!b_Nvis)
+		{
 		if (v_ammoclip>0)
-			gHUD.DrawHudNumber(t_xPos, t_yPos, DHN_3DIGITS | DHN_DRAWZERO, v_ammoclip, 125, 125, 125);
-		
+			gHUD.DrawHudNumber(t_xPos, t_yPos, DHN_3DIGITS | DHN_DRAWZERO, v_ammoclip, 168, 211, 255);
 		t_xPos=130;
 		if (v_ammocount>0)
-			gHUD.DrawHudNumber(t_xPos, t_yPos, DHN_3DIGITS | DHN_DRAWZERO, v_ammocount, 125, 125, 125);
-		
+			gHUD.DrawHudNumber(t_xPos, t_yPos, DHN_3DIGITS | DHN_DRAWZERO, v_ammocount, 168, 211, 255);
+
 		if ( (v_ammoclip > 0) && (v_ammocount > 0) )
 		{
 			// draw the | bar
 			SPR_Set(m_HudLine, 125, 125, 125 );
 			SPR_DrawAdditive( 0, 120, ScreenHeight-32-5, m_rcZatTouched);
 		}
-		
+		}
+		else 
+		{
+			if (!max_ammo)
+				max_ammo = v_ammocount;
+			float widdy = (v_ammocount*100) / max_ammo;
+			
+			t_xPos = 79;
+			t_yPos = ScreenHeight-35;
+
+			m_rcBuzzBar->right = (int)(105*(((float)widdy)/100));
+			m_rcBuzzBar->bottom = 18;
+
+			int assa = (int)(100*(((float)widdy)/100))+100;
+			
+			if (assa > 100)
+			{
+			SPR_Set(m_BuzzBar, assa, assa, assa );
+			SPR_DrawHoles( 0, t_xPos, t_yPos, m_rcBuzzBar);
+			}
+			//FillRGBA(79, ScreenHeight-35, (int)(105*(((float)widdy)/100)), 18, (int)(73*(((float)widdy)/100))+55, (int)(73*(((float)widdy)/100))+55, (int)(200*(((float)widdy)/100))+55, 110);
+		}
 
 		if (v_SgtcAmmo)
 		{
@@ -1085,15 +1328,15 @@ int CSGTCViewport::Draw( float flTime )
 			t_ammo.right=v_rcSgtcAmmo->left+107;
 
 			SPR_Set(v_SgtcAmmo, 120, 120, 120 );
-			SPR_DrawHoles( 0, t_xPos, t_yPos, &t_ammo);	
+			SPR_DrawHoles( 0, t_xPos, t_yPos, &t_ammo);
 		}
 		// Fin de l'affichage des munitions
 
 		// Affichage de l'arme
 		if (v_SgtcWeapon)
 		{
-			t_xPos=ScreenWidth-184;//+(176-(v_rcSgtcWeapon->right-v_rcSgtcWeapon->left) )/2;
-			t_yPos=ScreenHeight-56;//+(48-(v_rcSgtcWeapon->bottom-v_rcSgtcWeapon->top) )/2;
+			t_xPos=ScreenWidth-182;//+(176-(v_rcSgtcWeapon->right-v_rcSgtcWeapon->left) )/2;
+			t_yPos=ScreenHeight-58;//+(48-(v_rcSgtcWeapon->bottom-v_rcSgtcWeapon->top) )/2;
 
 			v_rcSgtcWeapon->top=0;
 			v_rcSgtcWeapon->bottom=48;
@@ -1113,12 +1356,12 @@ int CSGTCViewport::Draw( float flTime )
 		// Fin de l'affichage du radar
 		
 		//slide out 2
-	    if ((int)v_HasKey < 1 && sliderB < 160 && SlideWaitB < 70)
+	    if (v_HasKey < 1 && sliderB < 160 && SlideWaitB < 70)
             SlideWaitB++;
 
-        if ((int)v_HasKey > 0 && sliderB > 0)
+        if (v_HasKey > 0 && sliderB > 0)
 			sliderB -= 2;
-		else if ((int)v_HasKey < 1 && sliderB < 160 && SlideWaitB == 70)
+		else if (v_HasKey < 1 && sliderB < 160 && SlideWaitB == 70)
 			sliderB += 2;
 
 		t_xPos = -20 - sliderB;
@@ -1130,7 +1373,7 @@ int CSGTCViewport::Draw( float flTime )
 		int xPos;
         int yPos;
 
-        if ((int)v_HasKey > 0 && !sliderB)  //has key logo
+        if (v_HasKey > 0 && !sliderB)  //has key logo
 		{
 		SlideWaitB = 0;
 		wrect_t t_rcfx;
@@ -1191,7 +1434,7 @@ int CSGTCViewport::Draw( float flTime )
 		}
 
 		IsObserver = false;
-	}
+	//} // OLD CHECK IF DEAD END
 
 	//Fin de l'affichage du temps
 
@@ -1200,8 +1443,8 @@ int CSGTCViewport::Draw( float flTime )
 	{
 		float t_timeLeft=v_roundTime+v_roundStart-gEngfuncs.GetClientTime();
 	
-		int t_nbWidth = gHUD.GetSpriteRect(gHUD.m_HUD_number_0).right - gHUD.GetSpriteRect(gHUD.m_HUD_number_0).left;
-		int t_nbHeight = gHUD.GetSpriteRect(gHUD.m_HUD_number_0).top - gHUD.GetSpriteRect(gHUD.m_HUD_number_0).bottom;
+		int t_nbWidth = gHUD.GetSpriteRect(gHUD.m_HUD_number[0]).right - gHUD.GetSpriteRect(gHUD.m_HUD_number[0]).left;
+		int t_nbHeight = gHUD.GetSpriteRect(gHUD.m_HUD_number[0]).top - gHUD.GetSpriteRect(gHUD.m_HUD_number[0]).bottom;
 
 		int t_xPos=ScreenWidth/2;
 		int t_yPos=0;
@@ -1216,19 +1459,19 @@ int CSGTCViewport::Draw( float flTime )
             t_yPos = ScreenHeight / 10;
 		}
 	
-		gHUD.DrawHudNumber(t_xPos-(t_nbWidth*9)/4, t_yPos, DHN_DRAWZERO | DHN_2DIGITS, t_timeLeft / 60, 168, 211, 255 );
+		gHUD.DrawHudNumber(t_xPos+18-(t_nbWidth*9)/4, t_yPos, DHN_DRAWZERO /*| DHN_2DIGITS*/, (int)(t_timeLeft / 60), 168, 211, 255 );
 		
 		SPR_Set(gHUD.GetSprite(gHUD.GetSpriteIndex("2points") ), 168, 211, 255 );
 		SPR_DrawAdditive( 0, t_xPos-(t_nbWidth)/8, t_yPos, &gHUD.GetSpriteRect(gHUD.GetSpriteIndex("2points")));
 	
-		gHUD.DrawHudNumber(t_xPos+(t_nbWidth*3)/8, t_yPos, DHN_DRAWZERO | DHN_2DIGITS | DHN_ALLNBS, (int)t_timeLeft % 60, 168, 211, 255 );
+		gHUD.DrawHudNumber(t_xPos+(t_nbWidth*3)/8, t_yPos, DHN_DRAWZERO | DHN_2DIGITS | DHN_ALLNBS, (int)(((int)t_timeLeft) % 60), 168, 211, 255 );
 	}
 
 	//ticket meter
 	if ( b_ticketmode)
 	{
-		int t_nbWidth = gHUD.GetSpriteRect(gHUD.m_HUD_number_0).right - gHUD.GetSpriteRect(gHUD.m_HUD_number_0).left;
-		int t_nbHeight = gHUD.GetSpriteRect(gHUD.m_HUD_number_0).top - gHUD.GetSpriteRect(gHUD.m_HUD_number_0).bottom;
+		int t_nbWidth = gHUD.GetSpriteRect(gHUD.m_HUD_number[0]).right - gHUD.GetSpriteRect(gHUD.m_HUD_number[0]).left;
+		int t_nbHeight = gHUD.GetSpriteRect(gHUD.m_HUD_number[0]).top - gHUD.GetSpriteRect(gHUD.m_HUD_number[0]).bottom;
 
 		int t_xPos=ScreenWidth/2;
 		int t_yPos=0;
@@ -1262,137 +1505,52 @@ int CSGTCViewport::Draw( float flTime )
 		if (G_tickets > 99 )
             t_xPos += hundermod;
 	}	
-	
-	return 1;
-}
 
-/*void CSGTCViewport::NVG( void )
-{
-	cl_entity_t *ent;
+	//Text Color Modulator
+	if (ajz < 155 && !Fldir)
+		ajz++;
+	if (ajz > 0 && Fldir)
+		ajz--;
+	if (ajz == 0 || ajz == 155)
+		Fldir = !Fldir;
 
-	for ( int i = 1; i < MAX_PLAYERS; i++ )
+	if (x_team) // if ya on a team and not stupid spectator observer
 	{
-	ent = gEngfuncs.GetEntityByIndex( i );
-	ent->curstate.rendermode = kRenderTransAdd;
-    ent->curstate.rendercolor.r = 255 ; //r 
-    ent->curstate.rendercolor.g = 0 ; //g 
-    ent->curstate.rendercolor.b = 0 ; //b
+	if (SolidVoteSet < 0 && VoteSet < 0 && SolidVoteSet < 5)
+	    gHUD.DrawHudString(20, ScreenHeight - 220, 20 + 600, CHudTextMessage::BufferedLocaliseTextString("#PLZVOTE"), 100+ajz, 100+ajz, 255 );
+	else if (CampWarnTime > gEngfuncs.GetClientTime()) //CampWarning
+	    gHUD.DrawHudString(20, ScreenHeight - 220, 20 + 600, CHudTextMessage::BufferedLocaliseTextString("#CAMPWARN"), 255, 100+ajz, 100+ajz );
 	}
-}*/
 
-void CSGTCViewport::UpdateMyPortrait( int p_portrait, float p_vie, int p_r, int p_g, int p_b, int p_special )
-{
-	v_monPortrait=p_portrait;
-	v_maVie=p_vie;
-	v_r=p_r;
-	v_g=p_g;
-	v_b=p_b;
-	v_special=p_r;
-    //gEngfuncs.Con_Printf("%d\n", p_r);
-
-	v_monHudPortrait=getSpriteByPortrait( v_monPortrait );
-
-	v_monprcspr = &gHUD.GetSpriteRect( v_monHudPortrait );
-}
-
-void CSGTCViewport::AddPortrait( char *p_nom, int p_portrait, float p_vie, int p_team, int p_classe, int p_Id, int p_r, int p_g, int p_b, int p_special )
-{
-	if ( (p_portrait<=0) || (p_portrait>10) )
-		return;
-
-	if (v_nbPortrait >= MAX_PORTRAIT-1)
-		return;
-/*
-	if (p_nom == "" || p_team == 0)
-		return;
+	//Start Votecaster
+	if (VoteCast > gEngfuncs.GetClientTime())
+	{
+	int ZA = 255, ZB = 255, ZC = 255, ZD = 255, ZE = 255;
+	switch (VoteSet) { case 0: ZA=0; break; case 1: ZB=0; break; case 2: ZC=0; break; case 3: ZD=0; break; case 4: ZE=0; break; }
+	gHUD.DrawHudString(ScreenWidth/3, (ScreenHeight/2) - 50, (ScreenWidth/3) + 300, CHudTextMessage::BufferedLocaliseTextString("#SELPREF"), 100, 100, 255 );
+	gHUD.DrawHudString(ScreenWidth/3, (ScreenHeight/2) - 45 + 15, (ScreenWidth/3) + 300, CHudTextMessage::BufferedLocaliseTextString("1. #MODE0"), 255, 255, ZA );
+	gHUD.DrawHudString(ScreenWidth/3, (ScreenHeight/2) - 45 + 30, (ScreenWidth/3) + 300, CHudTextMessage::BufferedLocaliseTextString("2. #MODE1"), 255, 255, ZB );
+	gHUD.DrawHudString(ScreenWidth/3, (ScreenHeight/2) - 45 + 45, (ScreenWidth/3) + 300, CHudTextMessage::BufferedLocaliseTextString("3. #MODE2"), 255, 255, ZC );
+	gHUD.DrawHudString(ScreenWidth/3, (ScreenHeight/2) - 45 + 60, (ScreenWidth/3) + 300, CHudTextMessage::BufferedLocaliseTextString("4. #MODE3"), 255, 255, ZD );
+	gHUD.DrawHudString(ScreenWidth/3, (ScreenHeight/2) - 45 + 75, (ScreenWidth/3) + 300, CHudTextMessage::BufferedLocaliseTextString("5. #MODE4"), 255, 255, ZE );
+	}
+	else if (VoteSet > -1)
+	{
+		char mz[256]= "VoteMode";
+		sprintf(mz, "%s %d", mz, VoteSet);
+		gEngfuncs.pfnClientCmd(mz);
+		PlaySound("buttons/rt_button.wav", 1);
+		SolidVoteSet = VoteSet;
+		VoteSet = -1;
+	}
+	/*	
+	SPR_Set(m_Crosshair, 255, 0, 255);
+	SPR_DrawAdditive( 0, (ScreenWidth/2) - (m_rcCrosshair->right/2), (ScreenHeight/2) - (m_rcCrosshair->bottom/2), &m_rcCrosshair);
 */
-/*	int PortCount;
+    //End Votecaster
+    } // NEW CHECK IF DEAD END
 
-	for (int cc=1; cc<=MAX_PORTRAIT; cc++)
-		if (v_portraits[cc])
-		    PortCount++;
-
-    v_nbPortrait = PortCount;*/
-
-	for (int i=1; i<=v_nbPortrait; i++)
-	{
-		if (v_portraits[i]->v_Id==p_Id)
-		{
-			
-		/*    char *t_msg_text = LookupString( p_nom );
-			t_msg_text = strcpy( v_nameListe[i], t_msg_text );
-//			strcpy( v_portraits[i]->v_nom, t_msg_text );
-			//v_portraits[i]->v_nom=t_msg_text;*/
-			v_portraits[i]->v_vie=p_vie;
-			v_portraits[i]->v_classe=p_classe;
-			v_portraits[i]->v_team=p_team;
-			v_portraits[i]->v_r=p_r;
-			v_portraits[i]->v_g=p_g;
-			v_portraits[i]->v_b=p_b;
-			//v_portraits[i]->v_special=p_special;
-//			v_portraits[i]->v_Id=p_Id;
-			return;
-		}
-	}
-
-	int t_xPos, t_yPos;
-	
-	t_xPos = ScreenWidth - (64 + 16) * ( v_nbPortrait );
-	t_yPos = 20;
-
-	for (int im=1; im<=v_nbPortrait; im++)
-	{
-		if (!v_portraits[im] || !v_portraits[im]->v_isVisible)
-		{
-			t_xPos = ScreenWidth - (64 + 16) * ( im );
-		    v_portraits[im] = new CPortrait( p_portrait, t_xPos, t_yPos );
-		    v_portraits[im]->Init( );
-		    v_portraits[im]->VidInit( );
-		    v_portraits[im]->SetVisible( v_portIsVisible );
-			return;
-		}
-	}
-
-	v_nbPortrait++;
-	
-	t_xPos = ScreenWidth - (64 + 16) * ( v_nbPortrait );
-	t_yPos = 20;
-//	gEngfuncs.Con_Printf( "Addportrait niv4\n" );
-	
-	if (!v_portraits[v_nbPortrait])
-	{
-		v_portraits[v_nbPortrait] = new CPortrait( p_portrait, t_xPos, t_yPos );
-		v_portraits[v_nbPortrait]->Init( );
-		v_portraits[v_nbPortrait]->VidInit( );
-		v_portraits[v_nbPortrait]->SetVisible( v_portIsVisible );
-	}
-	else
-	{
-		v_portraits[v_nbPortrait]->ChangePortrait( p_portrait );
-		v_portraits[v_nbPortrait]->SetVisible( v_portIsVisible );
-	}
-
-//	char t_char[128];	
-/*	char *t_msg_text = LookupString( p_nom );
-	t_msg_text = strcpy( v_nameListe[i], t_msg_text );
-	*/
-//	strcpy( v_portraits[v_nbPortrait]->v_nom, t_msg_text );
-//	v_portraits[v_nbPortrait]->v_nom=t_msg_text;
-	v_portraits[v_nbPortrait]->v_vie=p_vie;
-	v_portraits[v_nbPortrait]->v_classe=p_classe;
-	v_portraits[v_nbPortrait]->v_team=p_team;
-	v_portraits[v_nbPortrait]->v_Id=p_Id;
-	v_portraits[v_nbPortrait]->v_r=p_r;
-	v_portraits[v_nbPortrait]->v_g=p_g;
-    v_portraits[v_nbPortrait]->v_b=p_b;
-	//v_portraits[v_nbPortrait]->v_special=p_special;
-//	gEngfuncs.Con_Printf( "Portrait ajoute\n" );
-
-		//set nightvision colour
-	/*ClientCmd("nv_color 0");
-
-	if (p_team == 1)
-		ClientCmd("nv_color 1");*/
+	return 1;
 }
 
 void CSGTCViewport::SetTimeState( int p_valeur )
@@ -1404,10 +1562,6 @@ void CSGTCViewport::UpdateMyAmmo( int p_count, int p_clip/*, HSPRITE p_SgtcAmmo 
 {
 	v_ammocount=p_count;
 	v_ammoclip=p_clip;
-	/*if (v_SgtcAmmo!=p_SgtcAmmo)
-		v_rcSgtcAmmo=&gHUD.GetSpriteRect( p_SgtcAmmo );
-	
-	v_SgtcAmmo=p_SgtcAmmo;*/
 }
 
 void CSGTCViewport::UpdateWeaponSprite( HSPRITE p_SgtcWeapon )
@@ -1452,7 +1606,6 @@ int CSGTCViewport:: MsgFunc_Radio(const char *pszName,  int iSize, void *pbuf )
 
 int CSGTCViewport:: MsgFunc_AddPortrait(const char *pszName,  int iSize, void *pbuf )
 {
-
 	BEGIN_READ( pbuf, iSize );
 	int t_portrait = READ_SHORT();
 	float t_vie = READ_LONG();
@@ -1465,23 +1618,44 @@ int CSGTCViewport:: MsgFunc_AddPortrait(const char *pszName,  int iSize, void *p
 	char *t_nom = READ_STRING();
 	int t_special = READ_BYTE();
 
-    PortInput(t_portrait, t_vie, t_team, t_classe, t_Id, t_r, t_g, t_b, t_nom, t_special);
-
-    if (v_Id==t_Id)
-		UpdateMyPortrait( t_portrait, t_vie, t_r, t_g, t_b, t_special );
-
-	x_Id = v_Id;
 	if (v_Id == t_Id)
+	{
 	    x_team = t_team;
+		if (x_team != x_lastteam)
+			PortRuleCheck();
+		x_lastteam = x_team;
+		v_maVie = t_vie;
+		x_special = t_special;
+		v_r=t_r;
+		v_g=t_g;
+		v_b=t_b;
+
+		if (t_portrait)
+		{
+		v_monPortrait=t_portrait;
+		v_monHudPortrait=getSpriteByPortrait( v_monPortrait );
+	    v_monprcspr = &gHUD.GetSpriteRect( v_monHudPortrait );
+		}
+	}
+
+	PortInput(t_portrait, t_vie, t_team, t_classe, t_Id, t_r, t_g, t_b, t_nom, t_special);
+
 	return 1;
 }
 
 int CSGTCViewport:: MsgFunc_AboutMe(const char *pszName,  int iSize, void *pbuf )
 {
 	BEGIN_READ( pbuf, iSize );
+	int Clean = READ_BYTE();
+    if (Clean)
+	{
+		hascleansed = false;
+		return 1;
+	}
+
 	v_maTeam = READ_SHORT();
 //	v_monNom = READ_STRING();
-	v_Id = READ_SHORT();
+	x_Id = v_Id = READ_SHORT();
 
 	return 1;
 }
@@ -1489,15 +1663,53 @@ int CSGTCViewport:: MsgFunc_AboutMe(const char *pszName,  int iSize, void *pbuf 
 int CSGTCViewport:: MsgFunc_Armor(const char *pszName,  int iSize, void *pbuf )
 {
 	BEGIN_READ( pbuf, iSize );
-	v_monArmure=READ_SHORT();
-	superguns=READ_BYTE();
+	int arm=READ_BYTE();
+	int super=READ_BYTE();
+	int wepdisp=READ_BYTE();
+	int maxout=READ_BYTE();
+
+	if (!wepdisp)
+	{
+	v_monArmure=arm;
+	superguns=super;
+	}
+
+	if (wepdisp == 1)
+		b_Nvis = true;
+	else if (wepdisp == 2)
+		b_Nvis = false;
+
+	if (wepdisp == 3 && nvismode == 0)
+	{
+		nvismode = 1;
+		unasview = false;
+	}
+	else if (wepdisp == 4 && nvismode == 2)
+	{
+		nvismode = 3;
+		unasview = false;
+	}
+
+	if (wepdisp == 5 && nvismode == 0)
+	{
+		nvismode = 1;
+		unasview = true;
+	}
+
+    if (wepdisp == 1)
+		max_ammo = maxout;
+	if (wepdisp == 10)
+		blockcontrols = true;
+	if (wepdisp == 4)
+		blockcontrols = false;
+
 	return 1;
 }
 
 int CSGTCViewport:: MsgFunc_Stamina(const char *pszName,  int iSize, void *pbuf )
 {
 	BEGIN_READ( pbuf, iSize );
-	v_Stamina=READ_SHORT();
+	v_Stamina=READ_BYTE();
 	return 1;
 }
 
@@ -1523,12 +1735,13 @@ int CSGTCViewport:: MsgFunc_TicketMode(const char *pszName,  int iSize, void *pb
 int CSGTCViewport:: MsgFunc_Nvis(const char *pszName,  int iSize, void *pbuf )
 {
 	BEGIN_READ( pbuf, iSize );
-	int nvisv=READ_BYTE();
+/*	int nvisv=READ_BYTE();
 	if (nvisv > 0)
 		b_Nvis = true;
 	else
 		b_Nvis = false;
 
+	max_ammo=0;*/
 	return 1;
 }
 
@@ -1542,6 +1755,11 @@ int CSGTCViewport:: MsgFunc_Progress(const char *pszName,  int iSize, void *pbuf
 		Change[i] = READ_BYTE();
 
 	WP_Reset = READ_BYTE();
+
+	if (v_progressbar == 0 )
+		predict_progress = 0;
+	if (v_progressbar == 100)
+		predict_progress = 100;
 	return 1;
 }
 
@@ -1559,25 +1777,46 @@ int CSGTCViewport:: MsgFunc_Ttickets(const char *pszName,  int iSize, void *pbuf
 	return 1;
 }
 
-int CSGTCViewport:: MsgFunc_HideHud(const char *pszName,  int iSize, void *pbuf )
-{
-	BEGIN_READ( pbuf, iSize );
-	float temp=READ_SHORT();
-
-	return 1;
-}
-
 int CSGTCViewport:: MsgFunc_SubModel(const char *pszName,  int iSize, void *pbuf )
 {
 	BEGIN_READ( pbuf, iSize );
-	v_SubModel=READ_SHORT();
+	v_SubModel=READ_BYTE();
 	return 1;
 }
 
 int CSGTCViewport:: MsgFunc_HasKey(const char *pszName,  int iSize, void *pbuf )
 {
 	BEGIN_READ( pbuf, iSize );
-	v_HasKey=READ_SHORT();
+	int tempo = READ_BYTE();
+	if (tempo < 2)
+		v_HasKey = tempo;
+	else if (tempo == 2)
+		CampWarnTime = gEngfuncs.GetClientTime() + 5.0;
+	else
+		CampWarnTime = 0;
+
+	int ResetVote = READ_BYTE();
+	if (ResetVote == 1)
+	{
+		SolidVoteSet = -1;
+		VoteSet = -1;
+		VoteCast = 0;
+	}
+	else if (ResetVote == 2)
+	{
+		if (SolidVoteSet < 0) // If client data is empty also, ask player to vote
+		{
+			SolidVoteSet = 5;
+			VoteSet = -1;
+			VoteCast = 0;
+		}
+		else // If Client allready has a set vote, give it to server to shut it up
+		{
+			char mz[256]= "VoteMode";
+			sprintf(mz, "%s %d", mz, SolidVoteSet);
+			gEngfuncs.pfnClientCmd(mz);
+		}
+	}
 	return 1;
 }
 
@@ -1600,6 +1839,22 @@ int CSGTCViewport:: MsgFunc_Reset(const char *pszName,  int iSize, void *pbuf )
 	char hz[256]= "customcolor";
     sprintf(hz, "%s %d\n", hz, cust_color->value);
     gEngfuncs.pfnClientCmd(hz);
+    
+	affa=0;
+	VoteCast = 0;
+	VoteSet = -1;
+    for (int mooa=0;mooa<5;mooa++)
+	{
+	     PrompterText[mooa]="";
+		 PrompterTime[mooa]=0;
+		 PrompterFade[mooa]=0;
+	}
+
+	sliderA = 29; SlideWaitA = SlideWaitB = 0;
+	v_HudInfoMode = 0;
+    sliderB = 160;
+
+	gViewPort->m_RadioMenu->setVisible( false );
 
 	return 1;
 }
@@ -1620,6 +1875,19 @@ int CSGTCViewport::MsgFunc_Blip(const char *pszName,  int iSize, void *pbuf )
     int ym_cord = READ_COORD();
     int i = 1;
     bool setup_ok = false;
+
+	if ( img == 50 )
+	{
+		compass_x = xm_cord;
+		compass_y = ym_cord;
+		return 1;
+	}
+	if ( img == 61 )
+	{
+		compass_x = 0;
+		compass_y = 0;
+		return 1;
+	}
 
    	while( i <= 255 )
 	{
@@ -1652,16 +1920,13 @@ int CSGTCViewport::MsgFunc_SetRndTim(const char *pszName,  int iSize, void *pbuf
 int CSGTCViewport::MsgFunc_NewRnd(const char *pszName,  int iSize, void *pbuf )
 {
 	BEGIN_READ( pbuf, iSize );
-	if (gViewPort)
-		gViewPort->ResetDeadCol();
+
 	v_paralized=0;
+
+	ClearPort();
+
 	for (int i=0; i<=255; i++)
 		gEngfuncs.pEfxAPI->R_DecalRemoveAll( i );
-	
-	for ( i=1; i <= v_nbPortrait; i++ )
-		v_portraits[i]->SetVisible( false );
-
-	v_nbPortrait = 0;
 
 	return 1;
 }
@@ -1674,82 +1939,36 @@ int CSGTCViewport::MsgFunc_ZatTouch(const char *pszName,  int iSize, void *pbuf 
 	return 1;
 }
 
-CPortrait::CPortrait( int p_portrait, int p_x, int p_y )
-{
-	v_portrait = p_portrait;
-	
-	v_xPos = p_x;
-	v_yPos = p_y;
-}
-
-int CPortrait::Init( void )
-{
-	m_iFlags |= HUD_ACTIVE;
-	v_vie=0;
-//	gHUD.AddHudElem(this);
-
-	return 1;
-}
-
-int CPortrait::VidInit( void )
-{
-	m_HudPortrait=getSpriteByPortrait( v_portrait );
-	m_prcspr = &gHUD.GetSpriteRect( m_HudPortrait );
-/*
-	int t_sprite=gHUD.GetSpriteIndex( "zat_touch" );
-	m_rcZatTouched = &gHUD.GetSpriteRect( t_sprite );
-	m_ZatTouched = gHUD.GetSprite( t_sprite );
-
-	t_sprite=gHUD.GetSpriteIndex( "drugs" );
-	m_rcDrugs = &gHUD.GetSpriteRect( t_sprite );
-	m_Drugs = gHUD.GetSprite( t_sprite );*/
-	return 1;
-}
-
-int CPortrait::Draw( float flTime )
-{
-	return 0;
-}
-
-int CPortrait::ChangePortrait( int p_portrait )
-{
-	v_portrait = p_portrait;
-	return VidInit();
-}
-
-void CPortrait::SetVisible( bool p_valeur )
-{
-	v_isVisible=p_valeur;
-	if (!v_isVisible)
-		m_HudPortrait = 0;
-	else
-		VidInit();
-}
-
 void CSGTCViewport::DrawPortCell(int portrait, float hp, int team, int classe, int Id, int r, int g, int b, char *name, int special, int xPos, int yPos, int Number, bool FaceOnly)
 {
+    if (!Id || !portrait || !name)
+	{
+		gHUD.DrawHudString(xPos, yPos - 16 + 28, xPos + 72, "! ERROR !", 255, 0, 0);
+		return;
+	}
+
 	m_HudPortrait=getSpriteByPortrait( portrait );
 	m_prcspr = &gHUD.GetSpriteRect( m_HudPortrait );
-/*
-	int t_sprite=gHUD.GetSpriteIndex( "zat_touch" );
-	m_rcZatTouched = &gHUD.GetSpriteRect( t_sprite );
-	m_ZatTouched = gHUD.GetSprite( t_sprite );
 
-	t_sprite=gHUD.GetSpriteIndex( "drugs" );
-	m_rcDrugs = &gHUD.GetSpriteRect( t_sprite );
-	m_Drugs = gHUD.GetSprite( t_sprite );
-*/
+	int t_spritel=gHUD.GetSpriteIndex( "zat_touch" );
+	m_rcZatTouched = &gHUD.GetSpriteRect( t_spritel );
+	m_ZatTouched = gHUD.GetSprite( t_spritel );
+
+	t_spritel=gHUD.GetSpriteIndex( "drugs" );
+	m_rcDrugs = &gHUD.GetSpriteRect( t_spritel );
+	m_Drugs = gHUD.GetSprite( t_spritel );
+
 	int rr, gg, bb;
 	int rmx=0, gmx=0, bmx=0;
 
     switch (b)
 	{
 	   case 0:  rmx = 168; gmx = 211; bmx = 255; break; //normal
-	   case 1:  rmx = 255; gmx = 0;   bmx = 0;   break; //
+	   case 1:  rmx = 255; gmx = 0;   bmx = 0;   break; //red
 	   case 2:  rmx = 255; gmx = 130; bmx = 0;   break; //
 	   case 3:  rmx = 255; gmx = 255; bmx = 0;   break; //
 	   case 4:  rmx = 130; gmx = 255; bmx = 0;   break; //
-	   case 5:  rmx = 0;   gmx = 255; bmx = 0;   break; //
+	   case 5:  rmx = 0;   gmx = 255; bmx = 0;   break; //green
 	   case 6:  rmx = 0;   gmx = 255; bmx = 130; break; //
 	   case 7:  rmx = 0;   gmx = 255; bmx = 255; break; //
 	   case 8:  rmx = 0;   gmx = 130; bmx = 255; break; //
@@ -1759,7 +1978,7 @@ void CSGTCViewport::DrawPortCell(int portrait, float hp, int team, int classe, i
 	   case 12: rmx = 255; gmx = 0;   bmx = 130; break; //
 	   case 13: rmx = 120; gmx = 175; bmx = 80;  break; //
 	   case 14: rmx = 160; gmx = 120; bmx = 130; break; //
-	   case 15: rmx = 255; gmx = 255; bmx = 255; break; //
+	   case 15: rmx = 255; gmx = 255; bmx = 255; break; //white
 	   case 16: rmx = 255; gmx = 128; bmx = 255; break; //
 	   case 17: rmx = 128; gmx = 128; bmx = 64;  break; //
 	   case 18: rmx = 128; gmx = 128; bmx = 128; break; //
@@ -1770,7 +1989,7 @@ void CSGTCViewport::DrawPortCell(int portrait, float hp, int team, int classe, i
 
 	if (FaceOnly)
 	{rmx = 0; gmx = 0; bmx = 0;}
-
+	
 	gHUD.DrawHudString(xPos, yPos - 16, xPos + 72, name, rmx, gmx, bmx );
 
 	m_PortSpr = gHUD.GetSprite( m_HudPortrait );
@@ -1784,6 +2003,27 @@ void CSGTCViewport::DrawPortCell(int portrait, float hp, int team, int classe, i
 	int temp = r;
     
 	//decode
+	/*
+	if (temp >= 3072)
+	{
+        setting[6] = 4;
+		temp -= 3072;
+	}
+	if (temp >= 1536)
+	{
+        setting[6] = 3;
+		temp -= 1536;
+	}
+	if (temp >= 768)
+	{
+        setting[6] = 2;
+		temp -= 768;
+	}
+	if (temp >= 384)
+	{
+        setting[6] = 1;
+		temp -= 384;
+	}*/
 	if (temp >= 192)
 	{
         setting[5] = 2;
@@ -1868,19 +2108,18 @@ void CSGTCViewport::DrawPortCell(int portrait, float hp, int team, int classe, i
 	m_prcspr->bottom = 64;
 	SPR_DrawAdditive( 0, xPos, yPos, m_prcspr);
 
-
 	if (hp > 0)
 	{
-    if (setting[0])
-	{
+		if (setting[0] && m_ZatTouched)
+		{
 			SPR_Set(m_ZatTouched, 0, 130, 256 );
 			SPR_DrawAdditive( 0, xPos, yPos, m_rcZatTouched);
-	}
-	else if (setting[1])
-	{
+		}
+		else if (setting[1] && m_Drugs)
+		{
 			SPR_Set(m_Drugs, 190, 0, 190 );
 			SPR_DrawAdditive( 0, xPos, yPos, m_rcDrugs);
-	}
+		}
 	}
 	
 	int lr, lg, lb;
@@ -1907,4 +2146,25 @@ void CSGTCViewport::DrawPortCell(int portrait, float hp, int team, int classe, i
 	if ( int(w*64)>0 )
 		FillRGBA(xPos, yPos+64+4, w*64, 4, 220-(220 * w),220 * w , 0, 255);
 	}
+/*
+	if (setting[6] == 1)
+	{
+		SPR_Set(m_Star_b, 255, 255, 255);
+		SPR_DrawAdditive( 0, xPos, yPos+40, m_rcStar_b);
+	}
+	else if (setting[6] == 2)
+	{
+		SPR_Set(m_Star_s, 255, 255, 255);
+		SPR_DrawAdditive( 0, xPos, yPos+40, m_rcStar_s);
+	}
+	else if (setting[6] == 3)
+	{
+		SPR_Set(m_Star_g, 255, 255, 255);
+		SPR_DrawAdditive( 0, xPos, yPos+40, m_rcStar_g);
+	}
+	else if (setting[6] == 4)
+	{
+		SPR_Set(m_Star_p, 255, 255, 255);
+		SPR_DrawAdditive( 0, xPos, yPos+40, m_rcStar_p);
+	}*/
 }

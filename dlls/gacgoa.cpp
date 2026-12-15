@@ -72,6 +72,9 @@ int CGrenadeChoc::GetItemInfo(ItemInfo *p)
 
 BOOL CGrenadeChoc::Deploy( )
 {
+	#ifndef CLIENT_DLL
+	m_pPlayer->WeapDispSet(2);
+	#endif
 	m_flReleaseThrow = -1;
 	//crowbar
 	return DefaultDeploy( "models/v_gacgoa.mdl", "models/p_gacgoa.mdl", GACGOA_DRAW, "crowbar" );
@@ -102,6 +105,8 @@ void CGrenadeChoc::PrimaryAttack()
 	if (m_pPlayer->gatetime > gpGlobals->time)
 		return;
 
+    if (!m_pPlayer->inverter)
+	{
 	if ( !m_flStartThrow && m_pPlayer->m_rgAmmo[ m_iPrimaryAmmoType ] > 0 )
 	{
 		m_flStartThrow = gpGlobals->time;
@@ -115,6 +120,31 @@ void CGrenadeChoc::PrimaryAttack()
 		m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 0.5;
 		launchSlide = FALSE;
 	}
+	}
+	else
+	{
+		#ifndef CLIENT_DLL
+		UTIL_MakeVectors( pev->angles );
+		Vector vecSrc = m_pPlayer->GetGunPosition( );
+		Vector vecAiming = gpGlobals->v_forward;
+
+		TraceResult tr;
+		UTIL_TraceLine ( vecSrc, vecSrc + vecAiming * 8192, dont_ignore_monsters, ENT(m_pPlayer->pev), &tr );
+		CBaseEntity *pObject = CBaseEntity::Instance( tr.pHit );
+
+		if (pObject && pObject->IsPlayer() && pObject->IsAlive() && pObject->pev->team != m_pPlayer->pev->team)
+		{
+			CBaseEntity *pEntity=NULL;
+            while ((pEntity = UTIL_FindEntityByClassname( pEntity, "monster_skull" )) != NULL)
+			{
+				if (pEntity->pMaster && pEntity->pMaster == m_pPlayer)
+					pEntity->pKillThis = pObject;
+			}
+		}
+        #endif
+		m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 0.1;
+		m_flNextSecondaryAttack = UTIL_WeaponTimeBase() + 0.1;
+	}
 }
 
 void CGrenadeChoc::SecondaryAttack( void )
@@ -122,6 +152,8 @@ void CGrenadeChoc::SecondaryAttack( void )
 	if (m_pPlayer->gatetime > gpGlobals->time)
 		return;
 
+    if (!m_pPlayer->inverter)
+	{
 	if ( !m_flStartThrow && m_pPlayer->m_rgAmmo[ m_iPrimaryAmmoType ] > 0 )
 	{
 		m_flStartThrow = gpGlobals->time;
@@ -133,6 +165,24 @@ void CGrenadeChoc::SecondaryAttack( void )
 		EMIT_SOUND(ENT(m_pPlayer->pev), CHAN_WEAPON, "weapons/gacencl.wav", 0.8, ATTN_NORM);
 		m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 0.5;
 		launchSlide=TRUE;
+	}
+	}
+	else
+	{
+		#ifndef CLIENT_DLL
+		UTIL_MakeVectors( pev->angles );
+		Vector vecSrc = m_pPlayer->GetGunPosition( );
+		Vector vecAiming = gpGlobals->v_forward;
+
+		TraceResult tr;
+		UTIL_TraceLine ( vecSrc, vecSrc + vecAiming * 80, ignore_monsters, ENT(m_pPlayer->pev), &tr );
+		
+		CBaseEntity *pSqueak = (CBaseEntity *)CBaseEntity::Create( "monster_skull", tr.vecEndPos, vecAiming );
+		pSqueak->pMaster = m_pPlayer;
+		pSqueak->pev->takedamage = DAMAGE_NO;
+		#endif
+		m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 0.5;
+		m_flNextSecondaryAttack = UTIL_WeaponTimeBase() + 0.5;
 	}
 }
 

@@ -8,6 +8,7 @@
 #define PORTRAIT_JAFFA		8
 #define PORTRAIT_PRIMA		9
 #define PORTRAIT_ESCLAVE	10
+#define PORTRAIT_UNAS		11
 
 #define MAX_PORTRAIT		10
 
@@ -57,43 +58,6 @@ public:
 #define PF_FLASHED			2
 #define PF_PARALIZED		4
 
-class CPortrait: public CHudBase
-{
-public:
-	CPortrait( int p_portrait, int p_x, int p_y );
-	
-	virtual int Init( void );
-	virtual int VidInit( void );
-	virtual int Draw(float fTime);
-
-	virtual void SetVisible( bool p_valeur );
-	virtual int ChangePortrait( int p_portrait );
-
-	float v_vie;
-	char *v_nom;
-	int v_classe;
-	int v_team;
-	int v_portrait;
-	int v_Id;
-	int v_flags;
-	int v_yPos;
-	int v_xPos;
-	int v_r, v_g, v_b; 
-	int v_special;
-	bool v_isVisible;
-
-	int	m_HudPortrait;
-	HSPRITE m_PortSpr;
-	wrect_t	*m_prcspr;
-
-	HSPRITE m_ZatTouched;
-	wrect_t	*m_rcZatTouched;
-
-	HSPRITE m_Drugs;
-	wrect_t	*m_rcDrugs;
-};	
-
-
 class CSGTCViewport: public CHudBase//, public vgui::CDefaultInputSignal, public Panel
 {
 /*private:
@@ -110,15 +74,15 @@ public:
 	int Draw( float flTime );
 
     void ClearPort( void );
+    void PortRuleCheck( void );
     void ClearPortId( int Id );
-	void ClearOtherTeam( void );
     void PortInput(	int portrait, float hp, int team, int classe, int Id, int r, int g, int b, char *name, int special);
 
 	void DrawPortCell( int portrait, float hp, int team, int classe, int Id, int r, int g, int b, char *name, int special, int xPos, int yPos, int Number, bool FaceOnly );
 
 	char *LookupString( const char *msg_name, int *msg_dest = NULL );
-	virtual void AddPortrait( char *p_nom, int p_portrait, float p_vie, int p_team, int p_classe, int p_Id, int p_r, int p_g, int p_b, int p_special );
-	virtual void UpdateMyPortrait( int p_portrait, float p_vie, int p_r, int p_g, int p_b, int p_special );
+//	virtual void AddPortrait( char *p_nom, int p_portrait, float p_vie, int p_team, int p_classe, int p_Id, int p_r, int p_g, int p_b, int p_special );
+//	virtual void UpdateMyPortrait( int p_portrait, float p_vie, int p_r, int p_g, int p_b, int p_special );
 	virtual void SetTimeState( int p_valeur );
 	virtual void UpdateMyAmmo( int p_count, int p_clip/*, HSPRITE p_SgtcAmmo*/ );
 	virtual void UpdateWeaponSprite( HSPRITE p_SgtcWeapon );
@@ -143,7 +107,6 @@ public:
 	int MsgFunc_Stamina(const char *pszName,  int iSize, void *pbuf );
 	int MsgFunc_SubModel(const char *pszName,  int iSize, void *pbuf );
 	int MsgFunc_HasKey(const char *pszName,  int iSize, void *pbuf );
-	int MsgFunc_HideHud(const char *pszName,  int iSize, void *pbuf );
 	int MsgFunc_HudInfoMode(const char *pszName,  int iSize, void *pbuf );
 	int MsgFunc_TicketMode(const char *pszName,  int iSize, void *pbuf );
 	int MsgFunc_Gtickets(const char *pszName,  int iSize, void *pbuf );
@@ -161,9 +124,9 @@ public:
 	int v_maTeam;
 	int v_monPortrait;
 	float v_maVie;
-	float v_monArmure;
+	float v_monArmure, CampWarnTime;
 	//float v_Stamina;
-	float v_HasKey;
+	int v_HasKey;
 	int v_progressbar;
 	int	v_monHudPortrait;
 	int v_Id;
@@ -172,6 +135,47 @@ public:
 	int v_HudInfoMode;
 	bool b_ticketmode;
 	int G_tickets, T_tickets;
+
+	//corrected new portrait vars
+
+	int Pp_portrait[32];
+	float Pp_hp[32];
+	int Pp_team[32];
+	int Pp_class[32];
+	int Pp_Id[32];
+	int Pp_r[32];
+	int Pp_g[32];
+	int Pp_b[32];
+	char *Pp_name[32];
+    int Pp_special[32];
+
+	int code[255];
+	int x_cord[255];
+	int y_cord[255];
+	int timestay[255];
+	int sliderA, SlideWaitA;
+	int sliderB, SlideWaitB;
+	int x_Id;
+	int Pit[33];
+	int Pit2[33];
+	int ajz;
+
+	int predict_progress;
+	float predict_time;
+	int lasthud, realteam;
+	bool b_Nvis, Fldir;
+
+	int affa;
+	int max_ammo;
+	int nvismode;
+
+    int vv_Pit, vv_Pit2;
+    int compass_x, compass_y;
+
+	char *PrompterText[5];
+	float PrompterTime[5];
+	int   PrompterFade[5];
+
 	HSPRITE v_monPortSpr;
 	wrect_t	*v_monprcspr;
 	/*HSPRITE m_HealthFull;
@@ -205,8 +209,14 @@ public:
 	HSPRITE m_Pbare;
 	wrect_t *m_rcPbare;
 
+	HSPRITE m_BuzzBar;
+	wrect_t *m_rcBuzzBar;
+
 	HSPRITE m_Needle;
 	wrect_t *m_rcNeedle;
+
+	HSPRITE m_BigNeedle;
+	wrect_t *m_rcBigNeedle;
 
 	HSPRITE m_Blip;
 	wrect_t *m_rcBlip;
@@ -230,7 +240,7 @@ public:
 	HSPRITE m_Drugs;
 	wrect_t	*m_rcDrugs;
 
-	CPortrait *v_portraits[ MAX_PORTRAIT ];
+//	CPortrait *v_portraits[ MAX_PORTRAIT ];
 	char v_nameListe[MAX_PORTRAIT][128];
 	
 	int v_nbPortrait;
@@ -242,6 +252,14 @@ public:
 	HSPRITE m_HudRight;
 	wrect_t *m_rcHudRight;
 
+	HSPRITE m_Star_b;
+	wrect_t *m_rcStar_b;
+	HSPRITE m_Star_s;
+	wrect_t *m_rcStar_s;
+	HSPRITE m_Star_g;
+	wrect_t *m_rcStar_g;
+	HSPRITE m_Star_p;
+	wrect_t *m_rcStar_p;
 	/*HSPRITE m_Naquada;
 	wrect_t *m_rcNaquada;
 	*/

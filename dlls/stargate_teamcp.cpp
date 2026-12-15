@@ -12,22 +12,30 @@
 
 #define		NB_CLASSE	5
 
-// 0 is infinate/no limit
-#define     max_oneill    2
-#define     max_carter    3
-#define     max_jackson   3
-#define     max_tealc     0
-#define     max_commander 0
-
-#define     max_syslord   2
-#define     max_anubis    2
-#define     max_jaffa     0
-#define     max_serpent   3
-#define     max_horus     3
-
 // only set common if it's max per class is 0
 #define     common_t      5
 #define     common_g      3
+
+#define     GLTEXT_KEY_COLLECTED     1
+#define     GLTEXT_KEY_DROPPED       2
+#define     GLTEXT_BOMB_ARMING       3
+#define     GLTEXT_BOMB_STOPPED      4
+#define     GLTEXT_BOMB_ARMED        5
+#define     GLTEXT_ENEMY_TAKES_POINT 6
+#define     GLTEXT_ALLY_TAKES_POINT  7
+#define     GLTEXT_STRUCT_ALERT      8
+#define     GLTEXT_ENEMY_CAP_KILL    9
+#define     GLTEXT_ALLY_CAP_KILL     10
+#define     GLTEXT_TOURN_ACCEPT      11
+#define     GLTEXT_TOURN_FAILED      12
+#define     GLTEXT_TOURN_AWARD	     13
+#define     GLTEXT_STND_TAU		     14
+#define     GLTEXT_STND_GOU		     15
+
+int MapType = 0;
+
+extern int count_oniell, count_carter, count_jackson, count_tealc, count_commander;
+extern int count_syslord, count_prime, count_jaffa, count_serpent, count_horus;
 
 static char team_names[MAX_TEAMS][MAX_TEAMNAME_LENGTH];
 static int team_scores[MAX_TEAMS];
@@ -39,15 +47,21 @@ extern int Endo_intconstrain(int min, int max, int number);
 extern void PlayMusic(int TeamWin);
 extern void SetWeaponAllow( CBasePlayer *pPlayer );
 extern int Endo_intconstrain(int min, int max, int number);
+extern int Endo_distance3d(Vector first, Vector second);
+extern float Endo_takefromlarger(int first, int second);
 
 extern void GiveFromMenu( CBasePlayer *pPlayer );
 extern float recounttime, endtround, nrcooler;
 extern int G_players, T_players;
 extern int G_players_focused, T_players_focused;
+extern int G_players_last, T_players_last;
 extern bool m_SendPL;
 extern int gmsgReset, gmsgArmor, gmsgScoreInfo;
 extern int T_tickets, G_tickets;
 extern bool hasplayed;
+extern bool round_official;
+
+float pointruntime;
 
 char *WPLISTB[] =
 {
@@ -84,9 +98,12 @@ char *WPLISTB[] =
 int teamed, type, T_last, G_last;
 int under = 1;
 extern int gmsgTeamNames;
+extern cvar_t classlimitmodel;
 
 CStargateTeamCP :: CStargateTeamCP()
 {
+	SetTurnState = 0;
+	MapType = 1;
 	jeuCommence=FALSE;
 	nbjoueurs=0;
 	lancerNouvRound=FALSE;
@@ -134,9 +151,21 @@ extern cvar_t timeleft, fragsleft;
 #include "voice_gamemgr.h"
 extern CVoiceGameMgr	g_VoiceGameMgr;
 
-void CStargateTeamCP :: Goal ( int team )
+void CStargateTeamCP :: InverseSpawns( void )
 {
+	CBaseEntity *pEntity = NULL;
+	while ((pEntity = UTIL_FindEntityByClassname( pEntity, "info_player_torri" )) != NULL)
+		pEntity->pev->classname = MAKE_STRING("info_g");
+	pEntity = NULL;
+	while ((pEntity = UTIL_FindEntityByClassname( pEntity, "info_player_goauld" )) != NULL)
+		pEntity->pev->classname = MAKE_STRING("info_t");
 
+	pEntity = NULL;
+	while ((pEntity = UTIL_FindEntityByClassname( pEntity, "info_t" )) != NULL)
+		pEntity->pev->classname = MAKE_STRING("info_player_torri");
+	pEntity = NULL;
+	while ((pEntity = UTIL_FindEntityByClassname( pEntity, "info_g" )) != NULL)
+		pEntity->pev->classname = MAKE_STRING("info_player_goauld");
 }
 
 extern int gmsgTeamScore;
@@ -146,8 +175,7 @@ extern int gmsgTtickets;
 extern int gmsgProgress;
 
 void CStargateTeamCP :: EndRound ( void )
-{
-	
+{	
 	CBaseEntity *pEntity = NULL;
 	while ((pEntity = UTIL_FindEntityByClassname( pEntity, "item_objective" )) != NULL)
 		UTIL_Remove( pEntity );
@@ -184,6 +212,9 @@ void CStargateTeamCP :: EndRound ( void )
 
 void CStargateTeamCP :: NewRound ( void )
 {
+	if (g_fGameOver)
+		return;
+
 	if (nrcooler > gpGlobals->time)
 		return;
 
@@ -214,9 +245,69 @@ void CStargateTeamCP :: NewRound ( void )
 	MESSAGE_BEGIN( MSG_ALL, gmsgNewRnd );
 	MESSAGE_END();
 
+	round_official = false;
+	if (tourny.value)
+	{
+		int FairCompare = (G_players_focused + T_players_focused)/2;
+        bool fairness=true;
+		if (G_players_focused > FairCompare + 2)
+			fairness=false;
+		if (T_players_focused > FairCompare + 2)
+			fairness=false;
+
+		if (G_players_focused > 3 && T_players_focused > 3 && fairness)
+		{
+			fadetoblack.value = 1;
+			round_official = true;
+			UTIL_ClientPrintAll( HUD_PRINTNOTIFY, "-=== Tournament Round Accepted ===-\n");
+		}
+		else
+		{
+			fadetoblack.value = 0;
+			UTIL_ClientPrintAll( HUD_PRINTNOTIFY, "-=== Tournament Round Reject ===-\n");
+			if (!(G_players_focused > 3 && T_players_focused))
+				UTIL_ClientPrintAll( HUD_PRINTNOTIFY, "Not enough players!\n");
+			if (!fairness)
+				UTIL_ClientPrintAll( HUD_PRINTNOTIFY, "Teams Unfair!\n");
+		}
+	}
+
     bool nukealive;
 
+	//Reset position markers to neutral
+	CTriggerCapture *pSpr = NULL; 
+	CBaseEntity *pTal = NULL;
+	while ((pTal = UTIL_FindEntityByClassname( pTal, "zone_capture" )) != NULL)
+	{
+		pSpr = (CTriggerCapture *)pTal;
+		pSpr->team_controling = pSpr->state = 0;
+		pSpr->cooldown = gpGlobals->time - 1.0;
+	}
+
+	if (type != 4)
+		T_tickets = G_tickets = 0;
+	MESSAGE_BEGIN( MSG_ALL, gmsgGtickets );
+		WRITE_BYTE( G_tickets );
+	MESSAGE_END();
+	MESSAGE_BEGIN( MSG_ALL, gmsgTtickets );
+		WRITE_BYTE( T_tickets );
+	MESSAGE_END();
+	//end reset
+
 	CBaseEntity *pEntity = NULL;
+	while ((pEntity = UTIL_FindEntityByClassname( pEntity, "corpse_control" )) != NULL)
+	{
+		if (((CCorpseController *)pEntity)->pSprx)
+			UTIL_Remove(((CCorpseController *)pEntity)->pSprx); //remove flame if any
+		if (((CCorpseController *)pEntity)->pCorpse)
+			STOP_SOUND( ENT(((CCorpseController *)pEntity)->pCorpse), CHAN_STATIC, "ambience/burning3.wav" );
+
+		UTIL_Remove( pEntity );
+	}
+	while ((pEntity = UTIL_FindEntityByClassname( pEntity, "monster_trapbox" )) != NULL)
+		UTIL_Remove( pEntity );
+	while ((pEntity = UTIL_FindEntityByClassname( pEntity, "monster_zatboom" )) != NULL)
+		UTIL_Remove( pEntity );
 	while ((pEntity = UTIL_FindEntityByClassname( pEntity, "func_breakable" )) != NULL)
 		pEntity->Reset( );
 	pEntity = NULL;
@@ -544,7 +635,8 @@ void CStargateTeamCP :: NewRound ( void )
 	}*/
 
 	onround = 0;
-	T_tickets = G_tickets = 0;
+	if (type != 4)
+	    T_tickets = G_tickets = 0;
 	under = 1;
 
 	if (type == 3)
@@ -556,6 +648,11 @@ void CStargateTeamCP :: NewRound ( void )
 	{
 		m_roundtime = 60;
 		m_roundtimestop = gpGlobals->time + 60;
+	}
+	else if (type == 4)
+	{
+		m_roundtimestop = gpGlobals->time + 599;
+		m_roundtime = 599;
 	}
 
 	bool redo=false;
@@ -600,9 +697,27 @@ void CStargateTeamCP :: NewRound ( void )
 			else
 				pPlayer->SetHudRoundTime( 0, FALSE );
 
+			if (type == 4)
+			{
+			    pPlayer->Weapon_Points = 6;
+				if (!SetTurnState)
+					pPlayer->SendGlobalTextIndex( GLTEXT_STND_TAU);
+				else
+					pPlayer->SendGlobalTextIndex( GLTEXT_STND_GOU);
+
+				for (int coxnap=0; coxnap < 29; coxnap++)
+					pPlayer->WeaponPicked[coxnap]=0;
+			}
+
 			respawn(pPlayer->pev, FALSE );
 			
-			//pPlayer->SendAboutMe( pPlayer->pev->team,STRING(pPlayer->pev->netname), pPlayer->entindex() );
+			if (tourny.value)
+			{
+				if (round_official)
+					pPlayer->SendGlobalTextIndex( GLTEXT_TOURN_ACCEPT);
+				else
+					pPlayer->SendGlobalTextIndex( GLTEXT_TOURN_FAILED);
+			}
 		}
 		else if ( plr )
 			((CBasePlayer*)plr)->SetHudRoundTime( m_roundtime, TRUE + 1 );
@@ -628,7 +743,7 @@ void CStargateTeamCP :: NewRound ( void )
 		}
 	}
 
-	if (type < 2)
+	if (type < 2 && type == 4)
 	{
 	MESSAGE_BEGIN( MSG_ALL, gmsgGtickets );
 		WRITE_BYTE( G_tickets );
@@ -648,124 +763,126 @@ void CStargateTeamCP :: NewRound ( void )
 BOOL CStargateTeamCP :: FPlayerCanRespawn( CBasePlayer *pPlayer )
 {
 	bool fairteams = true;
-/*
-	if (!(!strncmp(pPlayer->m_szTeamName,"Torri",5) && !strncmp(pPlayer->m_szTeamName,"Goa\'uld",7)))
-        return true;
-*/
-	if (autobalance.value > 0)
-	{
-	if (!strncmp(pPlayer->m_szTeamName,"Torri",5) && BalanceState == 1)
-	{
-		pPlayer->wishteam = 2;
-	}
-	if (!strncmp(pPlayer->m_szTeamName,"Goa\'uld",7) && BalanceState == 2)
-	{
-		pPlayer->wishteam = 1;
-    }
-			if ( pPlayer->wishteam == 1)
-				strncpy( pPlayer->m_szTeamName, "Torri", TEAM_NAME_LENGTH );
-			else if ( pPlayer->wishteam == 2 )
-				strncpy( pPlayer->m_szTeamName, "Goa\'uld", TEAM_NAME_LENGTH );
-			
-			if (pPlayer->wishteam > 0)
-			    pPlayer->team = pPlayer->wishteam;
-	}
 
-	int clcount;
-	int maxout;
-	int wantclass = pPlayer->classe;
-	int in, looped;
-	int exclude;
-	bool gotclass=false;
+	//paranoid check class
+
+	if (/*(*/pPlayer->conf_classe != pPlayer->classe/* || pPlayer->conf_team != pPlayer->pev->team)*/|| pPlayer->wishclasse > 0)
+	{
+	UpdateClassCount();
+	bool alternate=false;
+
+	int xclass= pPlayer->wishclasse;
+	if (xclass == 0)
+		xclass = pPlayer->classe;
+
+	int nextteam = pPlayer->wishteam;
+	if (nextteam == 0)
+        pPlayer->pev->team;
+
+	if (nextteam == 2)
+	{
+		    switch (xclass)
+			{
+			case 1: 
+				if (count_syslord >= max_syslord.value && max_syslord.value)
+                    alternate = true;
+			break;
+			case 2: 
+				if (count_prime >= max_anubis.value && max_anubis.value)
+                    alternate = true;
+			break;
+			case 3: 
+				if (count_jaffa >= max_jaffa.value && max_jaffa.value)
+                    alternate = true;
+			break;
+			case 4: 
+				if (count_serpent >= max_serpent.value && max_serpent.value)
+                    alternate = true;
+			break;
+			case 5: 
+				if (count_horus >= max_horus.value && max_horus.value)
+                    alternate = true;
+			break;
+			}
+		}
+		else if (nextteam == 1)
+		{
+		    switch (xclass)
+			{
+			case 1: 
+				if (count_oniell >= max_oniell.value && max_oniell.value)
+                    alternate = true;
+			break;
+			case 2: 
+				if (count_carter >= max_carter.value && max_carter.value)
+                    alternate = true;
+			break;
+			case 3: 
+				if (count_jackson >= max_jackson.value && max_jackson.value)
+                    alternate = true;
+			break;
+			case 4: 
+				if (count_tealc >= max_tealc.value && max_tealc.value)
+                    alternate = true;
+			break;
+			case 5: 
+				if (count_commander >= max_commander.value && max_commander.value)
+                    alternate = true;
+			break;
+			}
+	}
+		
+	if (alternate)
+	{
+            pPlayer->wishclasse = 0;
+            if (nextteam == 2)
+			{
+				int Selected;
+				while (pPlayer->wishclasse == 0)
+				{
+				Selected = RANDOM_LONG(1,5);
+				if (max_syslord.value == 0 && Selected == 1)
+					pPlayer->wishclasse = 1;
+				if (max_anubis.value == 0 && Selected == 2)
+					pPlayer->wishclasse = 2;
+				if (max_jaffa.value == 0 && Selected == 3)
+					pPlayer->wishclasse = 3;
+				if (max_serpent.value == 0 && Selected == 4)
+					pPlayer->wishclasse = 4;
+				if (max_horus.value == 0 && Selected == 5)
+					pPlayer->wishclasse = 5;
+				}
+			}
+			if (nextteam == 1)
+			{
+				int Selected;
+				while (pPlayer->wishclasse == 0)
+				{
+				Selected = RANDOM_LONG(1,5);
+				if (max_oniell.value == 0 && Selected == 1)
+					pPlayer->wishclasse = 1;
+				if (max_carter.value == 0 && Selected == 2)
+					pPlayer->wishclasse = 2;
+				if (max_jackson.value == 0 && Selected == 3)
+					pPlayer->wishclasse = 3;
+				if (max_tealc.value == 0 && Selected == 4)
+					pPlayer->wishclasse = 4;
+				if (max_commander.value == 0 && Selected == 5)
+					pPlayer->wishclasse = 5;
+				}
+			}
+	}
+	}
+	//paranoid check ends
 
 	if (pPlayer->wishclasse > 0)
-		wantclass = pPlayer->wishclasse;
+		pPlayer->classe = pPlayer->wishclasse;
 
-	while (!gotclass && looped <= 10)
-	{
-	looped++;
-	clcount = 0;
-	maxout = 0;
-    for ( in = 1; in <= gpGlobals->maxClients; in++ )
-	{
-		CBaseEntity *plr = UTIL_PlayerByIndex( in );
+	pPlayer->wishclasse = 0;
 
-		if ( plr )
-		{
-			CBasePlayer *pOther = (CBasePlayer *)plr;
-            if (wantclass == pOther->classe && pPlayer->m_szTeamName == pOther->m_szTeamName)
-                clcount++;
-		}
-	}
+	pPlayer->conf_classe = pPlayer->classe;
+	pPlayer->conf_team = pPlayer->pev->team;
 
-    if (!strncmp(pPlayer->m_szTeamName,"Goa\'uld",7))
-	{
-	switch (wantclass)
-	{
-	case 1:
-        maxout = max_syslord;
-		break;
-	case 2:
-        maxout = max_anubis;
-		break;
-	case 3:
-        maxout = max_jaffa;
-		break;
-	case 4:
-        maxout = max_serpent;
-		break;
-	case 5:
-        maxout = max_horus;
-		break;
-	}
-    }
-	else if (!strncmp(pPlayer->m_szTeamName,"Torri",5))
-	{
-	switch (wantclass)
-	{
-	case 1:
-        maxout = max_oneill;
-		break;
-	case 2:
-        maxout = max_carter;
-		break;
-	case 3:
-        maxout = max_jackson;
-		break;
-	case 4:
-        maxout = max_tealc;
-		break;
-	case 5:
-        maxout = max_commander;
-		break;
-	}
-	}
-	
-	if (maxout > 0)
-	{
-		if (clcount >= maxout)
-		{
-			exclude = wantclass;
-            while (wantclass == exclude)
-                 wantclass = RANDOM_LONG(1,5);
-		}
-		else
-			gotclass=true;
-	}
-	else
-		gotclass=true;
-	}
-	
-	if (looped > 10)
-	{
-       if (!strncmp(pPlayer->m_szTeamName,"Goa\'uld",7))
-		   pPlayer->classe = common_g;
-       if (!strncmp(pPlayer->m_szTeamName,"Torri",5))
-		   pPlayer->classe = common_t;
-	}
-	else
-	    pPlayer->classe = pPlayer->wishclasse = wantclass;
-	
 	if (((pPlayer->lastteam != pPlayer->team) && !fairteams ) && autobalance.value > 0)
 		return false;
 
@@ -787,8 +904,73 @@ int CStargateTeamCP :: DeadPlayerAmmo( CBasePlayer *pPlayer )
 	return GR_PLR_DROP_AMMO_SG;
 }
 
+void CStargateTeamCP :: GlobalText( int team, int index )
+{
+	for ( int i = 1; i <= gpGlobals->maxClients; i++ )
+	{
+		CBaseEntity *plr = UTIL_PlayerByIndex( i );
+		if ( plr && plr->IsPlayer())
+		{
+			CBasePlayer *pPlyr = (CBasePlayer *)plr;
+			if (team == 0)
+				pPlyr->SendGlobalTextIndex(index);
+			else if (team == pPlyr->pev->team)
+                pPlyr->SendGlobalTextIndex(index);
+		}
+	}
+}
+
+void CStargateTeamCP :: UpdateClassCount()
+{
+		count_oniell=0; count_carter=0; count_jackson=0; count_tealc=0; count_commander=0;
+		count_syslord=0; count_prime=0; count_jaffa=0; count_serpent=0; count_horus=0;
+		
+		for ( int imx = 1; imx <= gpGlobals->maxClients; imx++ )
+		{
+		    CBaseEntity *plr = UTIL_PlayerByIndex( imx );
+		    if ( plr && plr->IsPlayer())
+			{
+				CBasePlayer *pSubject = (CBasePlayer *)plr; 
+				if (pSubject->classe > 0 && pSubject->pev->team > 0 && (pSubject->wishclasse == 0 || classlimitmodel.value))
+				{
+					if (pSubject->pev->team == 1)
+					{
+						switch (pSubject->classe)
+						{
+						case 1: count_syslord++; break;
+						case 2: count_prime++;   break;
+						case 3: count_jaffa++;   break;
+						case 4: count_serpent++; break;
+						case 5: count_horus++;   break;
+						}
+					}
+					else if (pSubject->pev->team == 2)
+					{
+						switch (pSubject->classe)
+						{
+						case 1: count_oniell++;    break;
+						case 2: count_carter++;    break;
+						case 3: count_jackson++;   break;
+						case 4: count_tealc++;     break;
+						case 5: count_commander++; break;
+						}
+					}
+				}
+			}
+		}
+      /*  count_oniell = 1;
+		count_prime = 1;
+		ALERT(at_console, "T:%d %d %d %d %d   G:%d %d %d %d %d\n", count_oniell, count_carter, count_jackson, count_tealc, count_commander, count_syslord, count_prime, count_jaffa, count_serpent, count_horus);*/
+}
+
 void CStargateTeamCP :: Think ( void )
 {
+	if ( g_fGameOver )   // someone else quit the game already
+	{
+		CHalfLifeMultiplay::Think();
+		return;
+	}
+
 	if (friendlyfire.value)
 	    friendlyfire.value = 0;
 
@@ -839,7 +1021,6 @@ void CStargateTeamCP :: Think ( void )
 	m_SendPL = false;
 	}
 
-
 	if (lastsuperguns != superguns.value)
 	{
 		for ( int i = 1; i <= gpGlobals->maxClients; i++ )
@@ -849,8 +1030,10 @@ void CStargateTeamCP :: Think ( void )
 			{
                 CBasePlayer *pPlx = (CBasePlayer *)plr;
 	            MESSAGE_BEGIN( MSG_ONE, gmsgArmor, NULL, pPlx->pev);
-		            WRITE_SHORT( (int)((pPlx->pev->armorvalue * 100) / pPlx->maxarmor) );
-		            WRITE_BYTE( superguns.value );
+		            WRITE_BYTE( (int)((pPlx->pev->armorvalue * 100) / pPlx->maxarmor) );
+		            WRITE_BYTE( (int)superguns.value );
+					WRITE_BYTE( 0 );
+					WRITE_BYTE( 0 );
 	            MESSAGE_END();
 			}
 		}
@@ -871,6 +1054,13 @@ void CStargateTeamCP :: Think ( void )
 
 	if (hasplayersstarted != hasplayersstartedmix)
 	{
+		if (type == 4)
+		{
+		if (SetTurnState == 1)
+	       InverseSpawns();
+	    SetTurnState = 0;
+		T_tickets = G_tickets = 0;
+		}
 		nrcooler = 0;
 		EndRound();
 	}
@@ -896,34 +1086,83 @@ void CStargateTeamCP :: Think ( void )
           team_scores[ GetTeamIndex( "Torri" ) ] = 0;
           team_scores[ GetTeamIndex( "Goa'uld" ) ] = 0;  
 	   }
+	   if (type == 4)
+	   {
+	   if (SetTurnState == 1)
+	      InverseSpawns();
+	   SetTurnState = 0;
+	   T_tickets = G_tickets = 0;
+	   }
 	   EndRound();
        resetround.value = 0;
 	}
 
-	if ( g_fGameOver )   // someone else quit the game already
+	if (round_official)
 	{
-		CHalfLifeMultiplay::Think();
-		return;
+		int FairCompare = (G_players_focused + T_players_focused)/2;
+        bool fairness=true;
+		if (G_players_focused > FairCompare + 2)
+			fairness=false;
+		if (T_players_focused > FairCompare + 2)
+			fairness=false;
+
+		if (!fairness || G_players_focused < 4 || T_players_focused < 4)
+		{
+			if (type == 4)
+			{
+			if (SetTurnState == 1)
+				InverseSpawns();
+			SetTurnState = 0;
+			T_tickets = G_tickets = 0;
+			}
+            EndRound();	
+		}
 	}
 
 	if (recounttime < gpGlobals->time)
 	{
 		RecountTeams();
-	    recounttime = gpGlobals->time + 2.0;
+	    recounttime = gpGlobals->time + 1.0;
 
 		for ( int im = 1; im <= gpGlobals->maxClients; im++ )
 		{
-		     CBaseEntity *plr = UTIL_PlayerByIndex( im );
-		     if ( plr && plr->IsPlayer())
-			 {
-                 CBasePlayer *pPlxo = (CBasePlayer *)plr;
-                 if (pPlxo->IsAlive() && !pPlxo->IsObserver() && pPlxo->team == 0)
-				 {
-                     pPlxo->pev->origin = Vector(4096,4096,4096);
-				     pPlxo->pev->movetype = MOVETYPE_NONE;
-				     UTIL_Remove(pPlxo);
-				 }
-			 }
+		    CBaseEntity *plr = UTIL_PlayerByIndex( im );
+		    if ( plr && plr->IsPlayer())
+			{
+                CBasePlayer *pPlxo = (CBasePlayer *)plr;
+                if (pPlxo->IsAlive() && !pPlxo->IsObserver() && pPlxo->team == 0)
+				{
+                    pPlxo->pev->origin = Vector(4096,4096,4096);
+				    pPlxo->pev->movetype = MOVETYPE_NONE;
+				    UTIL_Remove(pPlxo);
+				}
+				if (pPlxo->IsAlive() && !pPlxo->IsObserver() && pPlxo->pev->team > 0)
+				{
+					CBaseEntity *pSpawn = NULL;
+					char xsc[255];
+					if (pPlxo->pev->team == 1)
+						sprintf(xsc, "info_player_torri");
+					else
+						sprintf(xsc, "info_player_goauld");
+
+					while ((pSpawn = UTIL_FindEntityByClassname( pSpawn, xsc )) != NULL)
+						if (Endo_distance3d(pPlxo->pev->origin, pSpawn->pev->origin) < camperdist.value && Endo_takefromlarger(pSpawn->pev->origin.z, pPlxo->pev->origin.z) < 70)
+						{
+							if (!pPlxo->InCampZone)
+							{
+								pPlxo->InCampZone = true;
+								pPlxo->FirstBadTime = gpGlobals->time + (int)camptime.value;
+							    pPlxo->LastBadTime = 0;
+							}
+							if (pPlxo->InCampZone && pPlxo->FirstBadTime < gpGlobals->time && pPlxo->LastBadTime < gpGlobals->time)
+							{
+								pPlxo->CampWarn(1);
+								pPlxo->IsCamping = gpGlobals->time + 5.0;
+								pPlxo->LastBadTime = gpGlobals->time + 3.0;
+							}
+						}
+				}
+			}
 		}
 	}
 
@@ -941,16 +1180,22 @@ void CStargateTeamCP :: Think ( void )
 
 	CBaseEntity *pEntity = NULL;
 	CTriggerCapture *pSettings;
-	T_tickets = G_tickets = 0;
+	if (type != 4)
+	    T_tickets = G_tickets = 0;
 	int maxtix=0;
+	int TeamMastering = 0;
 
 	while ((pEntity = UTIL_FindEntityByClassname( pEntity, "zone_capture" )) != NULL)
 	{
         pSettings = (CTriggerCapture *)pEntity;
+		if (type != 4)
+		{
         if (pSettings->team_controling == 1)
             G_tickets++;
 		else if (pSettings->team_controling == 2)
 			T_tickets++;
+		}
+		TeamMastering = pSettings->team_controling;
 
 		if (pSettings->thecode > 499)
             maxtix++;
@@ -964,16 +1209,24 @@ void CStargateTeamCP :: Think ( void )
 	MESSAGE_BEGIN( MSG_ALL, gmsgTtickets );
 		WRITE_BYTE( T_tickets );
 	MESSAGE_END();
+
+	if (G_tickets > G_last)
+	{
+		GlobalText(1, GLTEXT_ALLY_TAKES_POINT);
+		GlobalText(2, GLTEXT_ENEMY_TAKES_POINT);
 	}
-	
-	T_last = T_tickets;
-    G_last = G_tickets;
+	if (T_tickets > T_last)
+	{
+		GlobalText(2, GLTEXT_ALLY_TAKES_POINT);
+		GlobalText(1, GLTEXT_ENEMY_TAKES_POINT);
+	}
+	}
 
 	if (type == 0)
 	{
        m_roundtimestop = gpGlobals->time + 599;
        m_roundtime = 599;
-	   recounttime = gpGlobals->time + 599;
+//	   recounttime = gpGlobals->time + 599;
 
 	   if (G_tickets >= maxtix)
 	   {
@@ -1020,7 +1273,7 @@ void CStargateTeamCP :: Think ( void )
 	{
        m_roundtimestop = gpGlobals->time + 599;
        m_roundtime = 599;
-	   recounttime = gpGlobals->time + 599;
+//	   recounttime = gpGlobals->time + 599;
 
 	   if (G_tickets >= (maxtix * 0.75))
 	   {
@@ -1146,7 +1399,6 @@ void CStargateTeamCP :: Think ( void )
 		   PlayMusic(1);
 		   endtround = gpGlobals->time + 6.0;
 		   team_scores[ GetTeamIndex( "Goa'uld" ) ]++;
-		   //UTIL_ShowMessageAll( "#Team_win", "#Goauld" );
 		   }
 		   hasplayed = true;
 	   }
@@ -1157,7 +1409,6 @@ void CStargateTeamCP :: Think ( void )
 		   PlayMusic(0);
 		   endtround = gpGlobals->time + 6.0;
 		   team_scores[ GetTeamIndex( "Torri" ) ]++;
-		   //UTIL_ShowMessageAll( "#Team_win", "#Torri" );
 		   }
 		   hasplayed = true;
 	   }
@@ -1180,12 +1431,128 @@ void CStargateTeamCP :: Think ( void )
 	   }
 	   }
 	}
+
+	if (type == 4)
+	{
+	   m_roundtimestop = gpGlobals->time + 599;
+       m_roundtime = 599;
+
+       if (T_players_focused > 0 && G_players_focused > 0)
+	   {
+	   if (!SetTurnState)
+	   {
+		   if (TeamMastering == 1)
+               pointruntime = gpGlobals->time + 3.0;
+
+		   if (!hasplayed && T_players < 1)
+		   {
+			   endtround = gpGlobals->time + 6.0;
+			   hasplayed = true;
+		   }
+		   if (!hasplayed && pointruntime < gpGlobals->time)
+		   {
+               pointruntime = gpGlobals->time + 10.0;
+               T_tickets++;
+			   for ( int inm = 1; inm <= gpGlobals->maxClients; inm++ ) // add weapon point to attacker
+			   {
+					CBaseEntity *plrm = UTIL_PlayerByIndex( inm );
+					if ( plrm )
+					{
+					CBasePlayer *pPlayerm = (CBasePlayer *)plrm;
+						if (!pPlayerm->Disabled && pPlayerm->pev->team == 1)
+							pPlayerm->Weapon_Points++;
+					}
+				}
+		   }
+	   }
+	   else
+	   {
+		   if (TeamMastering == 2)
+               pointruntime = gpGlobals->time + 3.0;
+
+		   if (!hasplayed && G_players < 1)
+		   {
+			   if (T_tickets > G_tickets)
+			   {
+				   PlayMusic(0);
+				   team_scores[ GetTeamIndex( "Torri" ) ]++;
+			   }
+			   else if (G_tickets > T_tickets)
+			   {
+				   PlayMusic(1);
+				   team_scores[ GetTeamIndex( "Goa'uld" ) ]++;
+			   }
+			   else if (G_tickets == T_tickets)
+		           PlayMusic(2);
+
+			   endtround = gpGlobals->time + 6.0;
+			   hasplayed = true;
+			   T_tickets = G_tickets = 0;
+		   }
+		   if (!hasplayed && pointruntime < gpGlobals->time)
+		   {
+               pointruntime = gpGlobals->time + 10.0;
+               G_tickets++;
+			   for ( int inm = 1; inm <= gpGlobals->maxClients; inm++ ) // add weapon point to attacker
+			   {
+					CBaseEntity *plrm = UTIL_PlayerByIndex( inm );
+					if ( plrm )
+					{
+					CBasePlayer *pPlayerm = (CBasePlayer *)plrm;
+						if (!pPlayerm->Disabled && pPlayerm->pev->team == 2)
+							pPlayerm->Weapon_Points++;
+					}
+				}
+		   }
+	   }
+	   
+	   if (endtround < gpGlobals->time && hasplayed == true)
+	   {
+           endtround = 0;
+		   onround = 0;
+		   InverseSpawns();
+
+		   if (SetTurnState == 1)
+		   {
+		   SetTurnState = 0;
+		   T_tickets = G_tickets = 0;
+		   onround++;
+		   if (onround > roundspermap.value - 1)
+		   {
+    		   onround = 0;
+			   GoToIntermission();
+		   }
+		   else
+		       EndRound();
+		   }
+		   else //tunrstate is false (tau is defending)
+		   {
+			   SetTurnState = 1;
+			   EndRound();
+		   }
+	   }
+	   }
+	}
+
+	//special point send for standoff type ctp
+	if ((T_last != T_tickets || G_last != G_tickets) && type == 4)
+	{
+		MESSAGE_BEGIN( MSG_ALL, gmsgGtickets );
+		WRITE_BYTE( G_tickets );
+		MESSAGE_END();
+		MESSAGE_BEGIN( MSG_ALL, gmsgTtickets );
+		WRITE_BYTE( T_tickets );
+		MESSAGE_END();
+	}
+
 		// Updates once per second
 	if ( timeleft.value != last_time )
-	{
 		g_engfuncs.pfnCvar_DirectSet( &timeleft, UTIL_VarArgs( "%i", time_remaining ) );
-	}
+
 	last_time  = time_remaining;
+
+	T_last = T_tickets;
+    G_last = G_tickets;
 }
 
 extern int gmsgTeamInfo;
@@ -1291,7 +1658,7 @@ BOOL CStargateTeamCP :: ClientCommand( CBasePlayer *pPlayer, const char *pcmd )
 	}
 	else if ( FStrEq (pcmd, "testmsg" ) )
 	{
-		UTIL_ShowMessageAll( "#Team_win", "super" );
+		//UTIL_ShowMessageAll( "#Team_win", "super" );
 		return TRUE;
 	}
 	else if ( FStrEq (pcmd, "timeleft" ) )
@@ -1306,7 +1673,7 @@ BOOL CStargateTeamCP :: ClientCommand( CBasePlayer *pPlayer, const char *pcmd )
 	}
 	else if ( FStrEq(pcmd, "autopick" ) )
 	{
-		int teamer;
+		int teamer=0;
         if (T_players_focused > G_players_focused)
             teamer = 1;
 		else if (T_players_focused < G_players_focused)
@@ -1315,33 +1682,16 @@ BOOL CStargateTeamCP :: ClientCommand( CBasePlayer *pPlayer, const char *pcmd )
 		if (T_players_focused == G_players_focused)
 			teamer = RANDOM_LONG(1,2);
 
-		pPlayer->wishclasse = RANDOM_LONG(1,5);
         pPlayer->wishteam = teamer;
+		pPlayer->wishclasse = RANDOM_LONG(1,5);
         pPlayer->Disabled = false;
 		return TRUE;
 	}
-	else if ( FStrEq( pcmd, "jointeam" ) )
+/*	else if ( FStrEq( pcmd, "invert" ) )
 	{
-		pPlayer->Disabled = false;
-		if (autobalance.value > 0)
-		{
-			bool G_canjoin = true, T_canjoin = true;
-
-			if ((G_players_focused > T_players_focused) && ((G_players_focused - T_players_focused) > autobalance.value))
-				G_canjoin = false;
-			if ((T_players_focused > G_players_focused) && ((T_players_focused - G_players_focused) > autobalance.value))
-				T_canjoin = false;
-
-			if (((atoi(CMD_ARGV(1)) == 1) && T_canjoin) || ((atoi(CMD_ARGV(1)) == 2) && G_canjoin))
-			    pPlayer->wishteam=atoi(CMD_ARGV(1));
-			else
-                ClientPrint( pPlayer->pev, HUD_PRINTCONSOLE, "Teams Unbalanced\n" );
-		}
-		else
-		pPlayer->wishteam=atoi(CMD_ARGV(1));
-		
+		InverseSpawns();
 		return TRUE;
-	}
+	}*/
 	else if ( FStrEq( pcmd, "n00bkill" ) )
 	{
 		if (pPlayer->special)
@@ -1365,10 +1715,13 @@ BOOL CStargateTeamCP :: ClientCommand( CBasePlayer *pPlayer, const char *pcmd )
 	}
 	else if ( FStrEq( pcmd, "showequip" ) )
 	{
+		if (!pPlayer->Unas)
+		{
 		if (weaponsel.value == 1)
 	  	    pPlayer->ShowVGUIMenu(12);
 		else if (weaponsel.value == 2)
 	  	    pPlayer->ShowVGUIMenu(60);
+		}
 		return TRUE;
 	}
 	else if ( FStrEq( pcmd, "showmotd" ) )
@@ -1376,12 +1729,180 @@ BOOL CStargateTeamCP :: ClientCommand( CBasePlayer *pPlayer, const char *pcmd )
 	  	    pPlayer->ShowVGUIMenu(10);
 		return TRUE;
 	}
+	else if ( FStrEq( pcmd, "kill" ) )
+	{
+		pPlayer->CorpseToBurn = false;
+		return TRUE;
+	}
 	else if ( FStrEq( pcmd, "classe" ) )
 	{
 		pPlayer->Disabled = false;
-		  if (CMD_ARGC() >= 1)
-			if ( (atoi(CMD_ARGV(1))>0) && (atoi(CMD_ARGV(1)) <= NB_CLASSE) ) 
-				pPlayer->wishclasse=atoi(CMD_ARGV(1));
+		pPlayer->wishteam = 0;
+		RecountTeams();
+		UpdateClassCount();
+
+		if (atoi(CMD_ARGV(2)) > 0)
+		{
+		
+			if (type == 4) // Prevent players from swapping to attacker after defending
+			{
+				if (!SetTurnState && atoi(CMD_ARGV(2)) == 1 && pPlayer->pev->team == 2)
+					return TRUE;
+				if (SetTurnState && atoi(CMD_ARGV(2)) == 2 && pPlayer->pev->team == 1)
+					return TRUE;
+			}
+
+		if (autobalance.value > 0)
+		{
+			bool G_canjoin = true, T_canjoin = true;
+
+			if ((G_players_focused > T_players_focused) && ((G_players_focused - T_players_focused) > autobalance.value))
+				G_canjoin = false;
+			if ((T_players_focused > G_players_focused) && ((T_players_focused - G_players_focused) > autobalance.value))
+				T_canjoin = false;
+
+			if (((atoi(CMD_ARGV(2)) == 1) && T_canjoin) || ((atoi(CMD_ARGV(2)) == 2) && G_canjoin))
+			    pPlayer->wishteam=atoi(CMD_ARGV(2));
+			else
+			{
+				if (atoi(CMD_ARGV(2)) == 1)
+					pPlayer->wishteam = 2;
+				else
+					pPlayer->wishteam = 1;
+
+                ClientPrint( pPlayer->pev, HUD_PRINTCONSOLE, "Teams Unbalanced\n" );
+			}
+		}
+		else
+		pPlayer->wishteam=atoi(CMD_ARGV(2));
+		}
+
+		if (pPlayer->wishteam == 0)
+		{
+			if (G_players_focused > T_players_focused)
+				pPlayer->wishteam = 2;
+			else if (T_players_focused > G_players_focused)
+				pPlayer->wishteam = 1;
+			else
+				pPlayer->wishteam = RANDOM_LONG(1,2);
+		}
+
+		if (CMD_ARGC() >= 1)
+		{
+		pPlayer->wishclasse = 0;
+		pPlayer->actingclasse = pPlayer->classe;
+		if (classlimitmodel.value)
+			pPlayer->classe = 0;
+		int wants = atoi(CMD_ARGV(1));
+		int nextteam = pPlayer->wishteam;
+		bool alternate=false;
+
+		RecountTeams();
+		UpdateClassCount();
+
+		if (nextteam == 2)
+		{
+		    switch (wants)
+			{
+			case 1: 
+				if (count_syslord >= max_syslord.value && max_syslord.value)
+                    alternate = true;
+			break;
+			case 2: 
+				if (count_prime >= max_anubis.value && max_anubis.value)
+                    alternate = true;
+			break;
+			case 3: 
+				if (count_jaffa >= max_jaffa.value && max_jaffa.value)
+                    alternate = true;
+			break;
+			case 4: 
+				if (count_serpent >= max_serpent.value && max_serpent.value)
+                    alternate = true;
+			break;
+			case 5: 
+				if (count_horus >= max_horus.value && max_horus.value)
+                    alternate = true;
+			break;
+			}
+		}
+		else if (nextteam == 1)
+		{
+		    switch (wants)
+			{
+			case 1: 
+				if (count_oniell >= max_oniell.value && max_oniell.value)
+                    alternate = true;
+			break;
+			case 2: 
+				if (count_carter >= max_carter.value && max_carter.value)
+                    alternate = true;
+			break;
+			case 3: 
+				if (count_jackson >= max_jackson.value && max_jackson.value)
+                    alternate = true;
+			break;
+			case 4: 
+				if (count_tealc >= max_tealc.value && max_tealc.value)
+                    alternate = true;
+			break;
+			case 5: 
+				if (count_commander >= max_commander.value && max_commander.value)
+                    alternate = true;
+			break;
+			}
+		}
+
+		if ( !alternate && wants > 0 && wants < 6 ) 
+		{
+				//ALERT(at_console, "Good\n");
+				pPlayer->wishclasse=wants;
+				return TRUE;
+		}
+		else
+			alternate = true;
+
+		if (alternate)
+		{
+            if (nextteam == 2)
+			{
+				int Selected;
+				while (pPlayer->wishclasse == 0)
+				{
+				Selected = RANDOM_LONG(1,5);
+				if (max_syslord.value == 0 && Selected == 1)
+					pPlayer->wishclasse = 1;
+				if (max_anubis.value == 0 && Selected == 2)
+					pPlayer->wishclasse = 2;
+				if (max_jaffa.value == 0 && Selected == 3)
+					pPlayer->wishclasse = 3;
+				if (max_serpent.value == 0 && Selected == 4)
+					pPlayer->wishclasse = 4;
+				if (max_horus.value == 0 && Selected == 5)
+					pPlayer->wishclasse = 5;
+				}
+			}
+			if (nextteam == 1)
+			{
+				int Selected;
+				while (pPlayer->wishclasse == 0)
+				{
+				Selected = RANDOM_LONG(1,5);
+				if (max_oniell.value == 0 && Selected == 1)
+					pPlayer->wishclasse = 1;
+				if (max_carter.value == 0 && Selected == 2)
+					pPlayer->wishclasse = 2;
+				if (max_jackson.value == 0 && Selected == 3)
+					pPlayer->wishclasse = 3;
+				if (max_tealc.value == 0 && Selected == 4)
+					pPlayer->wishclasse = 4;
+				if (max_commander.value == 0 && Selected == 5)
+					pPlayer->wishclasse = 5;
+				}
+			}
+		}
+
+		}
 		return TRUE;
 	}
 	else if ( FStrEq( pcmd, "resetptr" ) )
@@ -1644,8 +2165,10 @@ void CStargateTeamCP::InitHUD( CBasePlayer *pPlayer )
 				portrait=9;
 			else if ( !strcmp( mdls, "horus" ) )
 				portrait=10;
-			else
+			else if ( !strcmp( mdls, "unas" ) )
 				portrait=11;
+			else
+				portrait=12;
 
 			pPlayer->AddHudPortrait( portrait, t_plr->pev->health, t_plr->pev->team,
 				t_plr->classe, STRING(t_plr->pev->netname), MSG_ONE,
@@ -1766,8 +2289,10 @@ void CStargateTeamCP::AddPortrait( CBasePlayer *pPlayer )
 		portrait=9;
 	else if ( !strcmp( mdls, "horus" ) )
 		portrait=10;
-	else
+	else if ( !strcmp( mdls, "unas" ) )
 		portrait=11;
+	else
+		portrait=12;
 
 	pPlayer->AddHudPortrait( portrait, pPlayer->pev->health, pPlayer->pev->team,
 		pPlayer->classe, STRING(pPlayer->pev->netname), MSG_ALL,
@@ -1809,8 +2334,10 @@ void CStargateTeamCP::StartPortrait( CBasePlayer *pTarget )
 			portrait=9;
 		else if ( !strcmp( mdls, "horus" ) )
 			portrait=10;
-		else
+		else if ( !strcmp( mdls, "unas" ) )
 			portrait=11;
+		else
+			portrait=12;
 	
 		pPlayer->CuePortraitFresh = true;
 		pPlayer->AddHudPortrait( portrait, pPlayer->pev->health, pPlayer->pev->team,
@@ -1849,8 +2376,10 @@ void CStargateTeamCP::RedrawPortrait( CBasePlayer *pPlayer )
 		portrait=9;
 	else if ( !strcmp( mdls, "horus" ) )
 		portrait=10;
-	else
+	else if ( !strcmp( mdls, "unas" ) )
 		portrait=11;
+	else
+		portrait=12;
 
 
 	pPlayer->AddHudPortrait( portrait, pPlayer->pev->health, pPlayer->pev->team,
@@ -1863,7 +2392,7 @@ void CStargateTeamCP::RedrawPortrait( CBasePlayer *pPlayer )
 //=========================================================
 void CStargateTeamCP::ClientUserInfoChanged( CBasePlayer *pPlayer, char *infobuffer )
 {
-	char text[1024];
+//	char text[1024];
 
 	// prevent skin/color/model changes
 	/*char *mdls = g_engfuncs.pfnInfoKeyValue( infobuffer, "model" );
@@ -1871,7 +2400,7 @@ void CStargateTeamCP::ClientUserInfoChanged( CBasePlayer *pPlayer, char *infobuf
 	if ( !stricmp( mdls, pPlayer->m_szTeamName ) )
 		return;
 	*/
-	if ( defaultteam.value )
+/*	if ( defaultteam.value )
 	{
 		int clientIndex = pPlayer->entindex();
 
@@ -1880,12 +2409,14 @@ void CStargateTeamCP::ClientUserInfoChanged( CBasePlayer *pPlayer, char *infobuf
 		sprintf( text, "* Not allowed to change teams in this game!\n" );
 		UTIL_SayText( text, pPlayer );
 		return;
-	}
+	}*/
 	
 	//char *mdls = g_engfuncs.pfnInfoKeyValue( g_engfuncs.pfnGetInfoKeyBuffer( pPlayer->edict() ), "model" );
 	if (pPlayer->IsObserver())
 		pPlayer->pev->team = 0;
 
+	if (pPlayer->SpecialSettings[1] != 1)
+	{
 	if (!strncmp(pPlayer->m_szTeamName,"Goa\'uld",7 ) )
 	{
 		pPlayer->pev->team = 1;
@@ -1930,6 +2461,7 @@ void CStargateTeamCP::ClientUserInfoChanged( CBasePlayer *pPlayer, char *infobuf
 			break;
 		}
 	}
+	}
 	pPlayer->SendAboutMe( pPlayer->pev->team,STRING(pPlayer->pev->netname), pPlayer->entindex() );
 	RecountTeams();
 	RedrawPortrait( pPlayer );
@@ -1965,6 +2497,7 @@ void CStargateTeamCP::ClientDisconnected( edict_t *pClient )
     pOther->pev->team = 0;
     pOther->Disabled = true;
 	pOther->pev->origin = Vector(4096,4096,4096);
+	pOther->PrefMode = 0;
 
     CHalfLifeMultiplay::ClientDisconnected( pClient );
 }
@@ -2059,6 +2592,26 @@ void CStargateTeamCP :: PlayerKilled( CBasePlayer *pVictim, entvars_t *pKiller, 
 		RecountTeams();
 	}
 	pVictim->HasSpawned = true;
+
+	if (tourny.value && round_official) //Award Check
+	{
+		int Award=0;
+		if (pVictim->BodyCount > 4)
+			Award = 1;
+		if (pVictim->BodyCount > 9)
+			Award = 2;
+		if (pVictim->BodyCount > 14)
+			Award = 3;
+		if (pVictim->BodyCount > 19)
+			Award = 4;
+
+		if (Award > pVictim->Rank_Index[0])
+		{
+			pVictim->Rank_Index[0] = Award;
+//			pVictim->SendGlobalTextIndex(GLTEXT_TOURN_AWARD);
+			pVictim->BodyCount = 0;
+		}
+	}
 }
 
 extern int gmsgArmor;
@@ -2067,18 +2620,13 @@ extern int gmsgArmor;
 //=========================================================
 void CStargateTeamCP::PlayerSpawn( CBasePlayer *pPlayer )
 {
+	pPlayer->STEAM_ID = GETPLAYERSTEAMID(pPlayer->edict());
 	pPlayer->shallRespawn=false;
 	pPlayer->m_iHideHUD &= ~(HIDEHUD_WEAPONS | HIDEHUD_FLASHLIGHT | HIDEHUD_HEALTH);
 	pPlayer->StopObserver( );
 	CHalfLifeMultiplay::PlayerSpawn( pPlayer );
 
-	if (pPlayer->superman)
-	{
-//        g_engfuncs.pfnSetClientKeyValue( pPlayer->entindex(), g_engfuncs.pfnGetInfoKeyBuffer( pPlayer->edict() ), "model", "superman"); 
-		pPlayer->pev->maxspeed = pPlayer->NormalSpeed = 500;
-		pPlayer->pev->takedamage = DAMAGE_NO;
-        pPlayer->pev->armorvalue = 100;
-	}
+	pPlayer->fakedeath = false;
 
 	if (!strncmp(pPlayer->m_szTeamName,"Goa\'uld",7 ) )
 	{
@@ -2090,42 +2638,47 @@ void CStargateTeamCP::PlayerSpawn( CBasePlayer *pPlayer )
 		case 1:
 			g_engfuncs.pfnSetClientKeyValue( pPlayer->entindex(), g_engfuncs.pfnGetInfoKeyBuffer( pPlayer->edict() ), "model", "systemlord"); 
 			pPlayer->pev->maxspeed = 250;
-			pPlayer->pev->armorvalue = 35;
+			pPlayer->pev->armorvalue = pPlayer->maxarmor = 35;
             pPlayer->HasSnake = 1;
 			break;
 		case 2:
 			g_engfuncs.pfnSetClientKeyValue( pPlayer->entindex(), g_engfuncs.pfnGetInfoKeyBuffer( pPlayer->edict() ), "model", "anubis"); 
-			pPlayer->pev->maxspeed = 225;
-			pPlayer->pev->armorvalue = 80;
+			pPlayer->pev->maxspeed = 250;
+			pPlayer->pev->armorvalue = pPlayer->maxarmor = 80;
             pPlayer->HasSnake = 1;
 			break;
 		case 3:
 			g_engfuncs.pfnSetClientKeyValue( pPlayer->entindex(), g_engfuncs.pfnGetInfoKeyBuffer( pPlayer->edict() ), "model", "goauld3"); 
 			pPlayer->pev->maxspeed = 325;
-			pPlayer->pev->armorvalue = 40;
+			pPlayer->pev->armorvalue = pPlayer->maxarmor = 40;
             pPlayer->HasSnake = 1;
 			break;
 		case 4:
 			g_engfuncs.pfnSetClientKeyValue( pPlayer->entindex(), g_engfuncs.pfnGetInfoKeyBuffer( pPlayer->edict() ), "model", "snakegoauld"); 
-			pPlayer->pev->maxspeed = 250;
-			pPlayer->pev->armorvalue = 80;
+			pPlayer->pev->maxspeed = 270;
+			pPlayer->pev->armorvalue = pPlayer->maxarmor = 80;
             pPlayer->HasSnake = 1;
 			break;
 		case 5:
 			g_engfuncs.pfnSetClientKeyValue( pPlayer->entindex(), g_engfuncs.pfnGetInfoKeyBuffer( pPlayer->edict() ), "model", "horus"); 
 			pPlayer->pev->maxspeed = 325;
-			pPlayer->pev->armorvalue = 30;
+			pPlayer->pev->armorvalue = pPlayer->maxarmor = 30;
             pPlayer->HasSnake = 1;
 			break;
 		}
 
-		if (type == 2 && teamed == 2)
+		if ((type == 2 && teamed == 2) || (type == 4 && !SetTurnState))
 		{
-			pPlayer->pev->armorvalue = 10;
+			pPlayer->pev->armorvalue = 0;
 			pPlayer->pev->health = 50;
 			pPlayer->pev->max_health = 50;
 		}
-
+		else
+		{
+			pPlayer->HasSnake = 0;
+			pPlayer->pev->armorvalue = pPlayer->maxarmor = 100;
+			pPlayer->Weapon_Points = 200;
+		}
 	}
 	else if (!strncmp(pPlayer->m_szTeamName,"Torri",5) )
 	{
@@ -2137,40 +2690,44 @@ void CStargateTeamCP::PlayerSpawn( CBasePlayer *pPlayer )
 		case 1:
 			g_engfuncs.pfnSetClientKeyValue( pPlayer->entindex(), g_engfuncs.pfnGetInfoKeyBuffer( pPlayer->edict() ), "model", "oneill"); 
 			pPlayer->pev->maxspeed = 250;
-			pPlayer->pev->armorvalue = 70;
+			pPlayer->pev->armorvalue = pPlayer->maxarmor= 70;
 			break;
 		case 2:
 			g_engfuncs.pfnSetClientKeyValue( pPlayer->entindex(), g_engfuncs.pfnGetInfoKeyBuffer( pPlayer->edict() ), "model", "carter"); 
 			pPlayer->pev->maxspeed = 275;
-			pPlayer->pev->armorvalue = 40;
+			pPlayer->pev->armorvalue = pPlayer->maxarmor = 40;
 			break;
 		case 3:
 			g_engfuncs.pfnSetClientKeyValue( pPlayer->entindex(), g_engfuncs.pfnGetInfoKeyBuffer( pPlayer->edict() ), "model", "jackson"); 
 			pPlayer->pev->maxspeed = 225;
-			pPlayer->pev->armorvalue = 70;
+			pPlayer->pev->armorvalue = pPlayer->maxarmor = 70;
 			break;
 		case 4:
 			g_engfuncs.pfnSetClientKeyValue( pPlayer->entindex(), g_engfuncs.pfnGetInfoKeyBuffer( pPlayer->edict() ), "model", "tealc"); 
 			pPlayer->pev->maxspeed = 275;
-			pPlayer->pev->armorvalue = 25;
+			pPlayer->pev->armorvalue = pPlayer->maxarmor = 25;
             pPlayer->HasSnake = 1;
 			break;
 		case 5:
 			g_engfuncs.pfnSetClientKeyValue( pPlayer->entindex(), g_engfuncs.pfnGetInfoKeyBuffer( pPlayer->edict() ), "model", "commander"); 
 			pPlayer->pev->maxspeed = 250;
-			pPlayer->pev->armorvalue = 40;
+			pPlayer->pev->armorvalue = pPlayer->maxarmor = 40;
 			break;
 		}
-		pPlayer->GiveAmmo( 24, "9mm", _9MM_MAX_CARRY ); // 4 full reloads
 
-		if (type == 2 && teamed == 1)
+		if ((type == 2 && teamed == 1) || (type == 4 && SetTurnState))
 		{
-			pPlayer->pev->armorvalue = 10;
+			pPlayer->pev->armorvalue = 0;
 			pPlayer->pev->health = 50;
 			pPlayer->pev->max_health = 50;
 		}
+		else
+		{
+			pPlayer->HasSnake = 0;
+			pPlayer->pev->armorvalue = pPlayer->maxarmor = 100;
+			pPlayer->Weapon_Points = 200;
+		}
 	}
-
 
 	//weapon system start
     for (int u=0; u<28; u++)
@@ -2216,22 +2773,27 @@ void CStargateTeamCP::PlayerSpawn( CBasePlayer *pPlayer )
 			}
 			else
             pPlayer->GiveNamedItem( WPLISTB[pop] );
-
+/*
 			if (pop == 14 || pop == 16)
-				pPlayer->GiveNamedItem( WPLISTB[pop] );
+				pPlayer->GiveNamedItem( WPLISTB[pop] );*/
 		}
 	}
 
 	if (pPlayer->invis_func != 0 && !(pPlayer->pev->weapons & (1<<WEAPON_INVIS)))
         pPlayer->GiveNamedItem( WPLISTB[17] );
 
+	if (!pPlayer->IsObserver() && pPlayer->pev->solid != SOLID_NOT)
+	{
 	if ((pPlayer->pev->team-1))
 	   pPlayer->GiveNamedItem( "weapon_couteau" );
 	else
        pPlayer->GiveNamedItem( "weapon_coujaf" );
 	}
+	}
 
-	pPlayer->GiveAmmo( 24, "9mm", _9MM_MAX_CARRY ); // 4 full reloads
+	if (type == 4) // no spawn protection time in survival mode
+		pPlayer->spawnedtime = 0;
+
 	pPlayer->lastclasse = pPlayer->classe;
 	pPlayer->lastteamer = pPlayer->pev->team;
     //weapon system end
@@ -2266,7 +2828,7 @@ void CStargateTeamCP::PlayerSpawn( CBasePlayer *pPlayer )
 		pPlayer->pev->team = 0;
 
 	int ticketcounter=0;
-	if (type < 2)
+	if (type < 2 || type == 4)
 		ticketcounter = 1;
 
 	MESSAGE_BEGIN( MSG_ONE, gmsgTicketMode, NULL, pPlayer->pev );
@@ -2283,8 +2845,10 @@ void CStargateTeamCP::PlayerSpawn( CBasePlayer *pPlayer )
 	MESSAGE_END();
 
 	MESSAGE_BEGIN( MSG_ONE, gmsgArmor, NULL, pPlayer->pev);
-		WRITE_SHORT( (int)((pPlayer->pev->armorvalue * 100) / pPlayer->maxarmor) );
-		WRITE_BYTE( superguns.value );
+		WRITE_BYTE( (int)((pPlayer->pev->armorvalue * 100) / pPlayer->maxarmor) );
+		WRITE_BYTE( (int)superguns.value );
+		WRITE_BYTE( 0 );
+		WRITE_BYTE( 0 );
 	MESSAGE_END();
 	
 	pPlayer->SendAboutMe( pPlayer->pev->team,STRING(pPlayer->pev->netname), pPlayer->entindex() );
@@ -2306,6 +2870,9 @@ void CStargateTeamCP::PlayerSpawn( CBasePlayer *pPlayer )
 void CStargateTeamCP::PlayerThink( CBasePlayer *pPlayer )
 {
 	CHalfLifeMultiplay::PlayerThink( pPlayer );
+
+	if (g_fGameOver)
+		return;
 
 	if (pPlayer->ParticlesSent < 5 && pPlayer->m_particle < gpGlobals->time) //optimization for net traffic
 	{
@@ -2337,6 +2904,10 @@ void CStargateTeamCP::PlayerThink( CBasePlayer *pPlayer )
 
 	if (roundstarttime + 1.0 == gpGlobals->time)
 		pPlayer->CuePortraitFresh = true;
+
+	//allow late weapon change for first 15 seconds if they havent got anything important
+	if (pPlayer->pickdone && !(pPlayer->pev->weapons & (1<<WEAPON_TRIPMINE)) && !(pPlayer->pev->weapons & (1<<WEAPON_TACGUN)) && (gpGlobals->time < pPlayer->spawnedtime + 15.0 || !pPlayer->HasTaken))
+		GiveFromMenu( pPlayer );
 
 	if ( !pPlayer->IsAlive() && !pPlayer->IsObserver() && pPlayer->pev->deadflag == DEAD_DEAD )
 	    pPlayer->StartDeathCam();
@@ -2390,6 +2961,14 @@ void CStargateTeamCP::PlayerThink( CBasePlayer *pPlayer )
 		if (teamed == 1 && (!strncmp(pPlayer->m_szTeamName,"Goa\'uld",7)))
             mayrespawn = false;
 		if (teamed == 2 && (!strncmp(pPlayer->m_szTeamName,"Torri",5)))
+            mayrespawn = false;
+	}
+
+	if (type == 4 && pPlayer->HasSpawned)
+	{
+		if (SetTurnState && (!strncmp(pPlayer->m_szTeamName,"Goa\'uld",7)))
+            mayrespawn = false;
+		if (!SetTurnState && (!strncmp(pPlayer->m_szTeamName,"Torri",5)))
             mayrespawn = false;
 	}
 
@@ -2690,6 +3269,8 @@ void CStargateTeamCP::RecountTeams( bool bResendInfo )
 
 		if ( plr )
 		{
+			if (plr->IsPlayer() && (T_players_focused > T_players_last || G_players_focused > G_players_last))
+				((CBasePlayer *)plr)->InitPort = false;
 			const char *pTeamName = plr->TeamID();
 			// try add to existing team
 			int tm = GetTeamIndex( pTeamName );
@@ -2722,4 +3303,6 @@ void CStargateTeamCP::RecountTeams( bool bResendInfo )
 			}
 		}
 	}
+	T_players_last = T_players_focused;
+	G_players_last = G_players_focused;
 }

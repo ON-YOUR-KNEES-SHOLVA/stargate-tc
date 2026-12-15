@@ -36,6 +36,9 @@ struct WEAPON
 	int		iId;
 	int		iClip;
 
+	int     pMax1;
+	int     pMax2;
+
 	int		iCount;		// # of itesm in plist
 
 	HSPRITE hActive;

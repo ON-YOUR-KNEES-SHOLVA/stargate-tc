@@ -17,7 +17,7 @@
 *   without written permission from Valve LLC.
 *
 ****/
-
+/*
 #include "extdll.h"
 #include "util.h"
 #include "cbase.h"
@@ -88,7 +88,7 @@ void CPsg1::SendWeaponAnim( int iAnim, int skiplocal, int body )
 // -------------------------------------------- 
 // Spawn() - Apparition de l'arme sur la map. 
 // -------------------------------------------- 
-
+/*
 void CPsg1::Spawn( void ) 
 { 
     // nom de l'entité 
@@ -135,8 +135,8 @@ void CPsg1::Precache( void )
 	PRECACHE_MODEL( "sprites/flash.spr" );
 	*/
 
-    // event 
-    m_usPsg1 = PRECACHE_EVENT( 1, "events/psg1.sc" );
+    // event /*
+   /* m_usPsg1 = PRECACHE_EVENT( 1, "events/psg1.sc" );
 
 }
 
@@ -194,7 +194,7 @@ BOOL CPsg1::Deploy( void )
 // Holster() - 
 // -------------------------------------------- 
 
-void CPsg1::Holster( int skiplocal /* = 0 */ ) 
+void CPsg1::Holster( int skiplocal /* = 0 *//* ) 
 { 
 	if ( m_fInZoom )
 	{
@@ -384,4 +384,4 @@ class CPsg1AmmoClip : public CBasePlayerAmmo
     } 
 }; 
 
-LINK_ENTITY_TO_CLASS( ammo_psg1, CPsg1AmmoClip );
+LINK_ENTITY_TO_CLASS( ammo_psg1, CPsg1AmmoClip );*/

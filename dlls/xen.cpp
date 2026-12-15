@@ -331,8 +331,8 @@ void CXenTree :: Precache( void )
 {
 	PRECACHE_MODEL( "models/tree.mdl" );
 	PRECACHE_MODEL( XEN_PLANT_GLOW_SPRITE );
-	PRECACHE_SOUND_ARRAY( pAttackHitSounds );
-	PRECACHE_SOUND_ARRAY( pAttackMissSounds );
+//	PRECACHE_SOUND_ARRAY( pAttackHitSounds );
+//	PRECACHE_SOUND_ARRAY( pAttackMissSounds );
 }
 
 
@@ -351,7 +351,7 @@ void CXenTree :: Attack( void )
 	{
 		SetActivity( ACT_MELEE_ATTACK1 );
 		pev->framerate = RANDOM_FLOAT( 1.0, 1.4 );
-		EMIT_SOUND_ARRAY_DYN( CHAN_WEAPON, pAttackMissSounds );
+//		EMIT_SOUND_ARRAY_DYN( CHAN_WEAPON, pAttackMissSounds );
 	}
 }
 
@@ -385,7 +385,7 @@ void CXenTree :: HandleAnimEvent( MonsterEvent_t *pEvent )
 					
 			if ( sound )
 			{
-				EMIT_SOUND_ARRAY_DYN( CHAN_WEAPON, pAttackHitSounds );
+//				EMIT_SOUND_ARRAY_DYN( CHAN_WEAPON, pAttackHitSounds );
 			}
 		}
 		return;

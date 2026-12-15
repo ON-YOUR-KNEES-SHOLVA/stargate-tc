@@ -30,6 +30,8 @@ float g_iFogColor[3];
 float g_iStartDist;
 float g_iEndDist;
 
+int textprompt=0;
+
 int CHud :: MsgFunc_ResetHUD(const char *pszName, int iSize, void *pbuf )
 {
 	ASSERT( iSize == 0 );
@@ -119,7 +121,12 @@ int CHud :: MsgFunc_Damage(const char *pszName, int iSize, void *pbuf )
 int CHud :: MsgFunc_Concuss( const char *pszName, int iSize, void *pbuf )
 {
 	BEGIN_READ( pbuf, iSize );
-	m_iConcussionEffect = READ_BYTE();
+	int temp = READ_BYTE();
+	textprompt = READ_BYTE();
+
+	if (!textprompt)
+		m_iConcussionEffect = temp;
+
 	/*if (m_iConcussionEffect)
 		this->m_StatusIcons.EnableIcon("dmg_concuss",0,0,0);
 	else

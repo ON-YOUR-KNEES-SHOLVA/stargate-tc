@@ -130,7 +130,6 @@ public:
 	CBaseEntity * operator ->();
 };
 
-
 //
 // Base Entity.  All entity types derive from this
 //
@@ -176,6 +175,8 @@ public:
 	CBaseEntity			*m_pLink;// used for temporary link-list operations. 
     CBaseEntity         *pKillThis;
 	edict_s             *phOwner;
+	CBasePlayer			*pMaster;
+	int             SpecialSettings[10];
 	// initialization functions
 	virtual void	Spawn( void ) { return; }
 	virtual void	Precache( void ) { return; }
@@ -1113,6 +1114,7 @@ public:
 	int i_varA, i_varB, i_varC;
 	Vector Direction;
 	bool Loaded;
+	bool OnceOnly;
 };
 
 /*class CVoteSys_Mode : public CBaseEntity
@@ -1139,3 +1141,18 @@ public:
     int mode_a, mode_b, mode_c, mode_d, mode_e, mode_f, fireonnew;
 	int triggerstate;
 };*/
+
+class CCorpseController : public CBaseEntity
+{
+public:
+	void Spawn( void );
+	void Precache( void );
+	void Think( void );
+	
+	entvars_t *pCorpse;
+	CBaseEntity *pSprx;
+	bool Zatted, Gore, Burn, Gored, IsUnas;
+	int ZatStep, modelindex_x, model_x, BurnStep;
+	float ZatTime, NextBurn;
+	CBasePlayer *pOwnager;
+};

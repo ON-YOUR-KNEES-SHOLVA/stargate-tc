@@ -41,9 +41,11 @@ struct DeathNoticeItem {
 #define MAX_DEATHNOTICES	4
 static int DEATHNOTICE_DISPLAY_TIME = 6;
 
-#define DEATHNOTICE_TOP		32
+#define DEATHNOTICE_TOP		230//32
 
 DeathNoticeItem rgDeathNoticeList[ MAX_DEATHNOTICES + 1 ];
+
+extern int PortHang;
 
 float g_ColorBlue[3]	= { 0.48, 0.6, 0.25 };
 float g_ColorRed[3]		= { 1.0, 0.0, 0.0 };
@@ -115,7 +117,7 @@ int CHudDeathNotice :: Draw( float flTime )
 		if ( gViewPort && gViewPort->AllowedToPrintText() )
 		{
 			// Draw the death notice
-			y = YRES(DEATHNOTICE_TOP) + 2 + (20 * i);  //!!!
+			y = /*YRES(*/DEATHNOTICE_TOP/*)*/ + 2 + (20 * i) + (115 * PortHang);  //!!!
 
 			int id = (rgDeathNoticeList[i].iId == -1) ? m_HUD_d_skull : rgDeathNoticeList[i].iId;
 			x = ScreenWidth - ConsoleStringLen(rgDeathNoticeList[i].szVictim) - (gHUD.GetSpriteRect(id).right - gHUD.GetSpriteRect(id).left);

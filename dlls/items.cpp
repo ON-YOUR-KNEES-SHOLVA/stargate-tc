@@ -324,8 +324,10 @@ class CItemBattery : public CItem
 			//EMIT_SOUND_SUIT(ENT(pev), szcharge);
 			pPlayer->SetSuitUpdate(szcharge, FALSE, SUIT_NEXT_IN_30SEC);
 			MESSAGE_BEGIN( MSG_ONE, gmsgArmor, NULL, pPlayer->pev);
-				WRITE_SHORT( (int)((pPlayer->pev->armorvalue * 100) / pPlayer->maxarmor) );
-				WRITE_BYTE( superguns.value );
+				WRITE_BYTE( (int)((pPlayer->pev->armorvalue * 100) / pPlayer->maxarmor) );
+				WRITE_BYTE( (int)superguns.value );
+				WRITE_BYTE( 0 );
+				WRITE_BYTE( 0 );
 			MESSAGE_END();
 			return TRUE;		
 		}

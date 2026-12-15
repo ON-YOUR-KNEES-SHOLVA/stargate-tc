@@ -64,16 +64,13 @@ void CMP5::Precache( void )
 
 	m_iShell = PRECACHE_MODEL ("models/rshell.mdl");// brass shellTE_MODEL
 
-
 	PRECACHE_MODEL("models/w_9mmARclip.mdl");
 	PRECACHE_SOUND("items/9mmclip1.wav");              
 
 	PRECACHE_SOUND("items/clipinsert1.wav");
 	PRECACHE_SOUND("items/cliprelease1.wav");
 
-	PRECACHE_SOUND ("weapons/hks1.wav");// H to the K
-	PRECACHE_SOUND ("weapons/hks2.wav");// H to the K
-	PRECACHE_SOUND ("weapons/hks3.wav");// H to the K
+	PRECACHE_SOUND ("weapons/mp5-1.wav");// H to the K
 
 	PRECACHE_SOUND ("weapons/357_cock1.wav");
 
@@ -83,8 +80,8 @@ void CMP5::Precache( void )
 int CMP5::GetItemInfo(ItemInfo *p)
 {
 	p->pszName = STRING(pev->classname);
-	p->pszAmmo1 = "9mm";
-	p->iMaxAmmo1 = _9MM_MAX_CARRY;
+	p->pszAmmo1 = "Mp5";
+	p->iMaxAmmo1 = _MP5_MAX_CARRY;
 	p->iMaxClip = MP5_MAX_CLIP;
 	p->iSlot = 2;
 	p->iPosition = 2;
@@ -109,6 +106,9 @@ int CMP5::AddToPlayer( CBasePlayer *pPlayer )
 
 BOOL CMP5::Deploy( )
 {
+		#ifndef CLIENT_DLL
+	m_pPlayer->WeapDispSet(2);
+	#endif
 	return DefaultDeploy( "models/v_mp5.mdl", "models/p_mp5.mdl", MP5_DEPLOY, "mp5" );
 }
 
@@ -179,10 +179,10 @@ void CMP5::PrimaryAttack()
 		// HEV suit - indicate out of ammo condition
 		m_pPlayer->SetSuitUpdate("!HEV_AMO0", FALSE, 0);
 
-	m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 0.1;
+	m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 0.076;//0.1
 
 	if ( m_flNextPrimaryAttack < UTIL_WeaponTimeBase() )
-		m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 0.1;
+		m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 0.076;
 
 	m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + UTIL_SharedRandomFloat( m_pPlayer->random_seed, 10, 15 );
 }
@@ -206,8 +206,17 @@ void CMP5::SecondaryAttack( void )
 
 void CMP5::Reload( void )
 {
-	if ( m_pPlayer->ammo_9mm <= 0 )
+	if ( m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] <= 0 )
+	{
+		WeaponIdle();
 		return;
+	}
+
+	if ( m_iClip == MP5_MAX_CLIP || m_flNextPrimaryAttack > UTIL_WeaponTimeBase())
+	{
+		WeaponIdle();
+		return;
+	}
 
 	int resulted = DefaultReload( MP5_MAX_CLIP, MP5_RELOAD, 1.5 );
 

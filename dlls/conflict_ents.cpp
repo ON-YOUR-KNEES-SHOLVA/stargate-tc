@@ -16,6 +16,7 @@ extern int gmsgGtickets;
 extern int gmsgTtickets;
 extern int G_players, T_players;
 extern int G_players_focused, T_players_focused;
+extern int T_tickets, G_tickets;
 
 extern cvar_t hpstruct;
 
@@ -43,8 +44,7 @@ class CGouStructActual : public CBaseMonster  //endocode
 public:
 	void Spawn( void );
 	void Precache( void );
-	//void Think( void );
-	void RunAI( void );
+	void Think( void );
 	int Classify ( void );
 	int	TakeDamage( entvars_t *pevInflictor, entvars_t *pevAttacker, float flDamage, int bitsDamageType );
 	void TraceAttack( entvars_t *pevAttacker, float flDamage, Vector vecDir, TraceResult *ptr, int bitsDamageType);
@@ -52,6 +52,7 @@ public:
 	int lasthealth, starthealth, lastread;
 	bool muchdead;
 	int m_Glass;
+	float healper;
 };
 
 class CGouStructActualsb : public CBaseEntity  //endocode
@@ -76,6 +77,7 @@ public:
 	int lasthealth, starthealth, lastread;
 	bool muchdead;
 	int m_Glass;
+	float healper;
 };
 
 class CTauStructActualsb : public CBaseEntity  //endocode
@@ -144,9 +146,9 @@ int	CGouStructActual :: Classify ( void )
 	return CLASS_HUMAN_MILITARY;
 }
 
-void CGouStructActual:: RunAI( void )
+void CGouStructActual:: Think( void )
 {
-	CBaseMonster :: RunAI();
+	//CBaseMonster :: RunAI();
 
 pev->owner = NULL;
 if (!muchdead)
@@ -161,9 +163,15 @@ if (!muchdead)
 	UTIL_Bubbles( mop, mopped, 50 );
 }
 
-if (lasthealth != pev->health)
+if (lasthealth > (int)pev->health)
+	healper = gpGlobals->time + 20.0;
+
+if (healper < gpGlobals->time && (int)pev->health != starthealth)
+	pev->health = (int)starthealth;
+
+if (lasthealth != (int)pev->health)
 {
-	if ( pev->health < 1 )
+	if ( (int)pev->health < 1 )
 	{
 		pev->health = 0;
 		if (!muchdead)
@@ -218,39 +226,47 @@ if (lasthealth != pev->health)
 		}
 	}
 
-	if (lastread && (((pev->health) * 100)/starthealth) > lastread )
+	if (pev->health != starthealth && lastread && ((((int)pev->health) * 100)/starthealth) > lastread )
 	{
 	    pev->team=0;
-        TakeDamage( pev, pev, pev->health + 10, DMG_CLUB);
+        TakeDamage( pev, pev, (int)pev->health + 10, DMG_CLUB);
 		pev->health = 1;
 		MESSAGE_BEGIN( MSG_ALL, gmsgGtickets );
 	    WRITE_BYTE( 0 );
 	    MESSAGE_END();
+		G_tickets = 0;
 	}
 	else
 	{
-	if ( pev->health < 1 )
+	if ( (int)pev->health < 1 )
 	{
 		pev->health = 1;
 		MESSAGE_BEGIN( MSG_ALL, gmsgGtickets );
 	    WRITE_BYTE( 0 );
 	    MESSAGE_END();
+		G_tickets = 0;
 	}
     else
 	{
 	    MESSAGE_BEGIN( MSG_ALL, gmsgGtickets );
 	    if (((((int)pev->health) * 100)/starthealth) >= 1 && !muchdead)
+		{
 		   WRITE_BYTE( (int)((((int)pev->health) * 100)/starthealth) );
+		   G_tickets = (int)((((int)pev->health) * 100)/starthealth);
+		}
     	else
+		{
 	       WRITE_BYTE( 1 );
+		   G_tickets = 1;
+		}
 		MESSAGE_END();
 	}
 	}
-	lastread = ((pev->health) * 100)/starthealth;
+	lastread = (((int)pev->health) * 100)/starthealth;
 	if (lastread < 1)
 		lastread = 1;
 }
-lasthealth = pev->health;
+lasthealth = (int)pev->health;
 if (pev->sequence == 0)
     pev->framerate = 0.2;
 
@@ -280,15 +296,17 @@ void CGouStructActual :: Spawn( void )
 	m_MonsterState		= MONSTERSTATE_NONE;
 	m_bloodColor		= DONT_BLEED;
 
+	starthealth = 0;
+
 	if (hpstruct.value > 0)
-	   pev->health = starthealth = lasthealth = Endo_intconstrain(50, 10000, hpstruct.value);
+	   pev->health = pev->max_health = starthealth = lasthealth = Endo_intconstrain(50, 10000, hpstruct.value);
     else if (T_players < 1)
-	   pev->health = starthealth = lasthealth = 1000;
+	   pev->health = pev->max_health = starthealth = lasthealth = 1000 * 2;
     else
-	   pev->health = starthealth = lasthealth = T_players * 1000;
+	   pev->health = pev->max_health = starthealth = lasthealth = T_players * 1000 * 2;
 
 
-	pev->sequence       = 0;
+	pev->sequence = 0;
 
 	MonsterInit();
 	//SetThink( &CGouStructActual :: Think );
@@ -301,25 +319,14 @@ int CGouStructActual :: TakeDamage( entvars_t* pevInflictor, entvars_t* pevAttac
 
 	if (pevAttacker->team != 1)
 	{
-	if (bitsDamageType & DMG_PARALYZE)
-		return 0;
-
-	if (bitsDamageType & DMG_RADIATION)
-	    return 0;
-
-	if (bitsDamageType & DMG_STARGATE)
-		return 0;
-
-	if (bitsDamageType & DMG_BURN)
-		return 0;
-
-	if (bitsDamageType & DMG_ENERGYBEAM)
+	if (!((bitsDamageType & DMG_CLUB) || (bitsDamageType & DMG_SLASH)))
 		return 0;
 	}
 	else
 		flDamage = 0;
 
-	while (pev->health - flDamage < 0)
+
+	while ((int)pev->health - flDamage < 0)
         flDamage--;
 
 	return CBaseMonster :: TakeDamage ( pevInflictor, pevAttacker, flDamage, bitsDamageType );
@@ -365,7 +372,7 @@ int	CTauStructActual :: Classify ( void )
 void CTauStructActual :: Think( void )
 {
 pev->owner = NULL;
-if ( pev->health < 30 && RANDOM_LONG(0,2) == 1)
+if ( (int)pev->health < 50 && RANDOM_LONG(0,2) == 1)
 {
    Vector vecZon = pev->origin;
    vecZon.x = (vecZon.x - 32) + RANDOM_LONG(0,64);
@@ -387,11 +394,18 @@ if ( pev->health < 30 && RANDOM_LONG(0,2) == 1)
 		    case 2:	EMIT_SOUND_DYN(ENT(pev), CHAN_BODY, "buttons/spark3.wav", 1.0, ATTN_NORM, 0, pitchx);	
 			break;
 			}
+
 }
 
-if (lasthealth != pev->health)
+if (lasthealth > (int)pev->health)
+	healper = gpGlobals->time + 20.0;
+
+if (healper < gpGlobals->time && (int)pev->health != starthealth)
+	pev->health = (int)starthealth;
+
+if (lasthealth != (int)pev->health)
 {
-	if ( pev->health < 1)
+	if ( (int)pev->health < 1)
 	{
 		pev->health = 0;
 		if (!muchdead)
@@ -470,40 +484,49 @@ if (lasthealth != pev->health)
 		}
 	}
 
-	if (lastread && (((pev->health) * 100)/starthealth) > lastread )
+	if ( pev->health != starthealth && lastread && ((((int)pev->health) * 100)/starthealth) > lastread )
 	{
 	    pev->team=0;
-        TakeDamage( pev, pev, pev->health + 10, DMG_CLUB);
+        TakeDamage( pev, pev, (int)pev->health + 10, DMG_CLUB);
 		pev->health = 1;
 		MESSAGE_BEGIN( MSG_ALL, gmsgTtickets );
 	    WRITE_BYTE( 0 );
 	    MESSAGE_END();
+		T_tickets = 0;
 	}
 	else
 	{
-	if ( pev->health < 1 )
+	if ( (int)pev->health < 1 )
 	{
 		pev->health = 1;
 		MESSAGE_BEGIN( MSG_ALL, gmsgTtickets );
 	    WRITE_BYTE( 0 );
 	    MESSAGE_END();
+		T_tickets = 0;
 	}
     else
 	{
 	    MESSAGE_BEGIN( MSG_ALL, gmsgTtickets );
 	    if (((((int)pev->health) * 100)/starthealth) >= 1 && !muchdead)
+		{
 		   WRITE_BYTE( (int)((((int)pev->health) * 100)/starthealth) );
+		   T_tickets = (int)((((int)pev->health) * 100)/starthealth);
+		}
     	else
+		{
 	       WRITE_BYTE( 1 );
+		   T_tickets = 1;
+		}
 		MESSAGE_END();
 	}
 	}
-	lastread = ((pev->health) * 100)/starthealth;
+
+	lastread = (((int)pev->health) * 100)/starthealth;
 	if (lastread < 1)
 		lastread = 1;
 }
 
-lasthealth = pev->health;
+lasthealth = (int)pev->health;
 
 if (pev->sequence == 0)
     pev->framerate = 0.2;
@@ -535,12 +558,14 @@ void CTauStructActual :: Spawn( void )
 	m_MonsterState		= MONSTERSTATE_NONE;
 	m_bloodColor		= DONT_BLEED;
 
+	lasthealth = starthealth = 0;
+    
 	if (hpstruct.value > 0)
-	   pev->health = starthealth = lasthealth = Endo_intconstrain(50, 10000, hpstruct.value) * 1.5;
+	   pev->health = pev->max_health = starthealth = lasthealth = Endo_intconstrain(50, 10000, hpstruct.value) * 1.5;
     else if (G_players < 1)
-	   pev->health = starthealth = lasthealth = 1000 * 1.5;
+	   pev->health = pev->max_health = starthealth = lasthealth = 1000 * 2.0;
     else
-	   pev->health = starthealth = lasthealth = G_players * 1000 * 1.5;
+	   pev->health = pev->max_health = starthealth = lasthealth = G_players * 1000 * 2.0;
 
 	pev->sequence = 0;
 
@@ -555,19 +580,7 @@ int CTauStructActual :: TakeDamage( entvars_t* pevInflictor, entvars_t* pevAttac
 
 	if (pevAttacker->team != 2)
 	{
-	if (bitsDamageType & DMG_PARALYZE)
-		return 0;
-
-	if (bitsDamageType & DMG_RADIATION)
-	    return 0;
-
-	if (bitsDamageType & DMG_STARGATE)
-		return 0;
-
-	if (bitsDamageType & DMG_BURN)
-		return 0;
-
-	if (bitsDamageType & DMG_ENERGYBEAM)
+	if (!((bitsDamageType & DMG_CLUB) || (bitsDamageType & DMG_SLASH)))
 		return 0;
 	}
 	else

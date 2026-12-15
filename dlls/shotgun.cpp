@@ -115,6 +115,9 @@ int CShotgun::GetItemInfo(ItemInfo *p)
 
 BOOL CShotgun::Deploy( )
 {
+		#ifndef CLIENT_DLL
+	m_pPlayer->WeapDispSet(2);
+	#endif
 	m_EmptyPump = FALSE;
 	return DefaultDeploy( "models/v_spas.mdl", "models/p_spas.mdl", SHOTGUN_DRAW, "shotgun" );
 }
@@ -131,7 +134,7 @@ void CShotgun::PrimaryAttack()
 	flags = 0;
 #endif
 
-	if ( m_flPumpTime && m_flPumpTime < gpGlobals->time )
+	if ( m_flPumpTime && m_flPumpTime < UTIL_WeaponTimeBase() )
 	{
 		// play pumping sound
 		if (!m_EmptyPump)
@@ -141,9 +144,18 @@ void CShotgun::PrimaryAttack()
 		m_EmptyPump = FALSE;
 		return;
 	}
-
+/*
 	if ( m_flPumpTime )
+		return;*/
+
+	if (m_flNextPrimaryAttack > UTIL_WeaponTimeBase())
 		return;
+/*
+	if ( LastShot > UTIL_WeaponTimeBase() )
+	{
+		LastShot = UTIL_WeaponTimeBase() + 0.05;
+		return;
+	}*/
 
 	// don't fire underwater
 	if (m_pPlayer->pev->waterlevel == 3)
@@ -180,7 +192,7 @@ void CShotgun::PrimaryAttack()
 	Vector vecDir;
 
     SendWeaponAnim( SHOTGUN_FIRE );
-	vecDir = m_pPlayer->FireBulletsPlayer( 15, vecSrc, vecAiming, VECTOR_CONE_10DEGREES, 1024, BULLET_PLAYER_BUCKSHOT, 0, 0, m_pPlayer->pev, m_pPlayer->random_seed);
+	vecDir = m_pPlayer->FireBulletsPlayer( 16, vecSrc, vecAiming, VECTOR_CONE_10DEGREES, 1024, BULLET_PLAYER_BUCKSHOT, 0, 0, m_pPlayer->pev, m_pPlayer->random_seed);
 
 	PLAYBACK_EVENT_FULL( flags, m_pPlayer->edict(), m_usSingleFire, 0.0, (float *)&g_vecZero, (float *)&g_vecZero, vecDir.x, vecDir.y, 0, 0, 0, 0 );
 
@@ -189,10 +201,11 @@ void CShotgun::PrimaryAttack()
 		m_pPlayer->SetSuitUpdate("!HEV_AMO0", FALSE, 0);
 
 	if (m_iClip != 0)
-		m_flPumpTime = gpGlobals->time + 0.5;
+		m_flPumpTime = UTIL_WeaponTimeBase() + 0.6;
 
-	m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 0.85;
-	m_flNextSecondaryAttack = UTIL_WeaponTimeBase() + 0.85;
+	m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 0.95;
+	LastShot = UTIL_WeaponTimeBase() + 1.0;
+	m_flNextSecondaryAttack = UTIL_WeaponTimeBase() + 0.95;
 	if (m_iClip != 0)
 		m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + 6.0;
 	else
@@ -325,7 +338,7 @@ void CShotgun::WeaponIdle( void )
 
 	m_pPlayer->GetAutoaimVector( AUTOAIM_5DEGREES );
 
-	if ( m_flPumpTime && m_flPumpTime < gpGlobals->time )
+	if ( m_flPumpTime && m_flPumpTime < UTIL_WeaponTimeBase() )
 	{
 		// play pumping sound
 		if (!m_EmptyPump)
@@ -350,7 +363,7 @@ void CShotgun::WeaponIdle( void )
 			else
 			{
 				SendWeaponAnim( SHOTGUN_PUMP );
-				m_flPumpTime = gpGlobals->time + 0.05;
+				m_flPumpTime = UTIL_WeaponTimeBase() + 0.05;
 				m_EmptyPump = TRUE;
 				m_fInSpecialReload = 0;
 				m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 0.7;

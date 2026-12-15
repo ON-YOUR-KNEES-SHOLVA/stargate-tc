@@ -75,7 +75,14 @@ CTeamMenuPanel::CTeamMenuPanel(int iTrans, int iRemoveMe, int x,int y,int wide,i
 	m_pTeamWindow  = new CTransparentPanel( 255, TEAMMENU_WINDOW_X, TEAMMENU_WINDOW_Y, TEAMMENU_WINDOW_SIZE_X, TEAMMENU_WINDOW_SIZE_Y );
 	m_pTeamWindow->setParent( this );
 	m_pTeamWindow->setBorder( new LineBorder( Color(0,0,255,0 )) );
-
+/*
+	for (int tyt=0; tyt < 3; tyt++)
+	{
+	m_pFullBorder[tyt] = new CTransparentPanel( 255, TEAMMENU_WINDOW_X + tyt, TEAMMENU_WINDOW_Y + tyt, TEAMMENU_WINDOW_SIZE_X - (tyt*2), TEAMMENU_WINDOW_SIZE_Y  - (tyt*2));
+    m_pFullBorder[tyt]->setParent( this );
+	m_pFullBorder[tyt]->setBorder( new LineBorder( Color(148, 214, 206, 0) ) );
+	}
+*/
 	// Create the Map Name Label
 	m_pMapTitle = new Label( "", TEAMMENU_WINDOW_TITLE_X, TEAMMENU_WINDOW_TITLE_Y );
 	m_pMapTitle->setFont( pTitleFont ); 

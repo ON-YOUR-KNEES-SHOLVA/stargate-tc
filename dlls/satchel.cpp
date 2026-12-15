@@ -331,7 +331,7 @@ BOOL CSatchel::IsUseable( void )
 	{
 		if (FClassnameIs( pSatchel->pev, "monster_satchel"))
 		{
-			if (pSatchel->pev->owner == pPlayer)
+			if (pSatchel->pev->owner == pPlayer && !((CSatchelCharge *)pSatchel)->Armed)
 			    return TRUE;
 		}
 	}
@@ -359,7 +359,7 @@ BOOL CSatchel::CanDeploy( void )
 	{
 		if (FClassnameIs( pSatchel->pev, "monster_satchel"))
 		{
-			if (pSatchel->pev->owner == pPlayer)
+			if (pSatchel->pev->owner == pPlayer && !((CSatchelCharge *)pSatchel)->Armed)
 			    return TRUE;
 		}
 	}
@@ -369,6 +369,9 @@ BOOL CSatchel::CanDeploy( void )
 
 BOOL CSatchel::Deploy( )
 {
+		#ifndef CLIENT_DLL
+	m_pPlayer->WeapDispSet(2);
+	#endif
 	m_pPlayer->m_flNextAttack = UTIL_WeaponTimeBase() + 1.0;
 	m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + UTIL_SharedRandomFloat( m_pPlayer->random_seed, 10, 15 );
 	
@@ -379,7 +382,7 @@ BOOL CSatchel::Deploy( )
 	{
 		if (FClassnameIs( pSatchel->pev, "monster_satchel"))
 		{
-			if (pSatchel->pev->owner == pPlayer)
+			if (pSatchel->pev->owner == pPlayer && !((CSatchelCharge *)pSatchel)->Armed)
 			    m_chargeReady++;
 		}
 	}
@@ -404,7 +407,7 @@ void CSatchel::Holster( int skiplocal /* = 0 */ )
 	{
 		if (FClassnameIs( pSatchel->pev, "monster_satchel"))
 		{
-			if (pSatchel->pev->owner == pPlayer)
+			if (pSatchel->pev->owner == pPlayer && !((CSatchelCharge *)pSatchel)->Armed)
 			    HasOut = true;
 		}
 	}
@@ -512,7 +515,7 @@ void CSatchel::SecondaryAttack( void )
 	{
 		if (FClassnameIs( pSatchel->pev, "monster_satchel"))
 		{
-			if (pSatchel->pev->owner == pPlayer)
+			if (pSatchel->pev->owner == pPlayer && !((CSatchelCharge *)pSatchel)->Armed)
 			{
 				m_chargeReady--;
                 EMIT_SOUND( ENT(pSatchel->pev), CHAN_BODY, "weapons/c4_beep.wav", 1.0, ATTN_NORM );
@@ -565,7 +568,7 @@ void CSatchel::WeaponIdle( void )
 		{
 		      if (FClassnameIs( pSatchel->pev, "monster_satchel"))
 			  {
-			      if (pSatchel->pev->owner == pPlayer)
+			      if (pSatchel->pev->owner == pPlayer && !((CSatchelCharge *)pSatchel)->Armed)
 			          HasOut = true;
 			  }
 		}

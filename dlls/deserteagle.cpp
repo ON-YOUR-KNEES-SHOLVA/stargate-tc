@@ -27,7 +27,7 @@ void CM92s::Spawn( )
 	//m_fSpotActive = 1;
 	SET_MODEL(ENT(pev), "models/w_m92s.mdl");
 
-	m_iDefaultAmmo = EAGLE_DEFAULT_GIVE;
+	m_iDefaultAmmo = 60;
 
 	FallInit();
 }
@@ -59,8 +59,8 @@ void CM92s::Precache( void )
 int CM92s::GetItemInfo(ItemInfo *p)
 {
 	p->pszName = STRING(pev->classname);
-	p->pszAmmo1 = "9mm";
-	p->iMaxAmmo1 = _9MM_MAX_CARRY;
+	p->pszAmmo1 = "9mmC";
+	p->iMaxAmmo1 = 60;
 	p->pszAmmo2 = NULL;
 	p->iMaxAmmo2 = -1;
 	p->iMaxClip = EAGLE_MAX_CLIP;
@@ -74,6 +74,9 @@ int CM92s::GetItemInfo(ItemInfo *p)
 
 BOOL CM92s::Deploy( )
 {
+	#ifndef CLIENT_DLL
+	m_pPlayer->WeapDispSet(2);
+	#endif
 	// pev->body = 1;
 	//onehanded
 	m_flLastRealShot = UTIL_WeaponTimeBase();
@@ -185,7 +188,7 @@ void CM92s::Fire( float flSpread , float flCycleTime, BOOL fUseAutoAim )
 
 void CM92s::Reload( void )
 {
-	if ( m_pPlayer->ammo_9mm <= 0 )
+	if ( m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] <= 0 )
 		 return;
 
 	if ( m_iClip == EAGLE_MAX_CLIP)

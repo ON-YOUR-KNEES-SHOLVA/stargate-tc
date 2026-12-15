@@ -26,6 +26,8 @@
 #include "pm_shared.h"
 
 #define IS_FIRSTPERSON_SPEC ( g_iUser1 == OBS_IN_EYE || (g_iUser1 && (gHUD.m_Spectator.m_pip->value == INSET_IN_EYE)) )
+
+extern bool unasview;
 /*
 =================
 GetEntity
@@ -120,7 +122,10 @@ void EV_GetGunPosition( event_args_t *args, float *pos, float *origin )
 		}
 		else if ( args->ducking == 1 )
 		{
-			view_ofs[2] = VEC_DUCK_VIEW;
+		//	if (!unasview)
+				view_ofs[2] = VEC_DUCK_VIEW;
+		/*	else
+				view_ofs[2] = VEC_UNAS_DUCK_VIEW;*/
 		}
 	}
 
@@ -170,7 +175,10 @@ void EV_GetDefaultShellInfo( event_args_t *args, float *origin, float *velocity,
 		}
 		else if ( args->ducking == 1 )
 		{
-			view_ofs[2] = VEC_DUCK_VIEW;
+		//	if (!unasview)
+				view_ofs[2] = VEC_DUCK_VIEW;
+		/*	else
+				view_ofs[2] = VEC_UNAS_DUCK_VIEW;*/
 		}
 	}
 
@@ -183,7 +191,6 @@ void EV_GetDefaultShellInfo( event_args_t *args, float *origin, float *velocity,
 		ShellOrigin[i]   = origin[i] + view_ofs[i] + up[i] * upScale + forward[i] * forwardScale + right[i] * rightScale;
 	}
 }
-
 
 void EV_BeamSight( event_args_t *args, float *origin, float *ShellOrigin, float *forward, float *right, float *up, float forwardScale, float upScale, float rightScale )
 {
@@ -206,7 +213,10 @@ void EV_BeamSight( event_args_t *args, float *origin, float *ShellOrigin, float 
 		}
 		else if ( args->ducking == 1 )
 		{
-			view_ofs[2] = VEC_DUCK_VIEW;
+		//	if (!unasview)
+				view_ofs[2] = VEC_DUCK_VIEW;
+		/*	else
+				view_ofs[2] = VEC_UNAS_DUCK_VIEW;*/
 		}
 	}
 

@@ -68,6 +68,9 @@ int CInvis::GetItemInfo(ItemInfo *p)
 
 BOOL CInvis::Deploy( )
 {
+	#ifndef CLIENT_DLL
+	m_pPlayer->WeapDispSet(2);
+	#endif
 	IsInvis=false;
 	shielduptime = NULL;
 	//crowbar
@@ -166,7 +169,7 @@ void CInvis::PrimaryAttack()
 
 void CInvis::SecondaryAttack()
 {
-    if (IsInvis || (m_pPlayer->gatetime > gpGlobals->time))
+    if (IsInvis || (m_pPlayer->gatetime > gpGlobals->time) || m_pPlayer->IsOnLadder())
 		return;
 
 	if (m_pPlayer->invis_func == 1)

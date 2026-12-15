@@ -49,6 +49,7 @@ called when a spectator disconnects from a server
 */
 void CBaseSpectator::SpectatorDisconnect(void)
 {
+	UTIL_Remove(this);
 }
 
 /*

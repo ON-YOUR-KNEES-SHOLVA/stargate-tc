@@ -2733,11 +2733,17 @@ Vector CBaseMonster :: GetGunPosition( )
 	// Vector vecSrc = pev->origin + gpGlobals->v_forward * 10;
 	//vecSrc.z = pevShooter->absmin.z + pevShooter->size.z * 0.7;
 	//vecSrc.z = pev->origin.z + (pev->view_ofs.z - 4);
-	Vector vecSrc = pev->origin 
+	//Vector vecAng;
+	Vector vecSrc = NULL;
+	//GetAttachment( 0, vecSrc, vecAng );
+
+	/*if (!vecSrc)
+	{*/
+	vecSrc = pev->origin 
 					+ gpGlobals->v_forward * m_HackedGunPos.y 
 					+ gpGlobals->v_right * m_HackedGunPos.x 
 					+ gpGlobals->v_up * m_HackedGunPos.z;
-
+	//}
 	return vecSrc;
 }
 

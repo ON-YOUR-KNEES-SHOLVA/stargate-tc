@@ -187,7 +187,9 @@ BOOL CPsg1::Deploy( void )
 { 
 	m_pPlayer->pev->fov = m_pPlayer->m_iFOV = 0;
 	m_fInZoom = 0;
-
+	#ifndef CLIENT_DLL
+	m_pPlayer->WeapDispSet(2);
+	#endif
 	pev->nextthink = UTIL_WeaponTimeBase() + 0.01;
 	m_flNextSecondaryAttack = UTIL_WeaponTimeBase() + 0.01;
 	m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 0.01;

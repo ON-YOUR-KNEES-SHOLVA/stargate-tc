@@ -80,7 +80,8 @@ public:
 
 	inline void AnimateAndDie( float framerate ) 
 	{ 
-		SetThink( &CSprite::AnimateUntilDead); 
+		SetThink( &CSprite::AnimateUntilDead);
+		pev->frame = 0;
 		pev->framerate = framerate;
 		pev->dmgtime = gpGlobals->time + (m_maxFrame / framerate); 
 		pev->nextthink = gpGlobals->time; 

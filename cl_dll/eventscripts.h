@@ -12,6 +12,7 @@
 // defaults for clientinfo messages
 #define	DEFAULT_VIEWHEIGHT	28
 #define VEC_DUCK_VIEW 12
+#define VEC_UNAS_DUCK_VIEW 17
 
 #define FTENT_FADEOUT			0x00000080
 

@@ -37,7 +37,8 @@ int					 g_IsSpectator[MAX_PLAYERS+1];
 
 int HUD_IsGame( const char *game );
 int EV_TFC_IsAllyTeam( int iTeam1, int iTeam2 );
-extern float v_SubModel;
+extern int v_SubModel;
+extern int x_team;
 
 // Scoreboard dimensions
 #define SBOARD_TITLE_SIZE_Y			YRES(22)
@@ -58,8 +59,8 @@ public:
 SBColumnInfo g_ColumnInfo[NUM_COLUMNS] =
 {
 	{NULL,			24,			Label::a_east},
-	{NULL,			130,		Label::a_east},		// name
-	{"#CLASS",		46,			Label::a_east},		// class
+	{NULL,			120,		Label::a_east},		// name
+	{"#CLASS",		60,			Label::a_east},		// class
 	{"#DeadStatus", 40,			Label::a_east},		// death status
 	{"#SCORE",		40,			Label::a_east},
 	{"#DEATHS",		46,			Label::a_east},
@@ -110,7 +111,7 @@ ScorePanel::ScorePanel(int x,int y,int wide,int tall) : Panel(x,y,wide,tall)
 	m_TitleLabel.setFont(tfont);
 	m_TitleLabel.setText("");
 	m_TitleLabel.setBgColor( 0, 0, 80, 255 );
-	m_TitleLabel.setFgColor( Scheme::sc_primary1 );
+	m_TitleLabel.setFgColor( 0, 80, 200, 0 );
 	m_TitleLabel.setContentAlignment( vgui::Label::a_west );
 
 	LineBorder *border = new LineBorder(Color(0, 0, 255, 0));
@@ -161,7 +162,7 @@ ScorePanel::ScorePanel(int x,int y,int wide,int tall) : Panel(x,y,wide,tall)
 		m_HeaderGrid.SetEntry(i, 0, &m_HeaderLabels[i]);
 
 		m_HeaderLabels[i].setBgColor(0, 0, 80,255);
-		m_HeaderLabels[i].setFgColor(Scheme::sc_primary1);
+		m_HeaderLabels[i].setFgColor(0, 140, 255, 0);
 		m_HeaderLabels[i].setFont(smallfont);
 		m_HeaderLabels[i].setContentAlignment(g_ColumnInfo[i].m_Alignment);
 
@@ -179,7 +180,7 @@ ScorePanel::ScorePanel(int x,int y,int wide,int tall) : Panel(x,y,wide,tall)
 	m_HeaderGrid.SetColumnWidth(NUM_COLUMNS - 1, (wide - X_BORDER) - (ex + ew));
 
 	m_HeaderGrid.AutoSetRowHeights();
-	m_HeaderGrid.setBounds(X_BORDER, SBOARD_TITLE_SIZE_Y, wide - X_BORDER*2, m_HeaderGrid.GetRowHeight(0));
+	m_HeaderGrid.setBounds(X_BORDER, SBOARD_TITLE_SIZE_Y + 10, wide - X_BORDER*2, m_HeaderGrid.GetRowHeight(0));
 	m_HeaderGrid.setParent(this);
 	m_HeaderGrid.setBgColor(0, 0, 80,255);
 
@@ -663,10 +664,10 @@ void ScorePanel::FillGrid()
 			else
 			{
 				// team color text for player names
-				pLabel->setFgColor(	iTeamColors[ g_PlayerExtraInfo[ m_iSortedRows[row] ].teamnumber % iNumberOfTeamColors ][0],
+			/*	pLabel->setFgColor(	iTeamColors[ g_PlayerExtraInfo[ m_iSortedRows[row] ].teamnumber % iNumberOfTeamColors ][0],
 									iTeamColors[ g_PlayerExtraInfo[ m_iSortedRows[row] ].teamnumber % iNumberOfTeamColors ][1],
 									iTeamColors[ g_PlayerExtraInfo[ m_iSortedRows[row] ].teamnumber % iNumberOfTeamColors ][2],
-									0 );
+									0 );*/
 
 				// Get the player's data
 				pl_info = &g_PlayerInfoList[ m_iSortedRows[row] ];
@@ -674,6 +675,7 @@ void ScorePanel::FillGrid()
 				// Set background color
 				if ( pl_info->thisplayer ) // if it is their name, draw it a different color
 				{
+					//pLabel->setBgColor(255,255,255,200);
 					// Highlight this player
 					pLabel->setFgColor(Scheme::sc_white);
 					pLabel->setBgColor(	iTeamColors[ g_PlayerExtraInfo[ m_iSortedRows[row] ].teamnumber % iNumberOfTeamColors ][0],
@@ -689,11 +691,11 @@ void ScorePanel::FillGrid()
 			}				
 
 			// Align 
-			if (col == COLUMN_NAME || col == COLUMN_CLASS)
+			if (col == COLUMN_NAME)
 			{
 				pLabel->setContentAlignment( vgui::Label::a_west );
 			}
-			else if (col == COLUMN_TRACKER)
+			else if (col == COLUMN_TRACKER )
 			{
 				pLabel->setContentAlignment( vgui::Label::a_center );
 			}
@@ -737,7 +739,6 @@ void ScorePanel::FillGrid()
 						{
 							sprintf(sz2, "(%d %s)", team_info->players, CHudTextMessage::BufferedLocaliseTextString( "#Player_plural" ) );
 						}
-
 						pLabel->setText2(sz2);
 						pLabel->setFont2(smallfont);
 					}
@@ -768,7 +769,25 @@ void ScorePanel::FillGrid()
 			{
 				bool bShowClass = false;
 					
-				int OwnTeam = ((int)v_SubModel)+1;
+				int OwnTeam = x_team;
+				int ITeam = g_PlayerExtraInfo[ m_iSortedRows[row] ].teamnumber;
+					
+				pLabel->setFgColor(255, 255, 255, 0);
+					
+					if (g_PlayerExtraInfo[ m_iSortedRows[row] ].dead)
+					{
+						if (ITeam == 2)
+							pLabel->setFgColor(255,0,0,160);
+						else if (ITeam == 1)
+							pLabel->setFgColor(124, 155, 66,160);
+					}
+					else
+					{
+						if (ITeam == 2)
+							pLabel->setFgColor(255,0,0, 0);
+						else if (ITeam == 1)
+							pLabel->setFgColor(124, 155, 66, 0);
+					}
 
 					if (OwnTeam > 1)
 						OwnTeam = 1;
@@ -820,7 +839,9 @@ void ScorePanel::FillGrid()
 					break;
 				case COLUMN_DEAD:
 					if (g_PlayerExtraInfo[ m_iSortedRows[row] ].teamnumber > 0)
+					{
 					    sprintf(sz, "%s", g_PlayerExtraInfo[ m_iSortedRows[row] ].dead ? LookupString("#Dead") : LookupString("#Alive") );
+					}
 					break;
 				case COLUMN_DEATHS:
 					sprintf(sz, "%d",  g_PlayerExtraInfo[ m_iSortedRows[row] ].deaths );
@@ -832,11 +853,11 @@ void ScorePanel::FillGrid()
 					{
 						int pinger = g_PlayerInfoList[ m_iSortedRows[row] ].ping;
 						if (pinger < 180)
-					        pLabel->setFgColor(0,255,0,0);
+					        pLabel->setFgColor(0,255,0,80);
 						else if (pinger < 400)
-                            pLabel->setFgColor(255,255,0,0);
+                            pLabel->setFgColor(255,255,0,80);
 						else
-                            pLabel->setFgColor(255,0,0,0);
+                            pLabel->setFgColor(255,0,0,80);
 						sprintf(sz, "%d", g_PlayerInfoList[ m_iSortedRows[row] ].ping ); 
 					}		
 					break;
@@ -844,7 +865,6 @@ void ScorePanel::FillGrid()
 					break;
 				}
 			}
-
 			pLabel->setText(sz);
 		}
 	}

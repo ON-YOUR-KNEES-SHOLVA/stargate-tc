@@ -66,6 +66,9 @@ int CKnife::GetItemInfo(ItemInfo *p)
 
 BOOL CKnife::Deploy( )
 {
+	#ifndef CLIENT_DLL
+	m_pPlayer->WeapDispSet(2);
+	#endif
 	//crowbar
 	donewith=false;
 	throwme=false;

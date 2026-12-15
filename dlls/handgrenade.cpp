@@ -81,6 +81,9 @@ int CHandGrenade::GetItemInfo(ItemInfo *p)
 
 BOOL CHandGrenade::Deploy( )
 {
+	#ifndef CLIENT_DLL
+	m_pPlayer->WeapDispSet(2);
+	#endif
 	//m_flReleaseThrow = -1;
 	m_flReleaseThrow = 0;
 	m_flStartThrow = 0;

@@ -70,6 +70,9 @@ int CBatonSupplice::GetItemInfo(ItemInfo *p)
 
 BOOL CBatonSupplice::Deploy( )
 {
+	#ifndef CLIENT_DLL
+	m_pPlayer->WeapDispSet(2);
+	#endif
 	isHiting=false;
 	return DefaultDeploy( "models/v_batsup.mdl", "models/p_batsup.mdl", BATSUP_DRAW, "hive" );
 }
@@ -104,6 +107,9 @@ void CBatonSupplice::PrimaryAttack()
 {
 	if (m_pPlayer->gatetime > gpGlobals->time)
 		return;
+	if (m_pPlayer->IsObserver())
+		return;
+
 
 	if (! Swing( 1 ) && m_flNextPrimaryAttack < UTIL_WeaponTimeBase())
 	{

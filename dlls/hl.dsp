@@ -41,6 +41,7 @@ RSC=rc.exe
 # PROP Use_Debug_Libraries 0
 # PROP Output_Dir ".\Releasehl"
 # PROP Intermediate_Dir ".\Releasehl"
+# PROP Ignore_Export_Lib 0
 # PROP Target_Dir ""
 # ADD BASE CPP /nologo /MT /W3 /GX /O2 /D "WIN32" /D "NDEBUG" /D "_WINDOWS" /YX /c
 # ADD CPP /nologo /G5 /MT /W3 /Zi /O2 /I "..\dlls" /I "..\engine" /I "..\common" /I "..\pm_shared" /I "..\game_shared" /D "NDEBUG" /D "WIN32" /D "_WINDOWS" /D "QUIVER" /D "VOXEL" /D "QUAKE2" /D "VALVE_DLL" /D "CLIENT_WEAPONS" /Fr /YX /FD /c
@@ -322,36 +323,6 @@ SOURCE=.\copy\copyright9.cpp
 # End Group
 # Begin Source File
 
-SOURCE=.\aflock.cpp
-
-!IF  "$(CFG)" == "hl - Win32 Release"
-
-!ELSEIF  "$(CFG)" == "hl - Win32 Debug"
-
-!ELSEIF  "$(CFG)" == "hl - Win32 Profile"
-
-# PROP Exclude_From_Build 1
-
-!ENDIF 
-
-# End Source File
-# Begin Source File
-
-SOURCE=.\agrunt.cpp
-
-!IF  "$(CFG)" == "hl - Win32 Release"
-
-!ELSEIF  "$(CFG)" == "hl - Win32 Debug"
-
-!ELSEIF  "$(CFG)" == "hl - Win32 Profile"
-
-# PROP Exclude_From_Build 1
-
-!ENDIF 
-
-# End Source File
-# Begin Source File
-
 SOURCE=.\airtank.cpp
 # End Source File
 # Begin Source File
@@ -364,51 +335,6 @@ SOURCE=.\animation.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\apache.cpp
-
-!IF  "$(CFG)" == "hl - Win32 Release"
-
-!ELSEIF  "$(CFG)" == "hl - Win32 Debug"
-
-!ELSEIF  "$(CFG)" == "hl - Win32 Profile"
-
-# PROP Exclude_From_Build 1
-
-!ENDIF 
-
-# End Source File
-# Begin Source File
-
-SOURCE=.\barnacle.cpp
-
-!IF  "$(CFG)" == "hl - Win32 Release"
-
-!ELSEIF  "$(CFG)" == "hl - Win32 Debug"
-
-!ELSEIF  "$(CFG)" == "hl - Win32 Profile"
-
-# PROP Exclude_From_Build 1
-
-!ENDIF 
-
-# End Source File
-# Begin Source File
-
-SOURCE=.\barney.cpp
-
-!IF  "$(CFG)" == "hl - Win32 Release"
-
-!ELSEIF  "$(CFG)" == "hl - Win32 Debug"
-
-!ELSEIF  "$(CFG)" == "hl - Win32 Profile"
-
-# PROP Exclude_From_Build 1
-
-!ENDIF 
-
-# End Source File
-# Begin Source File
-
 SOURCE=.\batonsupplice.cpp
 # End Source File
 # Begin Source File
@@ -417,52 +343,7 @@ SOURCE=.\big_lance.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\bigmomma.cpp
-
-!IF  "$(CFG)" == "hl - Win32 Release"
-
-!ELSEIF  "$(CFG)" == "hl - Win32 Debug"
-
-!ELSEIF  "$(CFG)" == "hl - Win32 Profile"
-
-# PROP Exclude_From_Build 1
-
-!ENDIF 
-
-# End Source File
-# Begin Source File
-
-SOURCE=.\bloater.cpp
-
-!IF  "$(CFG)" == "hl - Win32 Release"
-
-!ELSEIF  "$(CFG)" == "hl - Win32 Debug"
-
-!ELSEIF  "$(CFG)" == "hl - Win32 Profile"
-
-# PROP Exclude_From_Build 1
-
-!ENDIF 
-
-# End Source File
-# Begin Source File
-
 SOURCE=.\bmodels.cpp
-# End Source File
-# Begin Source File
-
-SOURCE=.\bullsquid.cpp
-
-!IF  "$(CFG)" == "hl - Win32 Release"
-
-!ELSEIF  "$(CFG)" == "hl - Win32 Debug"
-
-!ELSEIF  "$(CFG)" == "hl - Win32 Profile"
-
-# PROP Exclude_From_Build 1
-
-!ENDIF 
-
 # End Source File
 # Begin Source File
 
@@ -483,22 +364,6 @@ SOURCE=.\combat.cpp
 # Begin Source File
 
 SOURCE=.\conflict_ents.cpp
-# End Source File
-# Begin Source File
-
-SOURCE=.\controller.cpp
-
-!IF  "$(CFG)" == "hl - Win32 Release"
-
-!ELSEIF  "$(CFG)" == "hl - Win32 Debug"
-
-!ELSEIF  "$(CFG)" == "hl - Win32 Profile"
-
-# PROP Exclude_From_Build 1
-# SUBTRACT CPP /WX
-
-!ENDIF 
-
 # End Source File
 # Begin Source File
 
@@ -569,21 +434,6 @@ SOURCE=.\gamerules.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\gargantua.cpp
-
-!IF  "$(CFG)" == "hl - Win32 Release"
-
-!ELSEIF  "$(CFG)" == "hl - Win32 Debug"
-
-!ELSEIF  "$(CFG)" == "hl - Win32 Profile"
-
-# PROP Exclude_From_Build 1
-
-!ENDIF 
-
-# End Source File
-# Begin Source File
-
 SOURCE=.\genericmonster.cpp
 
 !IF  "$(CFG)" == "hl - Win32 Release"
@@ -604,21 +454,6 @@ SOURCE=.\ggrenade.cpp
 # Begin Source File
 
 SOURCE=.\globals.cpp
-# End Source File
-# Begin Source File
-
-SOURCE=.\gman.cpp
-
-!IF  "$(CFG)" == "hl - Win32 Release"
-
-!ELSEIF  "$(CFG)" == "hl - Win32 Debug"
-
-!ELSEIF  "$(CFG)" == "hl - Win32 Profile"
-
-# PROP Exclude_From_Build 1
-
-!ENDIF 
-
 # End Source File
 # Begin Source File
 
@@ -661,52 +496,7 @@ SOURCE=.\handgrenade.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\hassassin.cpp
-
-!IF  "$(CFG)" == "hl - Win32 Release"
-
-!ELSEIF  "$(CFG)" == "hl - Win32 Debug"
-
-!ELSEIF  "$(CFG)" == "hl - Win32 Profile"
-
-# PROP Exclude_From_Build 1
-
-!ENDIF 
-
-# End Source File
-# Begin Source File
-
-SOURCE=.\headcrab.cpp
-
-!IF  "$(CFG)" == "hl - Win32 Release"
-
-!ELSEIF  "$(CFG)" == "hl - Win32 Debug"
-
-!ELSEIF  "$(CFG)" == "hl - Win32 Profile"
-
-# PROP Exclude_From_Build 1
-
-!ENDIF 
-
-# End Source File
-# Begin Source File
-
 SOURCE=.\healthkit.cpp
-# End Source File
-# Begin Source File
-
-SOURCE=.\hgrunt.cpp
-
-!IF  "$(CFG)" == "hl - Win32 Release"
-
-!ELSEIF  "$(CFG)" == "hl - Win32 Debug"
-
-!ELSEIF  "$(CFG)" == "hl - Win32 Profile"
-
-# PROP Exclude_From_Build 1
-
-!ENDIF 
-
 # End Source File
 # Begin Source File
 
@@ -714,67 +504,7 @@ SOURCE=.\wpn_shared\hl_wpn_glock.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\hornet.cpp
-
-!IF  "$(CFG)" == "hl - Win32 Release"
-
-!ELSEIF  "$(CFG)" == "hl - Win32 Debug"
-
-!ELSEIF  "$(CFG)" == "hl - Win32 Profile"
-
-# PROP Exclude_From_Build 1
-
-!ENDIF 
-
-# End Source File
-# Begin Source File
-
-SOURCE=.\houndeye.cpp
-
-!IF  "$(CFG)" == "hl - Win32 Release"
-
-!ELSEIF  "$(CFG)" == "hl - Win32 Debug"
-
-!ELSEIF  "$(CFG)" == "hl - Win32 Profile"
-
-# PROP Exclude_From_Build 1
-
-!ENDIF 
-
-# End Source File
-# Begin Source File
-
-SOURCE=.\ichthyosaur.cpp
-
-!IF  "$(CFG)" == "hl - Win32 Release"
-
-!ELSEIF  "$(CFG)" == "hl - Win32 Debug"
-
-!ELSEIF  "$(CFG)" == "hl - Win32 Profile"
-
-# PROP Exclude_From_Build 1
-
-!ENDIF 
-
-# End Source File
-# Begin Source File
-
 SOURCE=.\invis_weap.cpp
-# End Source File
-# Begin Source File
-
-SOURCE=.\islave.cpp
-
-!IF  "$(CFG)" == "hl - Win32 Release"
-
-!ELSEIF  "$(CFG)" == "hl - Win32 Debug"
-
-!ELSEIF  "$(CFG)" == "hl - Win32 Profile"
-
-# PROP Exclude_From_Build 1
-
-!ENDIF 
-
 # End Source File
 # Begin Source File
 
@@ -880,41 +610,11 @@ SOURCE=.\nervegrenade.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\nihilanth.cpp
-
-!IF  "$(CFG)" == "hl - Win32 Release"
-
-!ELSEIF  "$(CFG)" == "hl - Win32 Debug"
-
-!ELSEIF  "$(CFG)" == "hl - Win32 Profile"
-
-# PROP Exclude_From_Build 1
-
-!ENDIF 
-
-# End Source File
-# Begin Source File
-
 SOURCE=.\nodes.cpp
 # End Source File
 # Begin Source File
 
 SOURCE=.\observer.cpp
-# End Source File
-# Begin Source File
-
-SOURCE=.\osprey.cpp
-
-!IF  "$(CFG)" == "hl - Win32 Release"
-
-!ELSEIF  "$(CFG)" == "hl - Win32 Debug"
-
-!ELSEIF  "$(CFG)" == "hl - Win32 Profile"
-
-# PROP Exclude_From_Build 1
-
-!ENDIF 
-
 # End Source File
 # Begin Source File
 
@@ -1026,30 +726,11 @@ SOURCE=.\roach.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\rpg.cpp
-# End Source File
-# Begin Source File
-
 SOURCE=.\satchel.cpp
 # End Source File
 # Begin Source File
 
 SOURCE=.\schedule.cpp
-# End Source File
-# Begin Source File
-
-SOURCE=.\scientist.cpp
-
-!IF  "$(CFG)" == "hl - Win32 Release"
-
-!ELSEIF  "$(CFG)" == "hl - Win32 Debug"
-
-!ELSEIF  "$(CFG)" == "hl - Win32 Profile"
-
-# PROP Exclude_From_Build 1
-
-!ENDIF 
-
 # End Source File
 # Begin Source File
 
@@ -1090,21 +771,6 @@ SOURCE=.\sound.cpp
 # Begin Source File
 
 SOURCE=.\soundent.cpp
-# End Source File
-# Begin Source File
-
-SOURCE=.\spectateur.cpp
-
-!IF  "$(CFG)" == "hl - Win32 Release"
-
-!ELSEIF  "$(CFG)" == "hl - Win32 Debug"
-
-!ELSEIF  "$(CFG)" == "hl - Win32 Profile"
-
-# PROP Exclude_From_Build 1
-
-!ENDIF 
-
 # End Source File
 # Begin Source File
 
@@ -1193,21 +859,6 @@ SOURCE=.\tempmonster.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=.\tentacle.cpp
-
-!IF  "$(CFG)" == "hl - Win32 Release"
-
-!ELSEIF  "$(CFG)" == "hl - Win32 Debug"
-
-!ELSEIF  "$(CFG)" == "hl - Win32 Profile"
-
-# PROP Exclude_From_Build 1
-
-!ENDIF 
-
-# End Source File
-# Begin Source File
-
 SOURCE=.\token.cpp
 # End Source File
 # Begin Source File
@@ -1244,10 +895,6 @@ SOURCE=.\util.cpp
 # Begin Source File
 
 SOURCE=..\game_shared\voice_gamemgr.cpp
-# End Source File
-# Begin Source File
-
-SOURCE=.\votesys.cpp
 # End Source File
 # Begin Source File
 
@@ -1373,10 +1020,6 @@ SOURCE=.\gamerules.h
 # End Source File
 # Begin Source File
 
-SOURCE=.\hornet.h
-# End Source File
-# Begin Source File
-
 SOURCE=.\items.h
 # End Source File
 # Begin Source File
@@ -1486,10 +1129,6 @@ SOURCE=.\util.h
 # Begin Source File
 
 SOURCE=.\vector.h
-# End Source File
-# Begin Source File
-
-SOURCE=.\votesys.h
 # End Source File
 # Begin Source File
 

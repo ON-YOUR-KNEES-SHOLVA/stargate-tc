@@ -202,7 +202,7 @@ void CDecal :: KeyValue( KeyValueData *pkvd )
 // Body queue class here.... It's really just CBaseEntity
 class CCorpse : public CBaseEntity
 {
-	virtual int ObjectCaps( void ) { return FCAP_DONT_SAVE; }	
+	virtual int ObjectCaps( void ) { return FCAP_DONT_SAVE; }
 };
 
 LINK_ENTITY_TO_CLASS( bodyque, CCorpse );
@@ -236,13 +236,14 @@ void CopyToBodyQue(entvars_t *pev)
 		return;
 
 	entvars_t *pevHead	= VARS(g_pBodyQueueHead);
-
+	CCorpseController *pCont = (CCorpseController *)CBaseEntity::Create( "corpse_control", pev->origin, pev->origin, NULL );
+	
 	pevHead->classname  = MAKE_STRING( "corpse" );
 	//pevHead->takedamage = true;
 	//pevHead->health     = 1;*/
 	pevHead->angles		= pev->angles;
-	pevHead->model		= pev->model;
-	pevHead->modelindex	= pev->modelindex;
+	pCont->model_x = pevHead->model	= pev->model;
+	pCont->modelindex_x = pevHead->modelindex = pev->modelindex;
 	pevHead->frame		= pev->frame;
 	pevHead->colormap	= pev->colormap;
 	pevHead->movetype	= MOVETYPE_TOSS;
@@ -262,6 +263,7 @@ void CopyToBodyQue(entvars_t *pev)
 
 	UTIL_SetOrigin(pevHead, pev->origin);
 	UTIL_SetSize(pevHead, pev->mins, pev->maxs);
+	pCont->pCorpse = pevHead;
 	g_pBodyQueueHead = pevHead->owner;
 }
 

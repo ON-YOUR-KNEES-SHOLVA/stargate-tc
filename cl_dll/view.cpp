@@ -43,6 +43,7 @@ extern "C"
 
 extern cvar_t *cl_rollangle;
 extern cvar_t *cl_rollspeed;
+//extern bool unasview;
 
 extern "C" 
 {
@@ -494,6 +495,7 @@ V_CalcRefdef
 
 ==================
 */
+int alpha=255;
 void V_CalcNormalRefdef ( struct ref_params_s *pparams )
 {
 	cl_entity_t		*ent, *view;
@@ -525,6 +527,9 @@ void V_CalcNormalRefdef ( struct ref_params_s *pparams )
 
 	//view model is clone effects of player model
     view->curstate.rendermode = ent->curstate.rendermode;
+	if (view->curstate.rendermode == kRenderTransAlpha)
+		view->curstate.rendermode = kRenderTransAdd;
+
     view->curstate.renderfx = ent->curstate.renderfx;
     view->curstate.rendercolor.r = ent->curstate.rendercolor.r;
     view->curstate.rendercolor.g = ent->curstate.rendercolor.g;
@@ -1336,7 +1341,12 @@ void V_GetInEyePos(int target, float * origin, float * angles )
 		origin[2]+= -8 ; // PM_DEAD_VIEWHEIGHT
 	}
 	else if (ent->curstate.usehull == 1 )
-		origin[2]+= 12; // VEC_DUCK_VIEW;
+	{
+	//	if (!unasview)
+			origin[2]+= 12; // VEC_DUCK_VIEW;
+	/*	else
+			origin[2]+= 17; // VEC_UNAS_DUCK_VIEW;*/
+	}
 	else
 		// exacty eye position can't be caluculated since it depends on
 		// client values like cl_bobcycle, this offset matches the default values

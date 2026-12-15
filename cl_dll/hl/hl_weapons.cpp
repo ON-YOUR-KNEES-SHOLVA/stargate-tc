@@ -33,7 +33,7 @@
 
 extern globalvars_t *gpGlobals;
 extern int g_iUser1;
-extern float v_SubModel;
+extern int v_SubModel;
 
 // Pool of client side entities/entvars_t
 static entvars_t	ev[ 32 ];

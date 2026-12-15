@@ -115,19 +115,6 @@ SOURCE=..\dlls\deserteagle.cpp
 # End Source File
 # Begin Source File
 
-SOURCE=..\dlls\egon.cpp
-
-!IF  "$(CFG)" == "cl_dll - Win32 Release"
-
-!ELSEIF  "$(CFG)" == "cl_dll - Win32 Debug"
-
-# PROP Exclude_From_Build 1
-
-!ENDIF 
-
-# End Source File
-# Begin Source File
-
 SOURCE=.\ev_hldm.cpp
 # End Source File
 # Begin Source File
@@ -173,10 +160,6 @@ SOURCE=..\common\interface.cpp
 # Begin Source File
 
 SOURCE=..\dlls\invis_weap.cpp
-# End Source File
-# Begin Source File
-
-SOURCE=..\dlls\kamakazi.cpp
 # End Source File
 # Begin Source File
 
@@ -253,6 +236,10 @@ SOURCE=..\dlls\tripmine.cpp
 # Begin Source File
 
 SOURCE=..\dlls\usas.cpp
+# End Source File
+# Begin Source File
+
+SOURCE=.\vgui_scope.cpp
 # End Source File
 # Begin Source File
 

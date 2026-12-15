@@ -105,8 +105,23 @@ void HistoryResource :: CheckClearHistory( void )
 //
 // Draw Ammo pickup history
 //
+int max_object=0;
+int x_place=0, y_place=0;
+
 int HistoryResource :: DrawAmmoHistory( float flTime )
 {
+	if (!max_object)
+	{
+	for (int scan=0; scan < 30; scan++)
+		if (52 * scan < ScreenHeight - 340)
+			max_object++;		
+	}
+
+	if (ScreenWidth == 1024)
+		max_object = 6;
+	if (ScreenWidth < 1024)
+		max_object = 3;
+
 	for ( int i = 0; i < MAX_HISTORY; i++ )
 	{
 		if ( rgAmmoHistory[i].type )
@@ -125,30 +140,47 @@ int HistoryResource :: DrawAmmoHistory( float flTime )
 
 				int r, g, b;
 				UnpackRGB(r,g,b, RGB_STARGATISH);
+				//r=0*0.6; g=1*0.6; b=255*0.6;
 				float scale = (rgAmmoHistory[i].DisplayTime - flTime) * 80;
 				ScaleColors(r, g, b, min(scale, 255) );
 
-				// Draw the pic
-				int ypos = ScreenHeight - (AMMO_PICKUP_PICK_HEIGHT + (AMMO_PICKUP_GAP * i));
-				int xpos = ScreenWidth - 24;
-				if ( spr && *spr )    // weapon isn't loaded yet so just don't draw the pic
+                if (*spr != NULL && *spr && spr && &rcPic)    // weapon isn't loaded yet so just don't draw the pic
 				{ // the dll has to make sure it has sent info the weapons you need
-					SPR_Set( *spr, r, g, b );
-					SPR_DrawAdditive( 0, xpos, ypos, &rcPic );
+				
+				//y_place = img_place;
+				while (y_place > max_object)
+				{
+					x_place++;
+					y_place -= max_object+1;
 				}
 
+				// Draw the pic
+				int ypos = ScreenHeight - 220 - (52 * y_place);
+				int xpos = ScreenWidth - 24 - (x_place*180);
+				rcPic.bottom = 45;
+				rcPic.right = 170;
+
+				SPR_Set( *spr, r, g, b );
+				SPR_DrawAdditive( 0, xpos - 176+24, ypos, &rcPic );
+			
+				r=148; g=214; b=205;
+				ScaleColors(r, g, b, min(scale, 255) );
 				// Draw the number
-				gHUD.DrawHudNumberString( xpos - 10, ypos, xpos - 100, rgAmmoHistory[i].iCount, r, g, b );
+				if (rgAmmoHistory[i].iCount > 1)
+					gHUD.DrawHudNumberString( xpos - 10, ypos, xpos - 100, rgAmmoHistory[i].iCount, r, g, b );
+
+				y_place++;
+				}
 			}
 			else if ( rgAmmoHistory[i].type == HISTSLOT_WEAP )
 			{
-				WEAPON *weap = gWR.GetWeapon( rgAmmoHistory[i].iId );
+	/*			WEAPON *weap = gWR.GetWeapon( rgAmmoHistory[i].iId );
 
 				if ( !weap )
 					return 1;  // we don't know about the weapon yet, so don't draw anything
 
 				int r, g, b;
-				UnpackRGB(r,g,b, /*RGB_YELLOWISH*/RGB_STARGATISH);
+				UnpackRGB(r,g,b, RGB_STARGATISH);
 
 				if ( !gWR.HasAmmo( weap ) )
 					UnpackRGB(r,g,b, RGB_REDISH);	// if the weapon doesn't have ammo, display it as red
@@ -156,33 +188,33 @@ int HistoryResource :: DrawAmmoHistory( float flTime )
 				float scale = (rgAmmoHistory[i].DisplayTime - flTime) * 80;
 				ScaleColors(r, g, b, min(scale, 255) );
 
-				int ypos = ScreenHeight - (AMMO_PICKUP_PICK_HEIGHT + (AMMO_PICKUP_GAP * i));
+				int ypos = ScreenHeight - 120 - (AMMO_PICKUP_PICK_HEIGHT + (AMMO_PICKUP_GAP * i));
 				int xpos = ScreenWidth - (weap->rcInactive.right - weap->rcInactive.left);
 				SPR_Set( weap->hInactive, r, g, b );
-				SPR_DrawAdditive( 0, xpos, ypos, &weap->rcInactive );
+				SPR_DrawAdditive( 0, xpos, ypos, &weap->rcInactive );*/
 			}
 			else if ( rgAmmoHistory[i].type == HISTSLOT_ITEM )
 			{
-				int r, g, b;
+		/*		int r, g, b;
 
 				if ( !rgAmmoHistory[i].iId )
 					continue;  // sprite not loaded
 
 				wrect_t rect = gHUD.GetSpriteRect( rgAmmoHistory[i].iId );
 
-				UnpackRGB(r,g,b, /*RGB_YELLOWISH*/RGB_STARGATISH);
+				UnpackRGB(r,g,b, RGB_STARGATISH);
 				float scale = (rgAmmoHistory[i].DisplayTime - flTime) * 80;
 				ScaleColors(r, g, b, min(scale, 255) );
 
-				int ypos = ScreenHeight - (AMMO_PICKUP_PICK_HEIGHT + (AMMO_PICKUP_GAP * i));
+				int ypos = ScreenHeight - 120 - (AMMO_PICKUP_PICK_HEIGHT + (AMMO_PICKUP_GAP * i));
 				int xpos = ScreenWidth - (rect.right - rect.left) - 10;
 
 				SPR_Set( gHUD.GetSprite( rgAmmoHistory[i].iId ), r, g, b );
-				SPR_DrawAdditive( 0, xpos, ypos, &rect );
+				SPR_DrawAdditive( 0, xpos, ypos, &rect );*/
 			}
 		}
 	}
-
+	x_place=y_place=0;
 
 	return 1;
 }

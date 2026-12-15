@@ -136,8 +136,10 @@ private:
 	float m_fFade;
 	RGBA  m_rgba;
 	WEAPON *m_pWeapon;
-	int	m_HUD_bucket0;
+	//int	m_HUD_bucket0;
+	int	m_HUD_bucket[7];
 	int m_HUD_selection;
+	int m_HUD_selection2;
 
 };
 
@@ -659,7 +661,8 @@ public:
 	int m_iIntermission;
 
 	// sprite indexes
-	int m_HUD_number_0;
+	//int m_HUD_number_0;
+	int m_HUD_number[9];
 
 
 	void AddHudElem(CHudBase *p);

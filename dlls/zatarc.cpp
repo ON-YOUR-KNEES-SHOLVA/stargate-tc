@@ -13,6 +13,10 @@ enum zar_e {
 	ZATARC_FIDGET,
 };
 
+#ifndef CLIENT_DLL
+extern int Endo_distance3d(Vector first, Vector second);
+#endif
+
 LINK_ENTITY_TO_CLASS( weapon_zatarc, CZatarc );
 
 void CZatarc::Spawn( )
@@ -33,7 +37,7 @@ void CZatarc::Precache( void )
 	PRECACHE_MODEL("models/w_zar.mdl");
 	PRECACHE_MODEL("models/p_zar.mdl");
 
-	m_iBeam = PRECACHE_MODEL( "sprites/lazer.spr");
+	m_iBeam = PRECACHE_MODEL( "sprites/laserbeam.spr");
 	PRECACHE_MODEL( "sprites/Muz1.spr" );
 	PRECACHE_SOUND ("weapons/zar.wav");
 	//PRECACHE_SOUND ("weapons/lancegoavide.wav");
@@ -41,7 +45,6 @@ void CZatarc::Precache( void )
 	m_usZatarc = PRECACHE_EVENT( 1, "events/zatarc.sc" );
 	
 //	UTIL_PrecacheOther( "zatarc_proj" );
-	
 }
 
 int CZatarc::GetItemInfo(ItemInfo *p)
@@ -62,6 +65,9 @@ int CZatarc::GetItemInfo(ItemInfo *p)
 
 BOOL CZatarc::Deploy( )
 {
+		#ifndef CLIENT_DLL
+	m_pPlayer->WeapDispSet(1);
+	#endif
 	//onehanded
 	return DefaultDeploy( "models/v_zar.mdl", "models/p_zar.mdl", ZATARC_DRAW, "hive", 0 );
 }
@@ -105,9 +111,28 @@ void CZatarc::PrimaryAttack( void )
 	TraceResult tr;
     UTIL_TraceLine ( vecSrc, vecSrc + vecAiming * 8192, dont_ignore_monsters, ENT(m_pPlayer->pev), &tr );
 	#ifndef CLIENT_DLL
+	
+	CBaseEntity *pEntityxbb = NULL;
+	while ((pEntityxbb = UTIL_FindEntityByClassname( pEntityxbb, "corpse_control" )) != NULL)
+	{
+		if (Endo_distance3d(pEntityxbb->pev->origin, tr.vecEndPos) < 30 && ((CCorpseController *)pEntityxbb))
+			((CCorpseController *)pEntityxbb)->Burn = true;
+	}
+
+	CBaseEntity *pEntity = CBaseEntity::Instance(tr.pHit);
+	if (pEntity && pEntity->IsPlayer())
+		((CBasePlayer *)pEntity)->CorpseToBurn = true;
+	
 	CSprite *pSpr = CSprite::SpriteCreate( "sprites/Muz1.spr", tr.vecEndPos, TRUE );
     pSpr->AnimateAndDie( 20 );
-    pSpr->SetTransparency(kRenderGlow, 200, 200, 255, 220, kRenderFxNoDissipation);
+    pSpr->SetTransparency(kRenderGlow, 255, 255, 255, 255, kRenderFxNoDissipation);
+
+	switch ( RANDOM_LONG( 0, 2 ) )
+	{
+		case 0:	EMIT_SOUND(ENT(pSpr->pev), CHAN_VOICE, "weapons/debris1.wav", 0.9, ATTN_NORM);	break;
+		case 1:	EMIT_SOUND(ENT(pSpr->pev), CHAN_VOICE, "weapons/debris2.wav", 0.9, ATTN_NORM);	break;
+		case 2:	EMIT_SOUND(ENT(pSpr->pev), CHAN_VOICE, "weapons/debris3.wav", 0.9, ATTN_NORM);	break;
+    }
     #endif
 	m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 1.2;
 	m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + UTIL_SharedRandomFloat( m_pPlayer->random_seed, 10, 15 );

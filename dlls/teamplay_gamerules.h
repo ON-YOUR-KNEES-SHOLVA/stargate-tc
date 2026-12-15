@@ -71,6 +71,8 @@ public:
 	virtual void AddPortrait( CBasePlayer *pPlayer );
 	virtual void StartPortrait( CBasePlayer *pPlayer );
 
+	virtual void UpdateClassCount( void );
+	virtual void GlobalText( int team, int index );
 	virtual BOOL ClientCommand( CBasePlayer *pPlayer, const char *pcmd );
 	virtual void ClientUserInfoChanged( CBasePlayer *pPlayer, char *infobuffer );
 	virtual void ClientDisconnected( edict_t *pClient );
@@ -120,7 +122,7 @@ private:
 	float				m_roundtimestop;
 	float				m_roundtime, roundstarttime;
     int                 onround;
-	float               next_capcheck;
+	float               next_capcheck, next_unascheck;
 	BOOL				lancerNouvRound;
 	BOOL				jeuCommence;
 	float				nouvRound;
@@ -133,6 +135,8 @@ private:
 	int                 wingoal;
 	int                 BalanceState;
 	int                 lastsuperguns;
+	int                 NextMode;
+	bool                ForcedNewRound;
 };
 
 class CStargateTeamCP : public CHalfLifeMultiplay
@@ -146,6 +150,8 @@ public:
 	virtual void AddPortrait( CBasePlayer *pPlayer );
 	virtual void StartPortrait( CBasePlayer *pPlayer );
 
+	virtual void UpdateClassCount( void );
+    virtual void GlobalText( int team, int index );
 	virtual BOOL ClientCommand( CBasePlayer *pPlayer, const char *pcmd );
 	virtual void ClientUserInfoChanged( CBasePlayer *pPlayer, char *infobuffer );
 	virtual void ClientDisconnected( edict_t *pClient );
@@ -171,7 +177,7 @@ public:
 	virtual void ChangePlayerTeam( CBasePlayer *pPlayer, const char *pTeamName, BOOL bKill, BOOL bGib );
 	virtual void NewRound( void );
 	virtual void EndRound( void );
-	virtual void Goal( int team );
+	virtual void InverseSpawns( void );
 // What happens to a dead player's weapons
 	virtual int DeadPlayerWeapons( CBasePlayer *pPlayer );// what do I do with a player's weapons when he's killed?
 
@@ -193,6 +199,7 @@ private:
 	float				m_roundtimestop;
 	float				m_roundtime, roundstarttime;
     int                 onround;
+	int					SetTurnState;
 	BOOL				lancerNouvRound;
 	BOOL				jeuCommence;
 	float				nouvRound;

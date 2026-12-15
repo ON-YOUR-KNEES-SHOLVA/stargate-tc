@@ -827,9 +827,11 @@ int CBasePlayerItem::AddToPlayer( CBasePlayer *pPlayer )
 
 void CBasePlayerItem::Drop( void )
 {
+#ifndef CLIENT_DLL
 	SetTouch( NULL );
 	SetThink( &CBaseEntity::SUB_Remove);
 	pev->nextthink = gpGlobals->time + .1;
+#endif
 }
 
 void CBasePlayerItem::Kill( void )

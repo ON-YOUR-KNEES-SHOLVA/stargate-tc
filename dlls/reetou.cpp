@@ -127,7 +127,7 @@ void CReetouProj::Explodera( TraceResult *pTrace, int bitsDamageType )
 
 	pev->model = iStringNull;//invisible
 	pev->solid = SOLID_NOT;// intangible
-    pev->dmg = gSkillData.plrDmgLanceJaffa + 6;
+    pev->dmg = gSkillData.plrDmgReetou;
 	pev->takedamage = DAMAGE_NO;
 
 	// Pull out of the wall a bit
@@ -162,6 +162,13 @@ void CReetouProj::Explodera( TraceResult *pTrace, int bitsDamageType )
         RadiusDamage ( pev, pevOwner, pev->dmg, CLASS_NONE, bitsDamageType );
 
 	flRndSound = RANDOM_FLOAT( 0 , 1 );
+	
+	CBaseEntity *pEntityxbb = NULL;
+	while ((pEntityxbb = UTIL_FindEntityByClassname( pEntityxbb, "corpse_control" )) != NULL)
+	{
+		if (Endo_distance3d(pEntityxbb->pev->origin, pev->origin) < 65 && ((CCorpseController *)pEntityxbb))
+			((CCorpseController *)pEntityxbb)->Gore = true;
+	}
 
 	switch ( RANDOM_LONG( 0, 2 ) )
 	{
@@ -239,6 +246,9 @@ int CReetou::GetItemInfo(ItemInfo *p)
 
 BOOL CReetou::Deploy( )
 {
+		#ifndef CLIENT_DLL
+	m_pPlayer->WeapDispSet(1);
+	#endif
 	isActive=false;
 	SetThink( &CReetou::WeaponIdle );
 
@@ -347,7 +357,7 @@ void CReetou::SearchInvisible( void )
 
 #ifndef CLIENT_DLL
 	    int maxreach = 600;
-		int radial = 50;
+		int radial = 60;
 		int plz;
 		char *classer;
 
@@ -368,6 +378,7 @@ void CReetou::SearchInvisible( void )
 		UTIL_TraceLine ( vecSrc, vecSrc + vecAiming * (i*radial), dont_ignore_monsters, ENT(m_pPlayer->pev), &tr );
 
 		CBaseEntity *pObject = CBaseEntity::Instance( tr.pHit );
+		radial = radial * 1.06;
 	    RadiusDamage( tr.vecEndPos, pObject->pev, m_pPlayer->pev, 3, radial, CLASS_NONE, DMG_RADIATION );
 		
 		for (plz=0 ; plz < 2; plz++)

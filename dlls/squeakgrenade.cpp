@@ -462,6 +462,9 @@ int CSqueak::GetItemInfo(ItemInfo *p)
 
 BOOL CSqueak::Deploy( )
 {
+		#ifndef CLIENT_DLL
+	m_pPlayer->WeapDispSet(2);
+	#endif
 	// play hunt sound
 	float flRndSound = RANDOM_FLOAT ( 0 , 1 );
 

@@ -31,6 +31,7 @@ void CCoujaf::Spawn( )
 
 void CCoujaf::Precache( void )
 {
+	PRECACHE_SOUND("weapons/nightstrike.wav");
 	PRECACHE_MODEL("models/v_coujaf.mdl");
 	PRECACHE_MODEL("models/w_coujaf.mdl");
 	PRECACHE_MODEL("models/p_coujaf.mdl");
@@ -41,7 +42,7 @@ void CCoujaf::Precache( void )
 	PRECACHE_SOUND("weapons/swing1.wav");
 	PRECACHE_SOUND("weapons/swing2.wav");
 	PRECACHE_SOUND("weapons/swing3.wav");
-	
+	m_iSpriteTexture = PRECACHE_MODEL( "sprites/shockwave.spr" );
 	m_usCoujaf = PRECACHE_EVENT ( 1, "events/coujaf.sc" );
 }
 
@@ -63,6 +64,9 @@ int CCoujaf::GetItemInfo(ItemInfo *p)
 BOOL CCoujaf::Deploy( )
 {
 	//coujaf
+	#ifndef CLIENT_DLL
+	m_pPlayer->WeapDispSet(2);
+	#endif
 	return DefaultDeploy( "models/v_coujaf.mdl", "models/p_coujaf.mdl", COUJAF_DRAW, "crowbar", 0, TeamNumberx() );
 }
 
@@ -120,19 +124,107 @@ void FindHullIntersection( const Vector &vecSrc, TraceResult &tr, float *mins, f
 
 void CCoujaf::PrimaryAttack()
 {
-	if (!Swing( 1 ) && m_flNextPrimaryAttack < UTIL_WeaponTimeBase())
+	if (m_pPlayer->IsObserver())
+		return;
+
+	if (m_pPlayer->special && m_pPlayer->inverter)
+	{
+        #ifndef CLIENT_DLL
+        if (pCarry)
+		{
+			pCarry = NULL;
+			pev->nextthink = gpGlobals->time + 0.5;
+		    m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 0.5;
+			return;
+		}
+
+		UTIL_MakeVectors( pev->angles );
+		Vector vecSrc = m_pPlayer->GetGunPosition( );
+		Vector vecAiming = gpGlobals->v_forward;
+
+		TraceResult tr;
+		UTIL_TraceLine ( vecSrc, vecSrc + vecAiming * 8192, dont_ignore_monsters, ENT(m_pPlayer->pev), &tr );
+		CBaseEntity *pObject = CBaseEntity::Instance( tr.pHit );
+
+        if (pObject && pObject->IsPlayer())
+		{
+			CBasePlayer *pObjectPlr;
+			if (pObject->pev->team != m_pPlayer->pev->team)
+				pCarry = (CBasePlayer *)pObject;
+	        else if (pObject->pev->maxspeed != 1000)
+			{
+			pObjectPlr = (CBasePlayer *)pObject;
+			pObjectPlr->stamina = 100;
+			pObjectPlr->UpdateStamina();
+			pObjectPlr->maxarmor = pObjectPlr->pev->armorvalue = 100;
+            pObjectPlr->pev->maxspeed = 1000;
+			pObjectPlr->pev->health = 100;
+		    pObjectPlr->pev->rendermode = kRenderTransAdd;
+	        pObjectPlr->pev->renderamt  = 100;
+			pObjectPlr->pev->rendercolor.x = 255;
+			pObjectPlr->pev->rendercolor.y = 0;
+			pObjectPlr->pev->rendercolor.z = 0;
+			pObjectPlr->colorglow = Vector(255, 255, 255);
+			pObjectPlr->pev->takedamage = DAMAGE_NO;
+
+	   MESSAGE_BEGIN( MSG_PAS, SVC_TEMPENTITY, tr.vecEndPos );
+	   WRITE_BYTE( TE_BEAMCYLINDER );
+	   WRITE_COORD( pObjectPlr->pev->origin.x);
+	   WRITE_COORD( pObjectPlr->pev->origin.y);
+	   WRITE_COORD( pObjectPlr->pev->origin.z - 15);
+       WRITE_COORD( pObjectPlr->pev->origin.x);
+	   WRITE_COORD( pObjectPlr->pev->origin.y);
+	   WRITE_COORD( pObjectPlr->pev->origin.z + 15 + ( 100 / 2 ) / .2);
+	   WRITE_SHORT( m_iSpriteTexture );
+	   WRITE_BYTE( 0 ); // startframe
+	   WRITE_BYTE( 0 ); // framerate
+	   WRITE_BYTE( 5 ); // life
+	   WRITE_BYTE( 100 ); // width
+	   WRITE_BYTE( 10 ); // noise
+       WRITE_BYTE( 255 ); //r
+	   WRITE_BYTE( 0 ); //g
+	   WRITE_BYTE( 0 ); //b
+	   WRITE_BYTE( 200 ); //brightness
+	   WRITE_BYTE( 0 ); // speed
+	   MESSAGE_END();
+			}
+
+		}
+        #endif
+		pev->nextthink = gpGlobals->time + 0.3;
+		m_flNextPrimaryAttack = UTIL_WeaponTimeBase() +0.3;
+	}
+	else if (!Swing( 1 ) && m_flNextPrimaryAttack < UTIL_WeaponTimeBase())
 	{
 		SwingAgain();
 		pev->nextthink = gpGlobals->time + 0.1;
 	}
+	
 }
-
-
+/*
+void CCoujaf::SecondaryAttack()
+{
+	if (m_pPlayer->special && m_pPlayer->inverter)
+	{
+        #ifndef CLIENT_DLL
+        if (pCarry && pCarry->IsAlive())
+		{
+			CBaseEntity *pEnt = CBaseEntity::Create( "monster_mine", pCarry->pev->origin, Vector(0,0,0), m_pPlayer->edict() );
+			pCarry = NULL;
+			pev->nextthink = gpGlobals->time + 0.5;
+		    m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 0.5;
+			return;
+		}
+		#endif
+	}
+	pev->nextthink = gpGlobals->time + 0.5;
+	m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 0.5;
+}
+*/
 void CCoujaf::Smack( )
 {
-	DecalGunshot( &m_trHit, BULLET_PLAYER_COUJAF );
+	//DecalGunshot( &m_trHit, BULLET_PLAYER_COUJAF );
 }
-
 
 void CCoujaf::SwingAgain( void )
 {
@@ -143,6 +235,9 @@ void CCoujaf::SwingAgain( void )
 int CCoujaf::Swing( int fFirst )
 {
 	int fDidHit = FALSE;
+
+	if (SpecialSettings[3] == 1 && !m_pPlayer->IsInvis)
+		SpecialSettings[3] = 0;
 
 	TraceResult tr;
 
@@ -208,6 +303,16 @@ int CCoujaf::Swing( int fFirst )
 
 		ClearMultiDamage( );
 
+		if (SpecialSettings[3] == 1 && pEntity && pEntity->IsAlive() && pEntity->pev->team != m_pPlayer->pev->team)
+		{
+			SendWeaponAnim( COUJAF_TIR1, 0, TeamNumberx() );
+			EMIT_SOUND(ENT(m_pPlayer->pev), CHAN_ITEM, "weapons/nightstrike.wav",0.8 ,ATTN_NORM);
+			pEntity->pev->effects = EF_NODRAW;
+			m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 0.5;
+			pEntity->TraceAttack(m_pPlayer->pev, gSkillData.plrDmgCoujaf + 1000, gpGlobals->v_forward, &tr, DMG_SLASH ); 
+		}
+		SpecialSettings[3] = 0;
+
 		if ( (m_flNextPrimaryAttack + 1 < UTIL_WeaponTimeBase() ) || g_pGameRules->IsMultiplayer() )
 		{
 			// first swing does full damage
@@ -230,6 +335,7 @@ int CCoujaf::Swing( int fFirst )
 			{
 			float fvolbar = 1;
 
+			if (SpecialSettings[3] != 1)
 			switch (RANDOM_LONG(1,3))
 			{
 			case 1: EMIT_SOUND_DYN(ENT(m_pPlayer->pev), CHAN_ITEM, "weapons/hitbody1.wav", fvolbar, ATTN_NORM, 0, 98 + RANDOM_LONG(0,3)); break;
@@ -261,6 +367,7 @@ int CCoujaf::Swing( int fFirst )
 				fvolbar = 1;
 			}
 
+			if (SpecialSettings[3] != 1)
 			switch( RANDOM_LONG(0,1) )
 			{
 			case 0:
@@ -291,6 +398,40 @@ void CCoujaf::WeaponIdle( void )
 	if (m_flNextPrimaryAttack > UTIL_WeaponTimeBase())
 		return;
 
+	if (SpecialSettings[3] == 1 && !m_pPlayer->IsInvis)
+		SpecialSettings[3] = 0;
+	if (SpecialSettings[3] == 1)
+	{
+		if (!Swing( 1 ))
+		{
+			SwingAgain();
+			pev->nextthink = gpGlobals->time + 0.1;
+		}
+	}
+
+	#ifndef CLIENT_DLL
+	if (pCarry && !pCarry->IsAlive())
+        pCarry = NULL;
+	if (pCarry != NULL)
+	{
+			UTIL_MakeVectors( pev->angles );
+			Vector vecSrc = m_pPlayer->GetGunPosition( );
+			Vector vecAiming = gpGlobals->v_forward;
+
+			TraceResult tr;
+			UTIL_TraceLine ( vecSrc, vecSrc + vecAiming * 8192, dont_ignore_monsters, ENT(m_pPlayer->pev), &tr );
+
+			pCarry->stamina = 0;
+			pCarry->UpdateStamina();
+			pCarry->SnagInvis();
+			pCarry->pev->armorvalue = 0;
+ 		    TraceResult trl;
+		    UTIL_TraceLine( vecSrc, vecSrc + vecAiming * 120, ignore_monsters, ENT(m_pPlayer->pev), &trl );
+            pCarry->pev->origin = trl.vecEndPos;
+			pCarry->pev->maxspeed = 0;
+			pCarry->pev->velocity = Vector(0,0,0);
+	}
+    #endif
 	SendWeaponAnim( COUJAF_IDLE, 0, TeamNumberx() );
 	pev->nextthink = UTIL_WeaponTimeBase() + 0.15;
 }

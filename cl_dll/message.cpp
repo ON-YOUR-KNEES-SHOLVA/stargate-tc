@@ -32,6 +32,8 @@ client_textmessage_t	g_pCustomMessage;
 char *g_pCustomName = "Custom";
 char g_pCustomText[1024];
 
+extern int Teamwinset;
+
 int CHudMessage::Init(void)
 {
 	HOOK_MESSAGE( HudText );
@@ -46,8 +48,8 @@ int CHudMessage::Init(void)
 
 int CHudMessage::VidInit( void )
 {
-	m_HUD_title_half = gHUD.GetSpriteIndex( "title_half" );
-	m_HUD_title_life = gHUD.GetSpriteIndex( "title_life" );
+	m_HUD_title_half = gHUD.GetSpriteIndex( "title_draw1" );
+	m_HUD_title_life = gHUD.GetSpriteIndex( "title_draw2" );
 
 	return 1;
 };
@@ -322,15 +324,31 @@ int CHudMessage::Draw( float fTime )
 	float endTime;
 
 	drawn = 0;
-
+/*
 	if ( m_gameTitleTime > 0 )
 	{
 		float localTime = gHUD.m_flTime - m_gameTitleTime;
-		float brightness;
+		//float brightness;
 
 		// Maybe timer isn't set yet
 		if ( m_gameTitleTime > gHUD.m_flTime )
 			m_gameTitleTime = gHUD.m_flTime;
+		if (Teamwinset = 1)
+		{
+			m_HUD_title_half = gHUD.GetSpriteIndex( "title_goa1" );
+	        m_HUD_title_life = gHUD.GetSpriteIndex( "title_goa2" );
+		}	
+		else if (Teamwinset = 2)
+		{
+			m_HUD_title_half = gHUD.GetSpriteIndex( "title_tau1" );
+	        m_HUD_title_life = gHUD.GetSpriteIndex( "title_tau2" );
+		}
+		else if (Teamwinset = 3)
+		{
+			m_HUD_title_half = gHUD.GetSpriteIndex( "title_draw1" );
+	        m_HUD_title_life = gHUD.GetSpriteIndex( "title_draw2" );
+		}
+		Teamwinset = 0;
 
 		if ( localTime > (m_pGameTitle->fadein + m_pGameTitle->holdtime + m_pGameTitle->fadeout) )
 			m_gameTitleTime = 0;
@@ -347,14 +365,14 @@ int CHudMessage::Draw( float fTime )
 
 
 			SPR_Set( gHUD.GetSprite(m_HUD_title_half), brightness * m_pGameTitle->r1, brightness * m_pGameTitle->g1, brightness * m_pGameTitle->b1 );
-			SPR_DrawAdditive( 0, x, y, &gHUD.GetSpriteRect(m_HUD_title_half) );
+			SPR_DrawHoles( 0, x, y, &gHUD.GetSpriteRect(m_HUD_title_half) );
 
 			SPR_Set( gHUD.GetSprite(m_HUD_title_life), brightness * m_pGameTitle->r1, brightness * m_pGameTitle->g1, brightness * m_pGameTitle->b1 );
-			SPR_DrawAdditive( 0, x + halfWidth, y, &gHUD.GetSpriteRect(m_HUD_title_life) );
+			SPR_DrawHoles( 0, x + halfWidth, y, &gHUD.GetSpriteRect(m_HUD_title_life) );
 
 			drawn = 1;
 		}
-	}
+	}*/
 	// Fixup level transitions
 	for ( i = 0; i < maxHUDMessages; i++ )
 	{
@@ -546,15 +564,18 @@ int CHudMessage::MsgFunc_HudText( const char *pszName,  int iSize, void *pbuf )
 
 int CHudMessage::MsgFunc_GameTitle( const char *pszName,  int iSize, void *pbuf )
 {
-	m_pGameTitle = TextMessageGet( "GAMETITLE" );
+	/*m_pGameTitle = TextMessageGet( "GAMETITLE" );
 	if ( m_pGameTitle != NULL )
-	{
-		m_gameTitleTime = gHUD.m_flTime;
+	{*/
+		BEGIN_READ( pbuf, iSize );
+		int Gog = READ_BYTE();
+		Teamwinset = Gog;
+		//m_gameTitleTime = 4;
 
 		// Turn on drawing
-		if ( !(m_iFlags & HUD_ACTIVE) )
-			m_iFlags |= HUD_ACTIVE;
-	}
+	/*	if ( !(m_iFlags & HUD_ACTIVE) )
+			m_iFlags |= HUD_ACTIVE;*/
+	//}
 
 	return 1;
 }

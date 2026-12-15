@@ -429,6 +429,9 @@ void CHud :: VidInit( void )
 	else
 		m_iRes = 640;
 
+	//Force Reload Every Time
+	m_pSpriteList = NULL;
+
 	// Only load this once
 	if ( !m_pSpriteList )
 	{
@@ -492,9 +495,18 @@ void CHud :: VidInit( void )
 	}
 
 	// assumption: number_1, number_2, etc, are all listed and loaded sequentially
-	m_HUD_number_0 = GetSpriteIndex( "number_0" );
+	m_HUD_number[0] = GetSpriteIndex( "number_0" );
+	m_HUD_number[1] = GetSpriteIndex( "number_1" );
+	m_HUD_number[2] = GetSpriteIndex( "number_2" );
+	m_HUD_number[3] = GetSpriteIndex( "number_3" );
+	m_HUD_number[4] = GetSpriteIndex( "number_4" );
+	m_HUD_number[5] = GetSpriteIndex( "number_5" );
+	m_HUD_number[6] = GetSpriteIndex( "number_6" );
+	m_HUD_number[7] = GetSpriteIndex( "number_7" );
+	m_HUD_number[8] = GetSpriteIndex( "number_8" );
+	m_HUD_number[9] = GetSpriteIndex( "number_9" );
 
-	m_iFontHeight = m_rgrcRects[m_HUD_number_0].bottom - m_rgrcRects[m_HUD_number_0].top;
+	m_iFontHeight = m_rgrcRects[m_HUD_number[0]].bottom - m_rgrcRects[m_HUD_number[0]].top;
 
 	m_Ammo.VidInit();
 	m_Health.VidInit();

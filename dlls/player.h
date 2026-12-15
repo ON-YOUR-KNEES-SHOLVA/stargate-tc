@@ -92,12 +92,12 @@ class CBasePlayer : public CBaseMonster
 {
 public:
 	bool                m_IsShielded;         //endocode
-	bool                m_IsFirstCam;         //endocode
+	bool                m_IsFirstCam, InCampZone;         //endocode
 	bool				shallRespawn, donetherun;
 	int					clientRadio;
 	int					portrait;
 	float				vie, safetime, boomtime, snakehit, hudmodereset;
-	float               ammofreshtime, gatetime;
+	float               ammofreshtime, gatetime, FirstBadTime;
 	float               slighttime, Nukeproof, coughtime, nextspawntry;
 	float               helptime, staminatime, bloodtime, resetpbartime;
 	int					team, hudmoder, wishteam;
@@ -108,24 +108,26 @@ public:
     bool                special, Deadmanplant, Disabled;
 	bool                fakedeath, HasSpawned, captain;
     int                 xportx, xteamx, xclassex, xcust_specialx;
-	int                 xrx, xgx;
-	float               xviex, CantShield, lastsnake;
+	int                 xrx, xgx, conf_classe, conf_team;
+	float               xviex, CantShield, lastsnake, talenttime;
 	float               onzone, radartime, porteftime;
 	float               campcount, homecount, spawnedtime, introdo;
-	Vector              campzone;
+	Vector              campzone, colorglow;
 	int                 capture_point_code, l_time, lastdamagetype;
 	BOOL                l_visible;
-    bool                CheckFight;
+    bool                CheckFight, inverter, Unas, UnasNext;
 	const char			*nom;
-    bool                ShieldNotNew, pickdone, allowchange, HasTaken;
+    bool                ShieldNotNew, pickdone, allowchange, HasTaken, LastBurn;
 	void				ToggleVis( void );
 	bool				IsInvis, HasLayCorpse, snakedshot, dropped;
 	int					m_szNextTeam, invis_func, knifedone;
 	int                 lastteam, lastclasse, lastteamer;
-	int                 prev[255], SnakeUp, maxarmor;
+	int                 prev[255], SnakeUp, maxarmor, PrefMode;
+  //bool                azerty;
 
-	bool                superman;
-	int                 AccuracyOffset;
+	int                 STEAM_ID, talentcount, lastarm_trans, lastsupa_trans;
+	bool                superman, outdisp, InitPort, AskingVote, ZatShotLast;
+	int                 AccuracyOffset, BodyCount;
 	int                 Weapon_Points, L_Weapon_Points;
 	int                 WeaponAllow[28], WeaponPicked[28];
 
@@ -134,6 +136,8 @@ public:
 	//ammo info
 	int                 ammomode, maxammo, laststamina;
 
+	void                Zat( entvars_t*	pevAttacker );
+	void                Talent( void );
 	int				    HasWeapon( int w_id );
 	void				SetHudRoundTime( int time, BOOL visible);
 	void				ShowVGUIMenu(int iMenuID);
@@ -143,17 +147,19 @@ public:
 	void				TogglePortrait( void );
 	void				SendAboutMe(int team, const char *Nom, int pId );
     BOOL                PackWeapon( CBasePlayerItem *pWeapon );
-
+	void                SendGlobalTextIndex( int index );
+	void				WeapDispSet( int mode );
     unsigned short m_usMainStopx;
 
-	int					hudnumber;
-	bool				hudinitialise, CuePortraitFresh;
+	int					hudnumber, actingclasse;
+	bool				hudinitialise, CuePortraitFresh, CorpseToBurn;
 	int					classe, wishclasse;
 	Vector              LastCompass;
+	int                 Rank_Index[5];
 
-	float				RalentiTime, NextDrainTime;
-	bool				Ralenti;
-	float				NormalSpeed;
+	float				RalentiTime, NextDrainTime, LastBadTime, BurningTime;
+	bool				Ralenti, WasUnas;
+	float				NormalSpeed, IsCamping, WhenSetFire;
 	bool				ZatMarqueur;
 	float				ZatMarqueurTime;
 	bool				becameAlmostVisible;
@@ -188,7 +194,6 @@ public:
 
 	unsigned int		m_afPhysicsFlags;	// physics flags - set when 'normal' physics should be revisited or overriden
 	float				m_fNextSuicideTime; // the time after which the player can next use the suicide command
-
 
 // these are time-sensitive things that we keep track of
 	float				m_flTimeStepSound;	// when the last stepping sound was made
@@ -270,6 +275,7 @@ public:
     BOOL m_fHasNVG; // DO they have the NVG...
     int m_iZoomLevel; // keeps track of the zoom ammount.
 
+	void CampWarn( int set );
 	void Drop( void );
     void NVG( void ); // The function for turning on and of the goggles
     void NVG_Zoomin( void ); // The function to zoom in
@@ -336,15 +342,8 @@ public:
 
 	void StartDeathCam( void );
 	void StartObserver( Vector vecPosition, Vector vecViewAngle );
-/*	void StartObserving( Vector vecPosition, Vector vecViewAngle );
 
-	void    StopObserver( void );
-	void	Observer_FindNextPlayer( bool bReverse );
-	void	Observer_HandleButtons();
-	void	Observer_SetMode( int iMode );
-	EHANDLE	m_hObserverTarget;
-	float	m_flNextObserverInput;
-	int     IsObserver() { return pev->iuser1; };*/
+	void StartObserving( Vector vecPosition, Vector vecViewAngle );
 	
 	void    StopObserver( void );
 	void	Observer_FindNextPlayer( bool bReverse );
@@ -353,7 +352,6 @@ public:
 	EHANDLE	m_hObserverTarget;
 	float	m_flNextObserverInput;
 	int     IsObserver() { return pev->iuser1; };
-
 
 	void AddPoints( int score, BOOL bAllowNegativeScore );
 	void AddPointsToTeam( int score, BOOL bAllowNegativeScore );
@@ -421,7 +419,6 @@ public:
 	char m_SbarString1[ SBAR_STRING_SIZE ];
 	
 	float m_flNextChatTime;
-	
 };
 
 #define AUTOAIM_2DEGREES  0.0348994967025
@@ -429,10 +426,9 @@ public:
 #define AUTOAIM_8DEGREES  0.1391731009601
 #define AUTOAIM_10DEGREES 0.1736481776669
 
-
 extern int	gmsgHudText;
 extern BOOL gInitHUD;
-/*
+
 // Observer Movement modes (stored in pev->iuser1, so the physics code can get at them)
 #define OBS_CHASE_LOCKED		1
 #define OBS_CHASE_FREE			2
@@ -440,5 +436,5 @@ extern BOOL gInitHUD;
 #define OBS_IN_EYE				4
 #define OBS_MAP_FREE			5
 #define OBS_MAP_CHASE			6
-*/
+
 #endif // PLAYER_H

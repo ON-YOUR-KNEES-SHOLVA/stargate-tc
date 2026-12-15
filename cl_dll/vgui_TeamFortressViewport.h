@@ -57,7 +57,9 @@ class CSGTCMenuEquip;
 class CSGTCMenuEquipPack;
 class CSGTCRadioMenu;
 class CUnasMenu;
+class CScopePanel;
 
+BitmapTGA *LoadTGANoRes(const char* pImageName);
 char* GetVGUITGAName(const char *pszName);
 BitmapTGA *LoadTGAForRes(const char* pImageName);
 void ScaleColors( int &r, int &g, int &b, int a );
@@ -207,7 +209,7 @@ public:
 		return false;
 	}
 
-	bool Fletched, Locked, Masked;
+	bool Fletched, Locked, Masked, HideBorder;
 	void UpdateSubMenus( int iAdjustment );
 	int GetPlayerClass() { return m_iPlayerClass; };
 	CCommandMenu *GetSubMenu() { return m_pSubMenu; };
@@ -440,7 +442,6 @@ private:
 	int			 m_iUser1;
 	int			 m_iUser2;
 	int			 m_iUser3;
-
 	// VGUI Menus
 	void		 CreateEquipPackMenu( void );
 	CMenuPanel*	 ShowPackEquipMenu( void );
@@ -459,6 +460,8 @@ private:
 	CMenuPanel*	 ShowUnasMenu( void );
 	void		 CreateSGTCMenu( void );
 	CMenuPanel*	 ShowSGTCMenu( void );
+
+	CScopePanel      *m_pScopePanel;
 	
 	// Scheme handler
 	CSchemeManager m_SchemeManager;
@@ -494,6 +497,10 @@ private:
 public:
 	TeamFortressViewport(int x,int y,int wide,int tall);
 	void Initialize( void );
+
+	 void CreateScope( void );
+     void ShowScope( void );
+     void HideScope( void );
 
 	void	ResetDeadCol( void );
 	int		CreateCommandMenu( char * menuFile, int direction, int yOffset, bool flatDesign, float flButtonSizeX, float flButtonSizeY, int xOffset );
@@ -562,6 +569,8 @@ public:
 	int MsgFunc_Spectator( const char *pszName, int iSize, void *pbuf );
 	int MsgFunc_AllowSpec( const char *pszName, int iSize, void *pbuf );
 
+	bool         Active;
+
 	// Input
 	bool SlotInput( int iSlot );
 
@@ -586,6 +595,7 @@ public:
 	CUnasMenu		*m_pUnasMenu;
 	CSGTCMenu		*m_pSGTCMenu;
 	CSGTCRadioMenu	*m_RadioMenu;
+//	CSGTCVicMsg 	*m_VicMsg;
 	ScorePanel		*m_pScoreBoard;
 	SpectatorPanel *		m_pSpectatorPanel;
 	char			m_szServerName[ MAX_SERVERNAME_LENGTH ];
@@ -1616,6 +1626,19 @@ public:
 	CTFScrollPanel(int x,int y,int wide,int tall);
 };
 
+class CScopePanel : public Label
+{
+private:
+   BitmapTGA   *Scope;
+public:
+   CScopePanel(int x,int y,int wide,int tall);
+   void Update();
+
+   virtual void paintBackground()
+   {
+      // Do nothing, so the background's left transparent.
+   }
+};
 //================================================================
 // Menu Panels that take key input
 //============================================================
@@ -1663,6 +1686,7 @@ public:
 	bool				m_bUpdatedMapName;
 	CommandButton		*m_pCancelButton;
 	CommandButton		*m_pSpectateButton;
+	CTransparentPanel   *m_pFullBorder[4];
 
 	int					m_iCurrentInfo;
 
@@ -1692,6 +1716,15 @@ public:
 	}
 
 	virtual void paint( void );
+	//virtual void paintBackground( void );
+};
+
+class CSGTCVicMsg : public CMenuPanel
+{
+public:
+    CSGTCVicMsg(int iTrans, int iRemoveMe, int x,int y,int wide,int tall);
+
+	virtual void paint( void );
 	virtual void paintBackground( void );
 };
 
@@ -1702,11 +1735,15 @@ public:
 	int					x_radio;
 	int					y_radio;
 	int					clindex;
+	TextPanel           *Stat[5];
+	TextPanel           *Setstat[5];
+	CImageLabel	    	*image[2];
 public:
 	CSGTCRadioMenu(int iTrans, int iRemoveMe, int x,int y,int wide,int tall);
 	virtual bool SlotInput( int iSlot );
 	virtual void Open( void );
 	virtual void Update( void );
+    virtual void Reset( void );
 
 	virtual void Initialize( void );
 };
@@ -1753,6 +1790,9 @@ private:
 /*	CImageLabel			*wsel[14];
 	CImageLabel			*esel[14];*/
 	Label				*titre;
+	CTransparentPanel   *m_pFullBorder[4];
+
+	ScrollPanel			*m_pScrollPanel[5][2];
 
 	int					m_iCurrentInfo;
 	int					equipeSelectionnee;
@@ -1786,7 +1826,7 @@ private:
 //	CTransparentPanel	*imageTr;
 	CTransparentPanel	*Border[2];
 	CTransparentPanel	*infoClassTr[14];
-	CTransparentPanel	*equipeTr;
+	CTransparentPanel	*equipeTr[5];
 	TextPanel           *Setstat[5];
 	TextPanel			*infoTeam[2];
 	TextPanel			*infoClass[14];
@@ -1839,6 +1879,7 @@ private:
 	CImageLabel			*centrale[14];
 	CommandButton		*packbutton[14];
 	Label				*titre;
+	CTransparentPanel   *m_pFullBorder[4];
 
 	int                 showtext;
 	int					m_iCurrentInfo;
@@ -1878,6 +1919,7 @@ public:
 	TextPanel			*m_pBriefing;
 	bool				m_bUpdatedMapName;
 	TextPanel           *Back[1];
+	CTransparentPanel   *m_pFullBorder[4];
 
 public:
 	CStargateMenu(int iTrans, int iRemoveMe, int x,int y,int wide,int tall);
@@ -1887,6 +1929,7 @@ public:
 	virtual void paintBackground( void );
 	virtual bool SlotInput( int iSlot );
 	virtual void Initialize( void );
+	virtual void Reset( void );
 };
 
 class CUnasMenu : public CMenuPanel
@@ -1896,11 +1939,30 @@ private:
 
 	CommandButton		*m_pSpectateButton;
 	CommandButton		*m_pRaceButton[2];
-
+    TextPanel           *Setstat[5];
+	CommandButton		*symbol[39];
+	CImageLabel	        *symbol_image[39];
+	TextPanel       	*chevs[7];
+	CImageLabel	        *chevs_image[7];
+	CommandButton		*Dial;
+	CommandButton		*Reseting;
+	CommandButton		*Close;
+	CImageLabel	        *back_image[1];
+	CImageLabel	        *back_full[7];
+	TextPanel       	*chevs_cover[39];
+	TextPanel       	*chevs_cover2[39];
+	TextPanel       	*chevs_cover3[39];
+	TextPanel       	*chevs_cover4[39];
+	
+	char                *Chevron[7];
+	bool                ChevCheck[7];
+	int                 Candial;
+	char                Code[255];
 public:
 	CUnasMenu(int iTrans, int iRemoveMe, int x, int y, int wide, int tall);
 	void Initialize( void );
-
+	virtual void Update( void );
+	virtual void Reset( void );
 };
 
 //=========================================================
@@ -1937,7 +1999,7 @@ public:
 
 	void paint()
 	{
-		// Get the paint color
+/*		// Get the paint color
 		int r,g,b,a;
 		// Has health changed? Flash the health #
 		if (gHUD.m_Health.m_fFade)
@@ -1973,7 +2035,7 @@ public:
 		int HealthWidth = gHUD.GetSpriteRect(gHUD.m_HUD_number_0).right - gHUD.GetSpriteRect(gHUD.m_HUD_number_0).left;
 		x += HealthWidth / 2;
 		FillRGBA(x, iYPos + 5, HealthWidth / 10, gHUD.m_iFontHeight, 255, 160, 0, a);
-	}
+	*/}
 };
 
 #endif

@@ -39,6 +39,11 @@ WeaponsResource gWR;
 
 /*extern */bool nohud;
 
+HSPRITE m_Crosshair = 0;
+wrect_t m_rcCrosshair;
+
+extern bool hascleansed;
+
 int g_weaponselect = 0;
 
 void WeaponsResource :: LoadAllWeaponSprites( void )
@@ -108,6 +113,12 @@ void WeaponsResource :: LoadWeaponSprites( WEAPON *pWeapon )
 	if (p)
 	{
 		sprintf(sz, "sprites/%s.spr", p->szSprite);
+/*
+		m_Crosshair = SPR_Load(sz);
+		m_rcCrosshair = p->rc;
+		//m_rcCrosshair = p->rc;
+		
+		pWeapon->hCrosshair = NULL;*/
 		pWeapon->hCrosshair = SPR_Load(sz);
 		pWeapon->rcCrosshair = p->rc;
 	}
@@ -192,19 +203,19 @@ void WeaponsResource :: LoadWeaponSprites( WEAPON *pWeapon )
 	else
 		pWeapon->hActive = 0;
 
-	p = GetSpriteList(pList, "ammo", iRes, i);
+	p = GetSpriteList(pList, "weapon"/*"ammo"*/, iRes, i);
 	if (p)
 	{
 		sprintf(sz, "sprites/%s.spr", p->szSprite);
 		pWeapon->hAmmo = SPR_Load(sz);
 		pWeapon->rcAmmo = p->rc;
-
+		
 		gHR.iHistoryGap = max( gHR.iHistoryGap, pWeapon->rcActive.bottom - pWeapon->rcActive.top );
 	}
 	else
 		pWeapon->hAmmo = 0;
 
-	p = GetSpriteList(pList, "ammo2", iRes, i);
+	p = GetSpriteList(pList,"ammo2", iRes, i);
 	if (p)
 	{
 		sprintf(sz, "sprites/%s.spr", p->szSprite);
@@ -280,7 +291,7 @@ DECLARE_COMMAND(m_Ammo, PrevWeapon);
 #define AMMO_SMALL_WIDTH 10
 #define AMMO_LARGE_WIDTH 20
 
-#define HISTORY_DRAW_TIME	"5"
+#define HISTORY_DRAW_TIME	"10"
 
 int CHudAmmo::Init(void)
 {
@@ -332,34 +343,41 @@ void CHudAmmo::Reset(void)
 	gWR.Reset();
 	gHR.Reset();
 
-	//	VidInit();
-
+//	VidInit();
 }
 
 int CHudAmmo::VidInit(void)
 {
 	// Load sprites for buckets (top row of weapon menu)
-	m_HUD_bucket0 = gHUD.GetSpriteIndex( "bucket1" );
+	//m_HUD_bucket0 = gHUD.GetSpriteIndex( "bucket1" );
+	m_HUD_bucket[0] = gHUD.GetSpriteIndex( "bucket1" );
+	m_HUD_bucket[1] = gHUD.GetSpriteIndex( "bucket2" );
+	m_HUD_bucket[2] = gHUD.GetSpriteIndex( "bucket3" );
+	m_HUD_bucket[3] = gHUD.GetSpriteIndex( "bucket4" );
+	m_HUD_bucket[4] = gHUD.GetSpriteIndex( "bucket5" );
+	m_HUD_bucket[5] = gHUD.GetSpriteIndex( "bucket6" );
+	m_HUD_bucket[6] = gHUD.GetSpriteIndex( "bucket7" );
 	m_HUD_selection = gHUD.GetSpriteIndex( "selection" );
+	m_HUD_selection2 = gHUD.GetSpriteIndex( "selection2" );
 
-	ghsprBuckets = gHUD.GetSprite(m_HUD_bucket0);
-	giBucketWidth = gHUD.GetSpriteRect(m_HUD_bucket0).right - gHUD.GetSpriteRect(m_HUD_bucket0).left;
-	giBucketHeight = gHUD.GetSpriteRect(m_HUD_bucket0).bottom - gHUD.GetSpriteRect(m_HUD_bucket0).top;
+	ghsprBuckets = gHUD.GetSprite(m_HUD_bucket[0]);
+	giBucketWidth = gHUD.GetSpriteRect(m_HUD_bucket[0]).right - gHUD.GetSpriteRect(m_HUD_bucket[0]).left;
+	giBucketHeight = gHUD.GetSpriteRect(m_HUD_bucket[0]).bottom - gHUD.GetSpriteRect(m_HUD_bucket[0]).top;
 
-	gHR.iHistoryGap = max( gHR.iHistoryGap, gHUD.GetSpriteRect(m_HUD_bucket0).bottom - gHUD.GetSpriteRect(m_HUD_bucket0).top);
+	gHR.iHistoryGap = max( gHR.iHistoryGap, gHUD.GetSpriteRect(m_HUD_bucket[0]).bottom - gHUD.GetSpriteRect(m_HUD_bucket[0]).top);
 
 	// If we've already loaded weapons, let's get new sprites
 	gWR.LoadAllWeaponSprites();
 
 	if (ScreenWidth >= 640)
 	{
-		giABWidth = 20;
+		giABWidth = 60;
 		giABHeight = 4;
 	}
 	else
 	{
-		giABWidth = 10;
-		giABHeight = 2;
+		giABWidth = 20;
+		giABHeight = 3;
 	}
 
 	return 1;
@@ -408,7 +426,10 @@ void CHudAmmo::Think(void)
 		gpActiveSel = NULL;
 		gHUD.m_iKeyBits &= ~IN_ATTACK;
 
-		PlaySound("common/wpn_select.wav", 1);
+		PlaySound("common/wpn_select.wav", 0.5);
+		#ifdef CLIENT_DLL
+		hascleansed = false;
+		#endif
 	}
 
 	if (nohud)
@@ -432,11 +453,11 @@ HSPRITE* WeaponsResource :: GetAmmoPicFromWeapon( int iAmmoId, wrect_t& rect )
 			rect = rgWeapons[i].rcAmmo;
 			return &rgWeapons[i].hAmmo;
 		}
-		else if ( rgWeapons[i].iAmmo2Type == iAmmoId )
+/*		else if ( rgWeapons[i].iAmmo2Type == iAmmoId )
 		{
 			rect = rgWeapons[i].rcAmmo2;
 			return &rgWeapons[i].hAmmo2;
-		}
+		}*/
 	}
 
 	return NULL;
@@ -470,7 +491,7 @@ void WeaponsResource :: SelectSlot( int iSlot, int fAdvance, int iDirection )
 
 	if ( (gpActiveSel == NULL) || (gpActiveSel == (WEAPON *)1) || (iSlot != gpActiveSel->iSlot) )
 	{
-		PlaySound( "common/wpn_hudon.wav", 1 );
+//		PlaySound( "common/wpn_hudon.wav", 1 );
 		p = GetFirstPos( iSlot );
 
 		if ( p && fastSwitch ) // check for fast weapon switch mode
@@ -488,7 +509,7 @@ void WeaponsResource :: SelectSlot( int iSlot, int fAdvance, int iDirection )
 	}
 	else
 	{
-		PlaySound("common/wpn_moveselect.wav", 1);
+		//PlaySound("common/wpn_moveselect.wav", 0.8);
 		if ( gpActiveSel )
 			p = GetNextActivePos( gpActiveSel->iSlot, gpActiveSel->iSlotPos );
 		if ( !p )
@@ -545,7 +566,7 @@ int CHudAmmo::MsgFunc_WeapPickup( const char *pszName, int iSize, void *pbuf )
 	int iIndex = READ_BYTE();
 
 	// Add the weapon to the history
-	gHR.AddToHistory( HISTSLOT_WEAP, iIndex );
+//	gHR.AddToHistory( HISTSLOT_WEAP, iIndex ); //Displasy wepon only response to pickup
 
 	return 1;
 }
@@ -556,7 +577,7 @@ int CHudAmmo::MsgFunc_ItemPickup( const char *pszName, int iSize, void *pbuf )
 	const char *szName = READ_STRING();
 
 	// Add the weapon to the history
-	gHR.AddToHistory( HISTSLOT_ITEM, szName );
+//	gHR.AddToHistory( HISTSLOT_ITEM, szName );
 
 	return 1;
 }
@@ -579,7 +600,7 @@ int CHudAmmo::MsgFunc_HideWeapon( const char *pszName, int iSize, void *pbuf )
 	}
 	else
 	{
-		if ( m_pWeapon )
+		if ( m_pWeapon)
 			SetCrosshair( m_pWeapon->hCrosshair, m_pWeapon->rcCrosshair, 255, 255, 255 );
 	}
 
@@ -766,7 +787,7 @@ void CHudAmmo::UserCmd_Close(void)
 	{
 		gpLastSel = gpActiveSel;
 		gpActiveSel = NULL;
-		PlaySound("common/wpn_hudoff.wav", 1);
+//		PlaySound("common/wpn_hudoff.wav", 1);
 	}
 	else
 		ClientCmd("escape");
@@ -866,7 +887,7 @@ int CHudAmmo::Draw(float flTime)
 	if (nohud)
 		return 1;
 
-	int a, x, y, r, g, b;
+	int a, /*x,*/ y, r, g, b;
 	int AmmoWidth;
 
 	if (!(gHUD.m_iWeaponBits & (1<<(WEAPON_SUIT)) ))
@@ -905,7 +926,7 @@ int CHudAmmo::Draw(float flTime)
 
 	int iFlags = DHN_DRAWZERO; // draw 0 values
 
-	AmmoWidth = gHUD.GetSpriteRect(gHUD.m_HUD_number_0).right - gHUD.GetSpriteRect(gHUD.m_HUD_number_0).left;
+	AmmoWidth = gHUD.GetSpriteRect(gHUD.m_HUD_number[0]).right - gHUD.GetSpriteRect(gHUD.m_HUD_number[0]).left;
 
 	a = (int) max( MIN_ALPHA, m_fFade );
 
@@ -917,10 +938,10 @@ int CHudAmmo::Draw(float flTime)
 	ScaleColors(r, g, b, a );
 
 	// Does this weapon have a clip?
-	y = ScreenHeight - gHUD.m_iFontHeight - gHUD.m_iFontHeight/2;
+	y = (ScreenHeight - gHUD.m_iFontHeight - gHUD.m_iFontHeight/2);
 
 	// Does weapon have any ammo at all?
-	if (m_pWeapon->iAmmoType > 0)
+/*	if (m_pWeapon->iAmmoType > 0)
 	{
 		int iIconWidth = m_pWeapon->rcAmmo.right - m_pWeapon->rcAmmo.left;
 		
@@ -941,7 +962,7 @@ int CHudAmmo::Draw(float flTime)
 
 			x += AmmoWidth/2;
 
-			UnpackRGB(r,g,b, /*RGB_YELLOWISH*/RGB_STARGATISH);
+			UnpackRGB(r,g,b, RGB_STARGATISH);
 
 			// draw the | bar
 			FillRGBA(x, y, iBarWidth, gHUD.m_iFontHeight, r, g, b, a);
@@ -984,7 +1005,7 @@ int CHudAmmo::Draw(float flTime)
 			int iOffset = (m_pWeapon->rcAmmo2.bottom - m_pWeapon->rcAmmo2.top)/8;
 			SPR_DrawAdditive(0, x, y - iOffset, &m_pWeapon->rcAmmo2);
 		}
-	}
+	}*/
 	return 1;
 }
 
@@ -1007,19 +1028,17 @@ int DrawBar(int x, int y, int width, int height, float f)
 	if (f)
 	{
 		int w = f * width;
-
 		// Always show at least one pixel if we have ammo.
 		if (w <= 0)
 			w = 1;
-		UnpackRGB(r, g, b, RGB_GREENISH);
-		FillRGBA(x, y, w, height, r, g, b, 255);
+		
+		r = 255 - (255*f); g = 255 * f; b = 0;
+		FillRGBA(x+6, y+2, w, height, r, g, b, 255);
 		x += w;
 		width -= w;
 	}
 
-	UnpackRGB(r, g, b, /*RGB_YELLOWISH*/RGB_STARGATISH);
-
-	FillRGBA(x, y, width, height, r, g, b, 128);
+	FillRGBA(x+6, y+2, width, height, 80, 80, 80, 255);
 
 	return (x + width);
 }
@@ -1033,21 +1052,26 @@ void DrawAmmoBar(WEAPON *p, int x, int y, int width, int height)
 
 	if ( !p )
 		return;
-	
+
 	if (p->iAmmoType != -1)
 	{
 		if (!gWR.CountAmmo(p->iAmmoType))
 			return;
 
+		if (gWR.CountAmmo(p->iAmmoType) > p->pMax1) //Artificially set max ammo from max carried
+			p->pMax1 = gWR.CountAmmo(p->iAmmoType);
+
 		float f = (float)gWR.CountAmmo(p->iAmmoType)/(float)p->iMax1;
 		
 		x = DrawBar(x, y, width, height, f);
-
 
 		// Do we have secondary ammo too?
 
 		if (p->iAmmo2Type != -1)
 		{
+			if (gWR.CountAmmo(p->iAmmo2Type) > p->pMax2)
+				p->pMax2 = gWR.CountAmmo(p->iAmmo2Type);
+
 			f = (float)gWR.CountAmmo(p->iAmmo2Type)/(float)p->iMax2;
 
 			x += 5; //!!!
@@ -1080,9 +1104,10 @@ int CHudAmmo::DrawWList(float flTime)
 	else 
 		iActiveSlot = gpActiveSel->iSlot;
 
-	x = 10; //!!!
-	y = 10;//160; //!!!
-	
+	x = 10; //10!!!
+	y = 115;//160; //!!!
+	if (y < 110)//prevent portrait overlap
+		y = 110;
 
 	// Ensure that there are available choices in the active slot
 	if ( iActiveSlot > 0 )
@@ -1099,7 +1124,7 @@ int CHudAmmo::DrawWList(float flTime)
 	{
 		int iWidth, iHeight;
 
-		UnpackRGB(r,g,b, /*RGB_YELLOWISH*/RGB_STARGATISH);
+		UnpackRGB(r,g,b, RGB_STARGATISH);
 	
 		if ( iActiveSlot == i )
 			a = 255;
@@ -1107,9 +1132,6 @@ int CHudAmmo::DrawWList(float flTime)
 			a = 192;
 
 		r=125;g=125;b=125;
-		ScaleColors(r, g, b, 255);
-		SPR_Set(gHUD.GetSprite(m_HUD_bucket0 + i), r, g, b );
-
 		// make active slot wide enough to accomodate gun pictures
 		if ( i == iActiveSlot )
 		{
@@ -1118,6 +1140,7 @@ int CHudAmmo::DrawWList(float flTime)
 			{
 				iWidth = p->rcActive.right - p->rcActive.left;
 				iHeight = p->rcActive.bottom - p->rcActive.top;
+				r=230;g=230;b=230;
 			}
 			else
 			{
@@ -1126,8 +1149,10 @@ int CHudAmmo::DrawWList(float flTime)
 		}
 		else
 			iHeight = iWidth = giBucketWidth;
+		
+		SPR_Set(gHUD.GetSprite(m_HUD_bucket[i]), r, g, b );
 
-		SPR_DrawAdditive(0, x, y, &gHUD.GetSpriteRect(m_HUD_bucket0 + i));
+		SPR_DrawAdditive(0, x, y, &gHUD.GetSpriteRect(m_HUD_bucket[i]));
 		
 		//x += iWidth + 5;
 		y += iHeight + 5;
@@ -1136,7 +1161,9 @@ int CHudAmmo::DrawWList(float flTime)
 
 	a = 128; //!!!
 	//x = 10;
-	y = 10;//160;
+	y = 115;//160;
+	if (y < 110) //prevent portrait overlap
+		y = 110;
 
 	// Draw all of the buckets
 	for (i = 0; i < MAX_WEAPON_SLOTS; i++)
@@ -1167,11 +1194,14 @@ int CHudAmmo::DrawWList(float flTime)
 
 				if ( gpActiveSel == p )
 				{
-					SPR_Set(p->hActive, r, g, b );
-					SPR_DrawAdditive(0, x, y, &p->rcActive);
-
 					SPR_Set(gHUD.GetSprite(m_HUD_selection), r, g, b );
 					SPR_DrawAdditive(0, x, y, &gHUD.GetSpriteRect(m_HUD_selection));
+
+					SPR_Set(p->hActive, 200, 200, 200 );
+					SPR_DrawAdditive(0, x, y, &p->rcActive);
+					
+					SPR_Set(gHUD.GetSprite(m_HUD_selection2), 200, 200, 200 );
+					SPR_DrawAdditive(0, x, y, &gHUD.GetSpriteRect(m_HUD_selection2));
 				}
 				else
 				{
@@ -1192,7 +1222,7 @@ int CHudAmmo::DrawWList(float flTime)
 
 				// Draw Ammo Bar
 
-				DrawAmmoBar(p, x + giABWidth/2, y, giABWidth, giABHeight);
+				DrawAmmoBar(p, x + giABWidth/4, y, giABWidth, giABHeight);
 				
 				//y += p->rcActive.bottom - p->rcActive.top + 5;
 				x += p->rcActive.right - p->rcActive.left + 5;
@@ -1206,7 +1236,7 @@ int CHudAmmo::DrawWList(float flTime)
 		{
 			// Draw Row of weapons.
 
-			UnpackRGB(r,g,b, /*RGB_YELLOWISH*/RGB_STARGATISH);
+			//UnpackRGB(r,g,b, RGB_STARGATISH);
 
 			for ( int iPos = 0; iPos < MAX_WEAPON_POSITIONS; iPos++ )
 			{
@@ -1217,7 +1247,7 @@ int CHudAmmo::DrawWList(float flTime)
 
 				if ( gWR.HasAmmo(p) )
 				{
-					UnpackRGB(r,g,b, /*RGB_YELLOWISH*/RGB_STARGATISH);
+					UnpackRGB(r,g,b, RGB_STARGATISH);
 					r=125;g=125;b=125;
 					a = 128;
 				}

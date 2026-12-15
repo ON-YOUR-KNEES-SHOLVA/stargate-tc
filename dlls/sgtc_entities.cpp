@@ -9,6 +9,7 @@
 #include "game.h"
 
 extern bool hasplayed;
+extern int GameModeSet;
 
 class CTriggerRandom : public CTriggerMultiple
 {
@@ -94,7 +95,7 @@ void CTriggerGoal :: GoalTouch( CBaseEntity *pOther )
 	if (!UTIL_IsMasterTriggered(m_sMaster,pOther))
 		return;
 
-	if (hasplayed)
+	if (hasplayed || GameModeSet == 2)
 		return;
 
 	int x_team=0;

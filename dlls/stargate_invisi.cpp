@@ -306,7 +306,10 @@ void CStargateInvis::ChangePlayerTeam( CBasePlayer *pPlayer, const char *pTeamNa
 		WRITE_BYTE( clientIndex );
 		WRITE_SHORT( pPlayer->pev->frags );
 		WRITE_SHORT( pPlayer->m_iDeaths );
-		WRITE_SHORT( pPlayer->classe );
+				if (!pPlayer->Unas)
+					WRITE_SHORT( pPlayer->classe);
+				else
+					WRITE_SHORT( 6 );
 		WRITE_SHORT( g_pGameRules->GetTeamIndex( pPlayer->m_szTeamName ) + 1 );
 		WRITE_SHORT( pPlayer->pev->deadflag );
 	MESSAGE_END();

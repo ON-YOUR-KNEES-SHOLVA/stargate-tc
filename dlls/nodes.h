@@ -180,6 +180,7 @@ public:
 	int		CheckNODFile(char *szMapName);
 	int		FLoadGraph(char *szMapName);
 	int		FSaveGraph(char *szMapName);
+
 	int		FSetGraphPointers(void);
 	void	CheckNode(Vector vecOrigin, int iNode);
 

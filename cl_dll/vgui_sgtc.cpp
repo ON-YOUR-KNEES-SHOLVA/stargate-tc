@@ -1,4 +1,4 @@
-#include "vgui_int.h"
+/*#include "vgui_int.h"
 #include "VGUI_Font.h"
 #include "VGUI_ScrollPanel.h"
 #include "VGUI_TextImage.h"
@@ -16,7 +16,7 @@
 #define SG_SEPAR_Y						YRES(30)
 #define SG_TEXT_X						XRES(260)
 #define SG_TEXT_Y						YRES(192)
-
+*/
 /*void SGExtTextPanel::Initialize( void )
 {
 	m_pValide = new CommandButton( CHudTextMessage::BufferedLocaliseTextString( "Accepter" ), m_pButtonx, m_pButtony, XRES(62), TEAMMENU_BUTTON_SIZE_Y);

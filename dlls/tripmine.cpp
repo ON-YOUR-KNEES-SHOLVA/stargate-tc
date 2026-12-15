@@ -58,6 +58,16 @@ void CTripmineGrenade :: Think( void  )
 		CBasePlayer *pEntitym = NULL;
 		CBaseEntity *pScanned = NULL;
 
+		TraceResult trk;
+	    UTIL_TraceLine ( pev->origin, pev->origin + Vector(0,0,-24) * 300, ignore_monsters, ENT(pev), &trk );
+	    if (pev->origin.z - trk.vecEndPos.z > 4)
+		{
+			TraceResult tr;
+			UTIL_TraceLine ( pev->origin, pev->origin + Vector ( 0, 0, -32 ),  ignore_monsters, ENT(pev), &tr);
+	        Exploder( &tr, DMG_BLAST );
+			UTIL_Remove( this );
+		}
+
 	    while ((pScanned = UTIL_FindEntityInSphere( pScanned, pev->origin, 8)) != NULL)
 		{	
 			if (pScanned->IsPlayer() && pScanned->IsAlive() && (pScanned->pev->team > 0))
@@ -315,6 +325,9 @@ int CTripmine::GetItemInfo(ItemInfo *p)
 
 BOOL CTripmine::Deploy( )
 {
+	#ifndef CLIENT_DLL
+	m_pPlayer->WeapDispSet(2);
+	#endif
 	//pev->body = 0;
 	//trip
 	return DefaultDeploy( "models/v_mine.mdl", "models/p_mine.mdl", TRIPMINE_DRAW, "trip" );
@@ -340,6 +353,9 @@ void CTripmine::Holster( int skiplocal /* = 0 */ )
 void CTripmine::PrimaryAttack( void )
 {
 	if (m_pPlayer->gatetime > gpGlobals->time)
+		return;
+
+	if (m_pPlayer->pev->button & IN_JUMP)
 		return;
 
 	if (m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] <= 0)
@@ -383,7 +399,11 @@ void CTripmine::PrimaryAttack( void )
 				if (Endo_distance3d(pEntityx->pev->origin, pEnt->pev->origin) < 18)
 				   boglock++;
 			}
-			if ((pEnt->pev->origin.z + 10 > m_pPlayer->pev->origin.z) || (m_pPlayer->pev->flags & FL_INWATER) || boglock > 1 || (m_pPlayer->pev->flags & IN_JUMP) || allcount > 20)
+			TraceResult trk;
+	        UTIL_TraceLine ( pEnt->pev->origin, pEnt->pev->origin + Vector(0,0,-24) * 300, ignore_monsters, ENT(pEnt->pev), &trk );
+	        int floordistance = pEnt->pev->origin.z - trk.vecEndPos.z;
+
+			if ((pEnt->pev->origin.z + 10 > m_pPlayer->pev->origin.z) || (m_pPlayer->pev->flags & FL_INWATER) || boglock > 1 || (m_pPlayer->pev->flags & IN_JUMP) || floordistance > 3 || allcount > 20)
 				UTIL_Remove( pEnt );
 			else
 			{

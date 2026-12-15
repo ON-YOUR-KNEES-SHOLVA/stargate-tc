@@ -88,6 +88,8 @@ typedef struct hull_s
 #define STUCK_MOVEDOWN -1
 #define VEC_HULL_MIN		-36
 #define VEC_HULL_MAX		36
+#define VEC_UNAS_DUCK_HULL_MIN	-28
+#define VEC_UNAS_DUCK_HULL_MAX	28
 #define VEC_VIEW			28
 #define	STOP_EPSILON	0.1
 
@@ -2088,9 +2090,37 @@ void PM_Duck( void )
 				}
 				else
 				{
-					float fMore = (VEC_DUCK_HULL_MIN - VEC_HULL_MIN);
-
+				/*	float fMore;
+					#ifndef CLIENT_DLL
+					CBasePlayer *pPlayer = UTIL_PlayerByIndex(pmove->player_index);
+					if (!pPlayer->Unas)
+						fMore = (VEC_DUCK_HULL_MIN - VEC_HULL_MIN);
+					else
+						fMore = (VEC_UNAS_DUCK_HULL_MIN - VEC_UNAS_HULL_MIN);
+					
 					// Calc parametric time
+					duckFraction = PM_SplineFraction( time, (1.0/TIME_TO_DUCK) );
+					if (!pPlayer->Unas)
+						pmove->view_ofs[2] = ((VEC_UNAS_DUCK_VIEW - fMore ) * duckFraction) + (VEC_UNAS_VIEW * (1-duckFraction));
+					else
+						pmove->view_ofs[2] = ((VEC_UNAS_DUCK_VIEW - fMore ) * duckFraction) + (VEC_UNAS_VIEW * (1-duckFraction));
+					
+					#else
+
+					if (!unasview)
+						fMore = (VEC_DUCK_HULL_MIN - VEC_HULL_MIN);
+					else
+						fMore = (VEC_UNAS_DUCK_HULL_MIN - VEC_UNAS_HULL_MIN);
+					
+					// Calc parametric time
+					duckFraction = PM_SplineFraction( time, (1.0/TIME_TO_DUCK) );
+					if (!pPlayer->Unas)
+						pmove->view_ofs[2] = ((VEC_UNAS_DUCK_VIEW - fMore ) * duckFraction) + (VEC_UNAS_VIEW * (1-duckFraction));
+					else
+						pmove->view_ofs[2] = ((VEC_UNAS_DUCK_VIEW - fMore ) * duckFraction) + (VEC_UNAS_VIEW * (1-duckFraction));
+
+					#endif*/
+					float fMore = (VEC_DUCK_HULL_MIN - VEC_HULL_MIN);
 					duckFraction = PM_SplineFraction( time, (1.0/TIME_TO_DUCK) );
 					pmove->view_ofs[2] = ((VEC_DUCK_VIEW - fMore ) * duckFraction) + (VEC_VIEW * (1-duckFraction));
 				}

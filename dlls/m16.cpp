@@ -53,9 +53,6 @@ void CM16::Precache( void )
 	PRECACHE_SOUND("items/clipinsert1.wav");
 	PRECACHE_SOUND("items/cliprelease1.wav");
 
-	PRECACHE_SOUND ("weapons/hks1.wav");// H to the K
-	PRECACHE_SOUND ("weapons/hks2.wav");// H to the K
-	PRECACHE_SOUND ("weapons/hks3.wav");// H to the K
 	PRECACHE_SOUND ("weapons/M16-01.wav");
 	PRECACHE_SOUND ("weapons/357_cock1.wav");
 
@@ -91,6 +88,9 @@ int CM16::AddToPlayer( CBasePlayer *pPlayer )
 
 BOOL CM16::Deploy( )
 {
+	#ifndef CLIENT_DLL
+	m_pPlayer->WeapDispSet(2);
+	#endif
 	return DefaultDeploy( "models/v_m16.mdl", "models/p_m16.mdl", M16_DRAW, "mp5"/*, 0, submodelset*/);
 }
 
@@ -150,10 +150,10 @@ void CM16::PrimaryAttack()
 		// HEV suit - indicate out of ammo condition
 		m_pPlayer->SetSuitUpdate("!HEV_AMO0", FALSE, 0);
 
-	m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 0.11;
+	m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 0.076;//0.11
 
 	if ( m_flNextPrimaryAttack < UTIL_WeaponTimeBase() )
-		m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 0.11;
+		m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 0.076;
 
 	m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + UTIL_SharedRandomFloat( m_pPlayer->random_seed, 10, 15 );
 }
@@ -198,6 +198,7 @@ void CM16::Reload( void )
 
 	if (resulted)
 	{
+	   m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 2.30;
 	   m_flNextSecondaryAttack = UTIL_WeaponTimeBase() + 2.30;
 	   m_pPlayer->SetAnimation( PLAYER_RELOAD );
 	}

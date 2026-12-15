@@ -10,103 +10,52 @@
 #define SG_RADIO_BUTTON_X			XRES(80)
 #define SG_RADIO_BUTTON_Y			YRES(20)
 
+#define IMAGE_V			200	
+#define IMAGE_H			400	
 
-char *sRadioMessages[] = 
-{
-	"#RadioBouton00",
-	"#RadioBouton01",
-	"#RadioBouton02",
-	"#RadioBouton03",
-	"#RadioBouton04",
-	"#RadioBouton05",
-	"#RadioBouton06",
-	"#RadioBouton07",
-	"#RadioBouton08",
-	"#RadioBouton09",
-	"#RadioBouton10",
-	"#RadioBouton11",
-	"#RadioBouton12",
-	"#RadioBouton13",
-	"#RadioBouton14",
-	"#RadioBouton15",
-	"#RadioBouton16",
-	"#RadioBouton17",
-	"#RadioBouton18",
-	"#RadioBouton19",
-	"#RadioBouton20",
-	"#RadioBouton21",
-	"#RadioBouton22",
-	"#RadioBouton23",
-	"#RadioBouton24",
-	"#RadioBouton25",
-	"#RadioBouton26",
-	"#RadioBouton27",
-	"#RadioBouton28",
-	"#RadioBouton29",
-};
-
-void CSGTCRadioButton::paint()
-{
-	// Make the sub label paint the same as the button
-	if ( m_pSubLabel )
-	{
-		if ( isSelected() )
-			m_pSubLabel->PushDown();
-		else
-			m_pSubLabel->PushUp();
-	}
-
-	// draw armed button text in white
-	if ( isArmed() )
-	{
-		setFgColor( 148, 106, 95, 0 );
-	}
-	else
-	{
-		setFgColor( 128,128,128, 0 );
-	}
-	
-	Button::paint();
-}
-
-void CSGTCRadioButton::paintBackground()
-{
-	if ( isArmed() )
-	{
-		// Orange highlight background
-		drawSetColor( 0, 0, 255, 125 );
-		drawFilledRect(0,0,_size[0],_size[1]);
-	}
-
-	// Orange Border
-	drawSetColor( 0, 0, 255, 125 );
-	drawOutlinedRect(0,0,_size[0],_size[1]);
-}
-
+int Teamwinset;
+float TimeStart;
+/*extern int superguns;
+extern int mousedown;*/
 
 CSGTCRadioMenu::CSGTCRadioMenu( int iTrans, int iRemoveMe, int x, int y, int wide, int tall) : CMenuPanel(iTrans, iRemoveMe, x,y,wide,tall)
-{
-	char sz[256];
-	for (int i=0; i<3; i++ )
-	{
-		for (int j=0; j<10; j++ )
-		{
-			//sprintf( sz, "Jaffa Kree %d, %d", i, j );
-			m_pRadioButton[i][j]=new CSGTCRadioButton(CHudTextMessage::BufferedLocaliseTextString( sRadioMessages[i*10+j]), i*SG_RADIO_BUTTON_X, j*SG_RADIO_BUTTON_Y, SG_RADIO_BUTTON_X, SG_RADIO_BUTTON_Y );
-			m_pRadioButton[i][j]->setParent( this );
-			
-			sprintf( sz, "radio %d", i*10+j );
-			m_pRadioButton[i][j]->addActionSignal( new CMenuHandler_StringCommand( sz ) );
-			m_pRadioButton[i][j]->setTextAlignment( vgui::Label::a_center );
-			m_pRadioButton[i][j]->setContentAlignment( vgui::Label::a_center );
-			
-			char *temp=CHudTextMessage::BufferedLocaliseTextString( sRadioMessages[i*10+j]);
-			m_pRadioButton[i][j]->setVisible( temp[0] != '#' );
-		}
-	}
-	//setBgColor( 0, 0, 0, 0);
-	//gEngfuncs.Con_Printf( "Bouton %d, %d", i+1, 10 );
+{	
+	int compact;
+	if (ScreenWidth < 1024)
+		compact = 1;
 
+	if (ScreenWidth < 800)
+		compact = 2;
+
+	// Get the scheme used for the Titles
+	CSchemeManager *pSchemes = gViewPort->GetSchemeManager();
+
+	// schemes
+	SchemeHandle_t hTitleScheme = pSchemes->getSchemeHandle( "Title Font" );
+	SchemeHandle_t hTeamWindowText = pSchemes->getSchemeHandle( "Briefing Text" );
+		
+	// title
+	Font *pTextyFont = pSchemes->getFont( hTeamWindowText );
+	Font *pTitleFont = pSchemes->getFont( hTitleScheme );
+
+	Setstat[0] = new TextPanel( "", 0, ((ScreenHeight/3)*2) - (IMAGE_V/2), ScreenWidth, IMAGE_V);
+    Setstat[0]->setParent( this );
+	Setstat[0]->setBgColor( 0, 0, 0, 0);
+
+	image[0] = new CImageLabel( "logotau", 0, 0);
+	image[0]->setParent( this );
+	image[0]->setVisible( false );	
+	image[0]->setPos( (ScreenWidth/2)-(IMAGE_H/2) , ((ScreenHeight/3)*2) - (IMAGE_V/2));
+	
+	image[1] = new CImageLabel( "logogoa", 0, 0);
+	image[1]->setParent( this );
+	image[1]->setVisible( false );	
+	image[1]->setPos( (ScreenWidth/2)-(IMAGE_H/2) , ((ScreenHeight/3)*2) - (IMAGE_V/2));
+	
+	image[2] = new CImageLabel( "logodraw", 0, 0);
+	image[2]->setParent( this );
+	image[2]->setVisible( false );	
+	image[2]->setPos( (ScreenWidth/2)-(IMAGE_H/2) , ((ScreenHeight/3)*2) - (IMAGE_V/2));
 }
 
 void CSGTCRadioMenu::Initialize( void )
@@ -116,23 +65,38 @@ void CSGTCRadioMenu::Initialize( void )
 
 void CSGTCRadioMenu::Update( void )
 {
-	char sz[256];
-	sprintf( sz, "client %d", clindex );
-	gEngfuncs.pfnClientCmd(sz);
-	for (int i=0; i<3; i++ )
+	if (Teamwinset > 0)
 	{
-		for (int j=0; j<10; j++ )
+		TimeStart = gEngfuncs.GetClientTime();
+		gViewPort->m_RadioMenu->setVisible( true );
+		if (Teamwinset == 1)
 		{
-			//if ((CHudTextMessage::BufferedLocaliseTextString( sRadioMessages[i*10+j]))[0] != "#" )
-			char *temp=CHudTextMessage::BufferedLocaliseTextString( sRadioMessages[i*10+j]);
-			//gEngfuncs.Con_Printf( "caractere \'%s\'\n", temp[0]);
-			//if (CHudTextMessage::BufferedLocaliseTextString( sRadioMessages[i*10+j])==sRadioMessages[i*10+j])
-
-			m_pRadioButton[i][j]->setVisible( temp[0] != '#' );
-			m_pRadioButton[i][j]->setArmed( false );
+		image[0]->setVisible( true );
+		image[1]->setVisible( false );
+		image[2]->setVisible( false );
 		}
+		if (Teamwinset == 2)
+		{
+		image[0]->setVisible( false );
+		image[1]->setVisible( true );
+		image[2]->setVisible( false );
+		}
+		if (Teamwinset == 3)
+		{
+		image[0]->setVisible( false );
+		image[1]->setVisible( false );
+		image[2]->setVisible( true );
+		}
+		Teamwinset = 0;
 	}
-	setPos( x_radio, y_radio );
+
+	if (TimeStart + 10 < gEngfuncs.GetClientTime())
+	{
+		gViewPort->m_RadioMenu->setVisible( false );
+		image[0]->setVisible( false );
+		image[1]->setVisible( false );
+		image[2]->setVisible( false );
+	}
 }
 
 //=====================================
@@ -146,4 +110,8 @@ void CSGTCRadioMenu::Open( void )
 {
 	Update();
 	CMenuPanel::Open();
+}
+
+void CSGTCRadioMenu::Reset( void )
+{
 }

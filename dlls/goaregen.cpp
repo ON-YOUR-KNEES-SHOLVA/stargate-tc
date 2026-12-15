@@ -62,6 +62,9 @@ int CMedicxgoa::GetItemInfo(ItemInfo *p)
 
 BOOL CMedicxgoa::Deploy( )
 {
+	#ifndef CLIENT_DLL
+	m_pPlayer->WeapDispSet(1);
+	#endif
 	//onehanded
 	return DefaultDeploy( "models/v_goaregen.mdl", "models/p_goaregen.mdl", GOAREGEN_DRAW, "hive", 0 );
 }

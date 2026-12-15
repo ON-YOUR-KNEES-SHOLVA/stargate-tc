@@ -19,6 +19,8 @@ enum biglance_e {
 #define	LANCE_BODYHIT_VOLUME 128
 #define	LANCE_WALLHIT_VOLUME 512
 
+extern int Endo_distance3d(Vector first, Vector second);
+
 CBigLanceProj  *CBigLanceProj::CreateBigLanceProj ( Vector vecOrigin, Vector vecVelocity, Vector vecAngles, CBaseEntity *pOwner, CBigLanceJaffa *pLauncher )
 {
 	CBigLanceProj *pLanceProj = GetClassPtr( (CBigLanceProj *)NULL );
@@ -83,9 +85,9 @@ void CBigLanceProj :: Spawn( void )
 
 	accel0=(pev->velocity);
 	a0=(pev->velocity).Length();
-	pev->nextthink = gpGlobals->time + 0.1;
+	pev->nextthink = gpGlobals->time + 0.001;
 
-	pev->dmg = gSkillData.plrDmgLanceJaffa*3;
+	pev->dmg = 80*3;
 }
 
 void CBigLanceProj :: EffectThink( void  )
@@ -93,7 +95,17 @@ void CBigLanceProj :: EffectThink( void  )
 	pev->effects |= EF_LIGHT;
 	//m_flIgniteTime = gpGlobals->time;
 	pev->nextthink = gpGlobals->time + 0.1;
-	Accelere( );
+	//Accelere( );
+
+	UTIL_MakeVectors( pev->v_angle );
+	Vector vecSrc = pev->origin;
+	Vector vecAiming = gpGlobals->v_forward;
+
+	TraceResult tr;	
+	UTIL_TraceLine ( vecSrc, vecSrc + vecAiming * 20, dont_ignore_monsters, ENT(pev), &tr );
+	pev->origin = tr.vecEndPos;
+
+	pev->nextthink = gpGlobals->time + 0.008;
 }
 
 void CBigLanceProj::Accelere( void )
@@ -127,15 +139,22 @@ void CBigLanceProj :: ProjTouch ( CBaseEntity *pOther )
 	vecSpot = pev->origin - pev->velocity.Normalize() * 32;
 	UTIL_TraceLine( vecSpot, vecSpot + pev->velocity.Normalize() * 64, ignore_monsters, ENT(pev), &tr );
 
-	//impact filters
-	/*CBasePlayer *pPlayer;       
+	//impact filters      
 	CBaseEntity *pObject = CBaseEntity::Instance( tr.pHit );
-	
-	if (pObject && pObject->IsPlayer())
-	    pPlayer = (CBasePlayer *)pObject;
 
-	if (pPlayer && pPlayer->m_IsShielded) // dont explode if player is shielded
-	    return;*/
+	if (pObject)
+	{
+		if (pObject->IsPlayer())
+		{
+			CBasePlayer *pPlayer = (CBasePlayer *)pObject;
+			if (pPlayer)
+			{
+			/*	if (pPlayer->m_IsShielded) // dont explode if player is shielded
+					return;*/
+				pPlayer->CorpseToBurn = true;
+			}
+		}
+	}
 
 	Exploder( &tr, DMG_NEVERGIB );
 }
@@ -147,7 +166,7 @@ void CBigLanceProj::Exploder( TraceResult *pTrace, int bitsDamageType )
 
 	pev->model = iStringNull;//invisible
 	pev->solid = SOLID_NOT;// intangible
-    pev->dmg = gSkillData.plrDmgLanceJaffa*2.0;
+    pev->dmg = 80*2.8;
 	pev->takedamage = DAMAGE_NO;
 
 	// Pull out of the wall a bit
@@ -156,7 +175,7 @@ void CBigLanceProj::Exploder( TraceResult *pTrace, int bitsDamageType )
 		pev->origin = pTrace->vecEndPos + (pTrace->vecPlaneNormal * (pev->dmg - 24) * 0.6);
 	}
 
-	int iContents = UTIL_PointContents ( pev->origin );
+	int iContents = UTIL_PointContents( pev->origin );
 	
 		CSprite *pSprx = CSprite::SpriteCreate( "sprites/fexplo1.spr", pev->origin, TRUE );
         pSprx->pev->frame = 1;
@@ -190,6 +209,13 @@ void CBigLanceProj::Exploder( TraceResult *pTrace, int bitsDamageType )
         RadiusDamage ( pev, pevOwner, pev->dmg, CLASS_NONE, bitsDamageType );
 	}
 	flRndSound = RANDOM_FLOAT( 0 , 1 );
+
+	CBaseEntity *pEntityxbb = NULL;
+	while ((pEntityxbb = UTIL_FindEntityByClassname( pEntityxbb, "corpse_control" )) != NULL)
+	{
+		if (Endo_distance3d(pEntityxbb->pev->origin, pev->origin) < 60 && ((CCorpseController *)pEntityxbb))
+			((CCorpseController *)pEntityxbb)->Burn = true;
+	}
 
 	switch ( RANDOM_LONG( 0, 2 ) )
 	{
@@ -245,6 +271,7 @@ void CBigLanceJaffa::Precache( void )
 	PRECACHE_SOUND ("weapons/lancegoavide.wav");
 
 	m_usLance = PRECACHE_EVENT( 1, "events/biglance.sc" );
+	m_iBeam = PRECACHE_MODEL( "sprites/laserbeam.spr");
 	
 	UTIL_PrecacheOther( "big_lance_proj" );
 }
@@ -267,6 +294,9 @@ int CBigLanceJaffa::GetItemInfo(ItemInfo *p)
 
 BOOL CBigLanceJaffa::Deploy( )
 {
+	#ifndef CLIENT_DLL
+	m_pPlayer->WeapDispSet(1);
+	#endif
 	return DefaultDeploy( "models/v_deathglider.mdl", "models/p_deathglider.mdl", BIGLANCE_DRAW, "rpg"/*, 0*/ );
 }
 
@@ -279,6 +309,9 @@ void CBigLanceJaffa::PrimaryAttack( void )
 {
 	if (m_pPlayer->gatetime > gpGlobals->time)
 		return;
+
+	if (m_pPlayer->special)
+        m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType]=1;
 
 	if (m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType] <= 0)
 	{
@@ -311,8 +344,26 @@ int flags;
 	TraceResult tr;
 	UTIL_TraceLine ( vecSrc, vecSrc + vecAiming * 8192, dont_ignore_monsters, ENT(m_pPlayer->pev), &tr );
 
-	CBigLanceProj::CreateBigLanceProj( vecSrc+vecAiming*20, m_pPlayer->pev->velocity, tr.vecEndPos, m_pPlayer, this );
+	CBigLanceProj *pExy = CBigLanceProj::CreateBigLanceProj( vecSrc+vecAiming*20, m_pPlayer->pev->velocity, tr.vecEndPos, m_pPlayer, this );
+	pExy->pev->v_angle = m_pPlayer->pev->v_angle;
 
+			for (int mop = 1; mop < 3; mop++)
+			{
+			MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
+			WRITE_BYTE( TE_BEAMFOLLOW );
+			WRITE_SHORT(pExy->entindex());	// entity
+			WRITE_SHORT(m_iBeam );	// model
+			WRITE_BYTE( 1 ); // life
+			WRITE_BYTE( 6 );  // width
+			WRITE_BYTE( 230 );   // r, g, b
+			WRITE_BYTE( 115 );   // r, g, b
+			WRITE_BYTE( 0 );   // r, g, b
+			WRITE_BYTE( 255 );	// brightness
+			MESSAGE_END(); 
+			}
+
+	if (!m_pPlayer->special)
+	{
 	if (FBitSet(m_pPlayer->pev->flags,FL_DUCKING))
         m_pPlayer->stamina -= 10 + RANDOM_LONG(0,30);
 	else
@@ -322,13 +373,22 @@ int flags;
 		m_pPlayer->TakeDamage( m_pPlayer->pev, m_pPlayer->pev, m_pPlayer->stamina - (m_pPlayer->stamina * 2), DMG_CLUB );
 
 	m_pPlayer->UpdateStamina();
-
+	}
 #endif
 	
+	if (!m_pPlayer->special)
+	{
 	m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 1.8;
 	m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + UTIL_SharedRandomFloat( m_pPlayer->random_seed, 7, 10 );
 	m_pPlayer->m_rgAmmo[m_iPrimaryAmmoType]-=5;
 	m_flRechargeTime = gpGlobals->time + 3.5;
+	}
+	else
+	{
+	m_flNextPrimaryAttack = UTIL_WeaponTimeBase() + 0.3;
+	m_flTimeWeaponIdle = UTIL_WeaponTimeBase() + UTIL_SharedRandomFloat( m_pPlayer->random_seed, 7, 10 );
+	m_flRechargeTime = gpGlobals->time + 0.3;
+	}
 }
 
 void CBigLanceJaffa::SecondaryAttack( void )

@@ -74,6 +74,18 @@ BitmapTGA *LoadTGAForRes( const char* pImageName )
 	return pTGA;
 }
 
+BitmapTGA *LoadTGANoRes( const char* pImageName )
+{
+   BitmapTGA   *pTGA;
+
+   char sz[256];
+
+   sprintf(sz, "gfx/vgui/%s.tga", pImageName);
+
+   pTGA = vgui_LoadTGA(sz);
+
+   return pTGA;
+}
 //===========================================================
 // All TFC Hud buttons are derived from this one.
 CommandButton::CommandButton( const char* text,int x,int y,int wide,int tall, bool bNoHighlight) : Button("",x,y,wide,tall)
@@ -248,6 +260,12 @@ void CommandButton::paintBackground()
 	else if (Masked)
 	{
 		drawSetColor( 100,0,0, 0 ); //toggle button color
+		drawOutlinedRect(0,0,_size[0],_size[1]);
+	}
+
+	if (HideBorder)
+	{
+		drawSetColor( 0,0,0, 0 ); //toggle button color
 		drawOutlinedRect(0,0,_size[0],_size[1]);
 	}
 }

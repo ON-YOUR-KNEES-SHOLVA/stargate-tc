@@ -13,6 +13,7 @@
 #include "gamerules.h"
 
 extern int Endo_distance3d(Vector first, Vector second);
+extern void CopyToBodyQue(entvars_t* pev);
 
 enum m_larve_e{
 	LARVEMONSTER_SWIM = 0,
@@ -35,7 +36,7 @@ enum larve_e {
 };
 
 #ifndef CLIENT_DLL
-
+/*
 class CLarveMonster : public CGrenade
 {
 public:
@@ -61,15 +62,15 @@ public:
 	// CBaseEntity *m_pTarget;
 	float m_flDie;
 	//float controltime;
-	Vector m_vecTarget/*, vec_control*/;
+	Vector m_vecTarget/*, vec_control*//*;
 	float m_flNextHunt;
 	float m_flNextHit;
 	Vector m_posPrev;
 	EHANDLE m_hOwner;
 	int  m_iMyClass;
-	bool recall;
+	bool recall, Blockrecall;
 };
-
+*/
 float CLarveMonster::m_flNextBounceSoundTime = 0;
 
 LINK_ENTITY_TO_CLASS( monster_larve, CLarveMonster );
@@ -135,7 +136,7 @@ void CLarveMonster::Precache( void )
 	PRECACHE_MODEL("models/w_squeak.mdl");
 	//PRECACHE_SOUND("squeek/sqk_blast1.wav");
 	//PRECACHE_SOUND("common/bodysplat.wav");
-	//PRECACHE_SOUND("squeek/sqk_die1.wav");
+	PRECACHE_SOUND("player/gloweyes.wav");
 	PRECACHE_SOUND("weapons/larve1.wav");
 	PRECACHE_SOUND("weapons/larve2.wav");
 	
@@ -193,11 +194,21 @@ void CLarveMonster::HuntThink( void )
 		return;
 	}
 	
+	if (SpecialSettings[0])
+	{
+		pev->maxspeed = 600;
+		pev->renderfx = kRenderFxGlowShell;
+		pev->rendercolor.x = 0;
+		pev->rendercolor.y = 255;
+		pev->rendercolor.z = 255;
+		pev->renderamt = 1;
+	}
+
 	StudioFrameAdvance( );
 	pev->nextthink = gpGlobals->time + 0.1;
 
 	// explode when ready
-	if (gpGlobals->time >= m_flDie)
+	if (gpGlobals->time >= m_flDie + (SpecialSettings[0] * 10.0))
 	{
 		g_vecAttackDir = pev->velocity.Normalize( );
 		pev->health = -1;
@@ -296,7 +307,15 @@ void CLarveMonster::HuntThink( void )
 	pev->angles.x = 0;
 
 	CBasePlayer *pOtherr = NULL;
-	if (recall)
+
+	if (Blockrecall)
+	{
+		recall = false;
+		if (SpecialSettings[0])
+			UTIL_Remove( this );
+	}
+
+	if (recall && !Blockrecall)
 	{
 	    while ((pOtherr = (CBasePlayer *)UTIL_FindEntityByClassname( pOtherr, "player" )) != NULL)
 		{
@@ -322,7 +341,7 @@ CBaseEntity *CLarveMonster :: BestVisibleEnemy ( void )
 	pReturn = NULL;
 	iBestRelationship = R_NO;
 
-	if (recall)
+	if (recall && !Blockrecall)
 	{
 		while ( pNextEnt != NULL )
 		{
@@ -337,7 +356,7 @@ CBaseEntity *CLarveMonster :: BestVisibleEnemy ( void )
 	{
 	    while ( pNextEnt != NULL )
 		{
-		    if ( pNextEnt->IsAlive() && (pev->team != pNextEnt->pev->team))
+		    if ( !((CBasePlayer *)pNextEnt)->Unas && pNextEnt->IsAlive() && pNextEnt->IsPlayer() && ((CBasePlayer *)pNextEnt)->classe != 4  && (pev->team != pNextEnt->pev->team))
 			{
 				iDist = ( pNextEnt->pev->origin - pev->origin ).Length();
 				
@@ -352,6 +371,8 @@ CBaseEntity *CLarveMonster :: BestVisibleEnemy ( void )
 	}
 	return pReturn;
 }
+
+extern DLL_GLOBAL ULONG		g_ulModelIndexPlayer;
 
 void CLarveMonster::SuperBounceTouch( CBaseEntity *pOther )
 {
@@ -386,6 +407,64 @@ void CLarveMonster::SuperBounceTouch( CBaseEntity *pOther )
 			// and it's not another squeakgrenade
 			if (tr.pHit->v.modelindex != pev->modelindex)
 			{
+				#ifndef CLIENT_DLL
+				if (pev->owner && SpecialSettings[0])
+				{
+					CBasePlayer *pOwnage = (CBasePlayer *)CBaseEntity::Instance(pev->owner);
+					CBasePlayer *pOtherx = (CBasePlayer *)pOther;
+					if (pOwnage && pOwnage->IsAlive() && !pOwnage->IsObserver() && pOtherx->pev->health < 30)
+					{
+						pOwnage->SetAnimation( PLAYER_FAKEDIE ); 
+						pOwnage->SpecialSettings[1] = 1;
+						//pOwnage->pev->solid = SOLID_NOT;
+						pOwnage->GibMonster();	// This clears pev->model
+
+						pOwnage->pev->origin = pOtherx->pev->origin;
+						//pOwnage->pev->angles = pOtherx->pev->angles;
+						pOwnage->pev->v_angle = pOtherx->pev->v_angle;
+
+						pOwnage->TakeHealth( 100, DMG_DROWNRECOVER );
+
+						if (FBitSet(pOtherx->pev->flags, FL_DUCKING))
+							pOwnage->pev->origin.z += 20;
+					
+						pOwnage->pev->armorvalue = pOtherx->pev->armorvalue;
+						pOwnage->maxarmor = pOtherx->maxarmor;
+
+						switch (pOtherx->classe)
+						{
+						case 1:
+							g_engfuncs.pfnSetClientKeyValue( pOwnage->entindex(), g_engfuncs.pfnGetInfoKeyBuffer( pOwnage->edict() ), "model", "oneill"); 
+							break;
+						case 2:
+							g_engfuncs.pfnSetClientKeyValue( pOwnage->entindex(), g_engfuncs.pfnGetInfoKeyBuffer( pOwnage->edict() ), "model", "carter"); 
+							break;
+						case 3:
+							g_engfuncs.pfnSetClientKeyValue( pOwnage->entindex(), g_engfuncs.pfnGetInfoKeyBuffer( pOwnage->edict() ), "model", "jackson"); 
+							break;
+						case 4:
+							g_engfuncs.pfnSetClientKeyValue( pOwnage->entindex(), g_engfuncs.pfnGetInfoKeyBuffer( pOwnage->edict() ), "model", "tealc"); 
+							break;
+						case 5:
+							g_engfuncs.pfnSetClientKeyValue( pOwnage->entindex(), g_engfuncs.pfnGetInfoKeyBuffer( pOwnage->edict() ), "model", "commander"); 
+							break;
+						}
+						pOwnage->RemoveAllItems( FALSE );
+						pOwnage->GiveNamedItem(STRING(pOtherx->m_pActiveItem->pev->classname));
+						if (!(pOwnage->pev->weapons & (1<<WEAPON_KNIFE)))
+							pOwnage->GiveNamedItem("weapon_couteau");
+						if (!(pOwnage->pev->weapons & (1<<WEAPON_ZAT)))
+							pOwnage->GiveNamedItem("weapon_zat");
+						pOwnage->talentcount = 0;
+						pOwnage->talenttime = gpGlobals->time + 10;
+						pOtherx->pev->effects = EF_NODRAW;
+						pOtherx->Killed(pOwnage->pev, GIB_NEVER);
+						EMIT_SOUND_DYN(ENT(pOwnage->pev), CHAN_VOICE, "player/gloweyes.wav", 1, ATTN_NORM, 0, (int)RANDOM_FLOAT( 0 , 1 ));
+					}
+				}
+
+				#endif
+
 				// ALERT( at_console, "hit enemy\n");
 				ClearMultiDamage( );
 				pOther->TraceAttack(pev, /*gSkillData.snarkDmgBite larve dmg*/ 60, gpGlobals->v_forward, &tr, DMG_POISON ); 
@@ -502,6 +581,9 @@ int CLarve::GetItemInfo(ItemInfo *p)
 
 BOOL CLarve::Deploy( )
 {
+	#ifndef CLIENT_DLL
+	m_pPlayer->WeapDispSet(2);
+	#endif
 	// play hunt sound
 	float flRndSound = RANDOM_FLOAT ( 0 , 1 );
 

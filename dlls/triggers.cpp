@@ -39,6 +39,7 @@
 #define SF_TRIGGER_HURT_CLIENTONLYTOUCH 32// only clients may touch this trigger.
 
 extern DLL_GLOBAL BOOL		g_fGameOver;
+extern int GameModeSet;
 
 extern void SetMovedir(entvars_t* pev);
 extern Vector VecBModelOrigin( entvars_t* pevBModel );
@@ -2088,9 +2089,9 @@ void CTriggerCapture :: Think( void )
 
         if (foundone)
 		{
-		CSprite *pSprx = CSprite::SpriteCreate( "sprites/flag.spr", Pointoffun, FALSE );
+		CSprite *pSprx = CSprite::SpriteCreate( "sprites/flag_draw.spr", Pointoffun, FALSE );
         pSprx->SetScale( 0.5 );
-		pSprx->SetTransparency(kRenderTransAdd, 255, 255, 255, 180, kRenderFxNoDissipation);
+		pSprx->SetTransparency(kRenderTransTexture, 255, 255, 255, 255, kRenderFxNoDissipation);
 		pSprx->xcode = thecode;
 		pSprx = NULL;
 		}
@@ -2148,16 +2149,20 @@ void CTriggerCapture :: Think( void )
                 switch (team_controling)
 				{
 				case 0:
-                    pSpr->SetTransparency(kRenderTransAdd, 255, 255, 255, 180, kRenderFxNoDissipation);
+                    pSpr->pev->model = MAKE_STRING("sprites/flag_draw.spr");
+					pSpr->Spawn();
 					break;
 				case 1:
-                    pSpr->SetTransparency(kRenderTransAdd, 255, 0, 0, 180, kRenderFxNoDissipation);
+                    pSpr->pev->model = MAKE_STRING("sprites/flag_goa.spr");
+					pSpr->Spawn();
 					break;
 				case 2:
-                    pSpr->SetTransparency(kRenderTransAdd, 124, 155, 66, 180, kRenderFxNoDissipation);
+                    pSpr->pev->model = MAKE_STRING("sprites/flag_tau.spr");
+					pSpr->Spawn();
 					break;
 				case 3:
-                    pSpr->SetTransparency(kRenderTransAdd, 255, 255, 0, 180, kRenderFxNoDissipation);
+                    pSpr->pev->model = MAKE_STRING("sprites/flag_dispute.spr");
+					pSpr->Spawn();
 					break;
 				}
 			}
@@ -2177,13 +2182,24 @@ void CTriggerCapture :: CaptureTouch( CBaseEntity *pOther )
 		{
             pEntityxbb->capture_point_code = thecode;
 			pEntityxbb->onzone = gpGlobals->time + 0.3;
+			if (pEntityxbb->IsPlayer())
+			{
+				CBasePlayer *pLopLop = (CBasePlayer *)pEntityxbb;
+				pLopLop->InCampZone = false;
+				pLopLop->campcount = 0;
+				pLopLop->FirstBadTime = 0;
+				pLopLop->LastBadTime = 0;
+			}
 		}
 	}
 }
 
 void CTriggerCapture :: Precache( void )
 {
-    PRECACHE_MODEL("sprites/flag.spr");
+    PRECACHE_MODEL("sprites/flag_draw.spr");
+    PRECACHE_MODEL("sprites/flag_tau.spr");
+    PRECACHE_MODEL("sprites/flag_goa.spr");
+    PRECACHE_MODEL("sprites/flag_dispute.spr");
 }
 
 void CTriggerCapture :: Spawn( void )
@@ -2219,32 +2235,35 @@ void CTriggerBomb :: Think( void )
 		HasHit = false;
 		Block = false;
 		pev->health = 100;
-		if (!Hasmarked) //set an info marker at bomb to see on radar
+	/*	if (!Hasmarked) //set an info marker at bomb to see on radar
 		{
-/*		    CPointEntity::Create( "info_marker", pev->origin, Vector(0,0,0) );
-		    Hasmarked = true;*/
-		}
+		    CPointEntity::Create( "info_marker", pev->origin, Vector(0,0,0) );
+			Hasmarked = true;
+		}*/
 	}
 
 	if (!Block && HasHit && resettime < gpGlobals->time)
 	{
-	    if (Countup < gpGlobals->time)
+	    if (Countup && Countup < gpGlobals->time)
 		{
 	        SUB_UseTargets( this, USE_TOGGLE, 0 );
             Block = true;
 		}
-	    else if (Countup >= gpGlobals->time)
+	    else/* if (Countup >= gpGlobals->time)*/
 		{
 		    HasHit = false;
             Countup = 0;
 		}
 	}
-	pev->nextthink=gpGlobals->time + 0.1;
+	pev->nextthink = gpGlobals->time + 0.1;
 }
 
 void CTriggerBomb :: BombZoneTouch( CBaseEntity *pOther )
 {
-	if (gamemodex.value > 0)
+/*	if (GameModeSet > 0) // any mode past 1.1 +
+		return;*/
+
+	if (pOther == NULL)
 		return;
 
 	CBaseEntity *pEntityxbb = NULL;

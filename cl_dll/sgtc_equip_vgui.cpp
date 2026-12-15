@@ -235,7 +235,14 @@ CSGTCMenuEquip::CSGTCMenuEquip( int iTrans, int iRemoveMe, int x, int y, int wid
 	cancelButton->addActionSignal( new CMenuHandler_TextWindow(HIDE_TEXTWINDOW));
 
 	Hammered = true;
-
+/*
+	for (int tyt=0; tyt < 3; tyt++)
+	{
+	equipeTr[tyt] = new CTransparentPanel( 255, 21+tyt, 21+tyt, ScreenWidth - (21*2)-(tyt*2), ScreenHeight - (21*2)-(tyt*2));
+    equipeTr[tyt]->setParent( this );
+	equipeTr[tyt]->setBorder( new LineBorder( Color(148, 214, 206, 0) ) );
+	}
+*/
 	Initialize();
 	Reset();
 }
@@ -251,6 +258,9 @@ void CSGTCMenuEquip::Initialize( void )
 
 void CSGTCMenuEquip::Update( void )
 {
+	if(gHUD.m_iIntermission)
+		return;
+
 	for ( int j=0; j<28; j++)
 		eqimage[j]->setVisible(false);
 	

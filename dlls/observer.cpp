@@ -108,6 +108,9 @@ void CBasePlayer::StartObserver( Vector vecPosition, Vector vecViewAngle )
 // Leave observer mode
 void CBasePlayer::StopObserver( void )
 {
+	if (!IsObserver())
+		return;
+
 	// Turn off spectator
 	if ( pev->iuser1 || pev->iuser2 )
 	{
@@ -156,7 +159,8 @@ void CBasePlayer::Observer_FindNextPlayer( bool bReverse )
 		// Don't spec observers or invisible players
 		if ( ((CBasePlayer*)pEnt)->IsObserver() || (pEnt->pev->effects & EF_NODRAW) )
 			continue;
-		if ( pev->team > 0 && pev->team != pEnt->pev->team)
+
+		if ( pEnt->pev->team > 0 && team == pEnt->pev->team)
 			continue;
 
 		// MOD AUTHORS: Add checks on target here.

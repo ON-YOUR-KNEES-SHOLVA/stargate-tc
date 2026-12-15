@@ -29,7 +29,7 @@ cvar_t  allow_spectators = { "allow_spectators", "1.0", FCVAR_SERVER };		// 0 pr
 cvar_t	wpnC0  = {"wpn_weapon_glstaff","40", FCVAR_SERVER };
 cvar_t	wpnC1  = {"wpn_weapon_usas","40", FCVAR_SERVER };
 cvar_t	wpnC2  = {"wpn_weapon_batsup","3", FCVAR_SERVER };
-cvar_t	wpnC3  = {"wpn_weapon_m92s","5", FCVAR_SERVER };
+cvar_t	wpnC3  = {"wpn_weapon_m92","5", FCVAR_SERVER };
 cvar_t	wpnC4  = {"wpn_weapon_mp5","7", FCVAR_SERVER };
 cvar_t	wpnC5  = {"wpn_weapon_psg1","11", FCVAR_SERVER };
 cvar_t	wpnC6  = {"wpn_weapon_p90","9", FCVAR_SERVER };
@@ -55,15 +55,36 @@ cvar_t	wpnC25 = {"wpn_weapon_narcogrenade","6", FCVAR_SERVER };
 cvar_t	wpnC26 = {"wpn_weapon_mustardgrenade","7", FCVAR_SERVER };
 cvar_t	wpnC27 = {"wpn_weapon_goaregen","7", FCVAR_SERVER };
 
-cvar_t  fadetoblack   = {"mp_fadetoblack","0", FCVAR_SERVER };
+cvar_t  max_oniell       = {"max_oneill","1", FCVAR_SERVER };
+cvar_t  max_carter       = {"max_carter","1", FCVAR_SERVER };
+cvar_t  max_jackson      = {"max_jackson","1", FCVAR_SERVER };
+cvar_t  max_tealc        = {"max_tealc","1", FCVAR_SERVER };
+cvar_t  max_commander    = {"max_soldier","0", FCVAR_SERVER };
 
+cvar_t  max_syslord      = {"max_syslord","1", FCVAR_SERVER };
+cvar_t  max_anubis       = {"max_anubis","3", FCVAR_SERVER };
+cvar_t  max_jaffa        = {"max_jaffa","0", FCVAR_SERVER };
+cvar_t  max_serpent      = {"max_serpent","1", FCVAR_SERVER };
+cvar_t  max_horus        = {"max_horus","3", FCVAR_SERVER };
+
+cvar_t  classlimitmodel  = {"mp_altclasslimiter","0", FCVAR_SERVER };
+
+cvar_t  talentson   = {"mp_allowtalents","1", FCVAR_SERVER };
+cvar_t  oldzat   = {"mp_simplezat","0", FCVAR_SERVER };
+cvar_t  fadetoblack   = {"mp_fadetoblack","0", FCVAR_SERVER };
+cvar_t  tourny   = {"mp_tournament","0", FCVAR_SERVER };
+
+cvar_t  camptime    = {"mp_campertime","30", FCVAR_SERVER };
+cvar_t  camperdist    = {"mp_camperdistance","400", FCVAR_SERVER };
 cvar_t  killpoints    = {"mp_killpoints","1", FCVAR_SERVER };
 cvar_t  vicpoints     = {"mp_diepoints","2", FCVAR_SERVER };
 
+cvar_t  allowmodevote = {"mp_modevoting","1", FCVAR_SERVER };
+cvar_t  truezat       = {"mp_truezat","0", FCVAR_SERVER };
 cvar_t  instagib      = {"mp_instantdeath","0", FCVAR_SERVER };
 cvar_t  superguns     = {"mp_superweapons","0", FCVAR_SERVER };
 cvar_t  resetflagtime = {"mp_flagholdtime","90", FCVAR_SERVER };
-cvar_t	spawngrace	  = {"mp_spawnsafetime","4", FCVAR_SERVER };
+cvar_t	spawngrace	  = {"mp_spawnsafetime","6", FCVAR_SERVER };
 cvar_t	particlelat	  = {"sv_particlelatency","3", FCVAR_SERVER };
 cvar_t	weaponsel	  = {"mp_wepselmode","1", FCVAR_SERVER };
 cvar_t	crazymode	  = {"mp_skulls","0", FCVAR_SERVER };
@@ -506,8 +527,6 @@ cvar_t  sk_plr_psg1_bullet2 = { "sk_plr_psg1_bullet2", "0" };
 cvar_t  sk_plr_psg1_bullet3 = { "sk_plr_psg1_bullet3", "0" };
 
 
-// END Cvars for Skill Level settings
-
 // Register your console variables here
 // This gets called one time when the game is initialied
 void GameDLLInit( void )
@@ -547,6 +566,24 @@ void GameDLLInit( void )
 	CVAR_REGISTER (&wpnC26);
 	CVAR_REGISTER (&wpnC27);
 
+	CVAR_REGISTER (&max_oniell);
+	CVAR_REGISTER (&max_carter);
+	CVAR_REGISTER (&max_jackson);
+	CVAR_REGISTER (&max_tealc);
+	CVAR_REGISTER (&max_commander);
+
+	CVAR_REGISTER (&max_syslord);
+	CVAR_REGISTER (&max_anubis);
+	CVAR_REGISTER (&max_jaffa);
+	CVAR_REGISTER (&max_serpent);
+	CVAR_REGISTER (&max_horus);
+
+	CVAR_REGISTER (&classlimitmodel);
+	CVAR_REGISTER (&talentson);
+	CVAR_REGISTER (&oldzat);
+	CVAR_REGISTER (&camptime);
+	CVAR_REGISTER (&camperdist);
+	CVAR_REGISTER (&tourny);
 	CVAR_REGISTER (&fadetoblack);
 	CVAR_REGISTER (&instagib);
 	CVAR_REGISTER (&superguns);
@@ -574,9 +611,11 @@ void GameDLLInit( void )
 	
 	CVAR_REGISTER (&roundtime);
 
+	CVAR_REGISTER (&allowmodevote);
+	CVAR_REGISTER (&truezat);
 	CVAR_REGISTER (&fragsleft);
 	CVAR_REGISTER (&timeleft);
-	CVAR_REGISTER( &allow_spectators );
+	CVAR_REGISTER (&allow_spectators );
 
 	CVAR_REGISTER (&friendlyfire);
 	CVAR_REGISTER (&falldamage);
@@ -998,7 +1037,6 @@ void GameDLLInit( void )
 	CVAR_REGISTER ( &sk_player_leg1 );
 	CVAR_REGISTER ( &sk_player_leg2 );
 	CVAR_REGISTER ( &sk_player_leg3 );
-// END REGISTER CVARS FOR SKILL LEVEL STUFF
 
 	SERVER_COMMAND( "exec skill.cfg\n" );
 }
